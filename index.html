@@ -3,66 +3,90 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ClinicHandbook: the handbook for clinic careers, rules and operations</title>
-<meta name="description" content="A sourced reference for people who work in, manage or own an aesthetic or wellness clinic. Careers, state rules, management and opening a clinic.">
+<title>ClinicHandbook: build and run a better clinic</title>
+<meta name="description" content="A sourced handbook for people who work in, manage or own a medspa, longevity or wellness clinic. State rules, careers, operations and tools.">
 <link rel="canonical" href="https://clinichandbook.com/">
-<meta property="og:title" content="ClinicHandbook: the handbook for clinic careers, rules and operations">
-<meta property="og:description" content="A sourced reference for people who work in, manage or own an aesthetic or wellness clinic. Careers, state rules, management and opening a clinic.">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="ClinicHandbook: build and run a better clinic">
+<meta property="og:description" content="A sourced handbook for people who work in, manage or own a medspa, longevity or wellness clinic. State rules, careers, operations and tools.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://clinichandbook.com/">
+<meta name="theme-color" content="#F4F1E8">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/style.css">
+<script src="/telemetry.js" defer></script>
 </head>
-<body>
+<body class="landing">
 <header class="top">
-  <a class="mark" href="/"><span class="mark-box">CH</span>ClinicHandbook</a>
+  <a class="mark" href="/" aria-label="ClinicHandbook home"><span class="mark-box">CH</span><span>ClinicHandbook</span></a>
+  <span class="pill">In preparation</span>
 </header>
+<canvas id="scene" aria-hidden="true"></canvas>
+<script type="module" src="/scene.js"></script>
+
 <main>
-<section class="hero">
-  <p class="eyebrow">In preparation</p>
-  <h1>The handbook for people who work in, manage and own clinics.</h1>
-  <p class="lede">Careers, state rules, and how to run and open an aesthetic or wellness clinic. Each rule will link to its source, with the date it was last checked.</p>
-</section>
+  <section class="panel hero">
+    <div class="copy">
+      <p class="eyebrow">The handbook for modern clinics</p>
+      <h1>Build and run a better clinic.</h1>
+      <p class="lede">Rules, careers, operations and tools for medspa, longevity and wellness clinics. Each rule comes with its source.</p>
+      <p class="scroll" aria-hidden="true"><span></span>Scroll</p>
+    </div>
+  </section>
 
-<section class="path" aria-label="The path">
-  <ol>
-    <li><span>01</span>First job</li>
-    <li><span>02</span>Licensed role</li>
-    <li><span>03</span>Clinic manager</li>
-    <li><span>04</span>Owner</li>
-  </ol>
-</section>
+  <section class="panel" data-phase>
+    <div class="copy">
+      <p class="num">01 <i>Rules</i></p>
+      <h2>Fifty states. Fifty different answers.</h2>
+      <p>Who can do which treatment, who must supervise, and what the record must show. Each answer is taken from the statute or the board, with the date it was last checked.</p>
+    </div>
+  </section>
 
-<section class="grid">
-  <article>
-    <h2>Careers</h2>
-    <p>Each role in a clinic: the license, the training, and how to move up.</p>
-  </article>
-  <article>
-    <h2>Rules</h2>
-    <p>Who can do which treatment in each state, from the statute and the board.</p>
-  </article>
-  <article>
-    <h2>Manage</h2>
-    <p>The clinic manager's work: staff, records, consent and the numbers to watch.</p>
-  </article>
-  <article>
-    <h2>Open</h2>
-    <p>The steps to open a clinic, state by state.</p>
-  </article>
-</section>
+  <section class="panel" data-phase>
+    <div class="copy">
+      <p class="num">02 <i>Careers</i></p>
+      <h2>A path, from the first job to the owner's chair.</h2>
+      <p>Each role in a clinic: the license, the training, and the next step up.</p>
+      <ol class="steps">
+        <li>First job</li>
+        <li>Licensed role</li>
+        <li>Clinic manager</li>
+        <li>Owner</li>
+      </ol>
+    </div>
+  </section>
 
-<section class="note">
-  <p>The first pages are in preparation. Nothing is published until its sources are checked.</p>
-</section>
+  <section class="panel" data-phase>
+    <div class="copy">
+      <p class="num">03 <i>Network</i></p>
+      <h2>One connected body of knowledge.</h2>
+      <p>Guides, checklists, tools and data that link to each other, so one answer leads to the next question.</p>
+    </div>
+  </section>
 
+  <section class="index" data-scene-end>
+    <div class="index-in">
+      <p class="eyebrow">What is in the handbook</p>
+      <ul class="rows">
+        <li><span class="k">Rules</span><span class="d">Who can do which treatment in each state.</span><span class="s">Soon</span></li>
+        <li><span class="k">Careers</span><span class="d">Roles, licenses, training and the way up.</span><span class="s">Soon</span></li>
+        <li><span class="k">Manage</span><span class="d">Staff, records, consent and the numbers to watch.</span><span class="s">Later</span></li>
+        <li><span class="k">Open</span><span class="d">The steps to open a clinic, state by state.</span><span class="s">Later</span></li>
+        <li><span class="k">Tools</span><span class="d">Checkers and calculators for daily decisions.</span><span class="s">Later</span></li>
+      </ul>
+      <p class="promise">Nothing is published until its sources are checked.</p>
+    </div>
+  </section>
 </main>
+
 <footer class="foot">
-  <p>ClinicHandbook is an independent reference. It gives information, not legal or medical advice.</p>
-  <p>&copy; 2026 ClinicHandbook</p>
+  <div class="foot-in">
+    <p>ClinicHandbook is an independent reference. It gives information, not legal or medical advice.</p>
+    <p><a href="/privacy/">Privacy</a> <span aria-hidden="true">·</span> &copy; 2026 ClinicHandbook</p>
+  </div>
 </footer>
 </body>
 </html>
