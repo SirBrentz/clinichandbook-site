@@ -156,6 +156,8 @@ a { color: inherit; }
 .prose a:hover { text-decoration-color: var(--brand); }
 .cite a { text-decoration: none; font-size: 0.72em; font-weight: 600; color: var(--brand); padding: 0 2px; }
 .prose h3 { font-size: 1.12rem; margin-top: 1.8em; }
+.sub-head { font-size: 1.15rem; letter-spacing: -0.02em; margin: 34px 0 14px; }
+.prose h2 a { color: inherit; text-decoration-color: rgba(35, 88, 242, 0.35); }
 .sub-note { font-size: 0.9rem !important; color: var(--muted); }
 .state-item a { flex-wrap: wrap; }
 .related { color: var(--muted); font-size: 0.96rem !important; }
