@@ -40,131 +40,110 @@
   </div>
 </header>
 <p class="print-head" aria-hidden="true"><b>ClinicHandbook</b> https://clinichandbook.com/lab/clinic/</p>
-<link rel="stylesheet" href="/world.css?v=df79bf0f">
+<link rel="stylesheet" href="/world.css?v=c9889d87">
 <script>(function(){var d=document.documentElement,m="off";try{if(window.WebGLRenderingContext&&"noModule" in document.createElement("script")&&window.IntersectionObserver&&window.ResizeObserver&&!/[?&]off\b/.test(location.search)){m="live";var c=navigator.connection;if(matchMedia("(prefers-reduced-motion: reduce)").matches||(c&&c.saveData)||/[?&]still\b/.test(location.search))m="still"}}catch(e){}d.setAttribute("data-world",m)})();</script>
 <main id="main" tabindex="-1" class="world">
-  <div class="w-run" id="tour">
-    <div class="w-stage" aria-hidden="true"><canvas></canvas><span class="w-tag" hidden></span></div>
-
-    <header class="w-hero" id="start" data-beat="0">
-      <div class="wrap w-hero-top">
-        <h1>Run a better clinic.<br>By the book.</h1>
+  <div class="w-x" id="tour">
+    <div class="wrap w-grid">
+      <header class="w-head">
+        <h1>Run a better clinic. By the book.</h1>
         <p class="w-lede">Rules, training and tools for medspa and wellness clinics. Free. Sources shown.</p>
-      </div>
-      <div class="wrap w-hero-low">
-        <p class="w-actions">
-          <a class="btn btn--white w-go" href="#clinic">Start the tour <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M7 1v11M3 8l4 4 4-4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="btn btn--glass w-skip" href="#your-state">Skip the tour</a>
-        </p>
-        <ul class="w-trust">
-          <li>Every source named</li>
-          <li>Every source dated</li>
-          <li>Not legal or medical advice</li>
-        </ul>
-      </div>
-    </header>
+      </header>
 
-    <nav class="w-rooms" aria-label="Rooms">
-      <ol>
-        <li><a href="#start" data-to="0">Start</a></li>
-        <li><a href="#clinic" data-to="1">The clinic</a></li>
-        <li><a href="#front-desk" data-to="2" data-room="1">Front desk</a></li>
-        <li><a href="#treatment-room" data-to="3" data-room="2">Treatment room</a></li>
-        <li><a href="#medication-room" data-to="4" data-room="3">Medication room</a></li>
-        <li><a href="#office" data-to="5" data-room="4">Office</a></li>
-        <li><a href="#your-state" data-to="6">Your state</a></li>
-      </ol>
-    </nav>
-
-    <section class="w-beat" id="clinic" data-beat="1" aria-labelledby="h-clinic">
-      <div class="wrap">
-        <div class="w-still" data-at="1" aria-hidden="true"></div>
-        <div class="w-card">
-          <h2 id="h-clinic">What do you do in a clinic?</h2>
-          <a class="w-role" href="/careers/"><small>New to the field</small><strong>I want to work in a clinic</strong><span>Roles, pay and the way in.</span><em>See the roles <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
-        </div>
+      <div class="w-view">
+        <div class="w-stage" aria-hidden="true"><canvas></canvas><span class="w-tag"></span><span class="w-hint">Drag to turn</span></div>
+        <nav class="w-tabs" aria-label="Rooms">
+          <ol>
+            <li><a href="#clinic" data-view="clinic">The clinic</a></li>
+            <li><a href="#front-desk" data-view="front-desk" data-room="1">Front desk</a></li>
+            <li><a href="#treatment-room" data-view="treatment-room" data-room="2">Treatment room</a></li>
+            <li><a href="#medication-room" data-view="medication-room" data-room="3">Medication room</a></li>
+            <li><a href="#office" data-view="office" data-room="4">Office</a></li>
+            <li><a href="#your-state" data-view="your-state">Your state</a></li>
+          </ol>
+        </nav>
       </div>
-    </section>
 
-    <section class="w-beat" id="front-desk" data-beat="2" data-room="1" aria-labelledby="h-front-desk">
-      <div class="wrap">
-        <div class="w-still" data-at="2" aria-hidden="true"></div>
-        <div class="w-card">
-          <h2 id="h-front-desk">Front desk</h2>
-          <a class="w-role" href="/training/tracks/front-desk/" data-fig="front-desk"><small>Front desk</small><strong>I answer the phone and book visits</strong><span>What the label says, and which calls cannot wait.</span><em>Start the course <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
-          <ul class="w-links">
-            <li><a href="/training/phone-and-follow-up/" data-fig="front-desk">Phones, messages and follow-up calls</a></li>
-            <li><a href="/training/plain-language/" data-fig="front-desk">Plain language and inviting questions</a></li>
-          </ul>
-        </div>
-      </div>
-    </section>
+      <div class="w-cards" aria-live="polite">
+        <section class="w-panel is-on" id="clinic" aria-labelledby="h-clinic">
+          <div class="w-card">
+            <h2 id="h-clinic">What do you do in a clinic?</h2>
+            <ul class="w-picks">
+              <li><a href="/careers/"><small>New to the field</small><strong>I want to work in a clinic</strong></a></li>
+              <li><a href="/training/tracks/front-desk/" data-fig="front-desk"><small>Front desk</small><strong>I answer the phone and book visits</strong></a></li>
+              <li><a href="/training/tracks/nurses-and-injectors/" data-fig="injector"><small>Nurse or injector</small><strong>I treat and teach patients</strong></a></li>
+              <li><a href="/training/tracks/managers-and-owners/" data-fig="manager"><small>Managing</small><strong>I run the day to day</strong></a></li>
+              <li><a href="/tools/launch-planner/" data-fig="owner"><small>Owning</small><strong>I own or plan to open a clinic</strong></a></li>
+            </ul>
+          </div>
+        </section>
 
-    <section class="w-beat" id="treatment-room" data-beat="3" data-room="2" aria-labelledby="h-treatment-room">
-      <div class="wrap">
-        <div class="w-still" data-at="3" aria-hidden="true"></div>
-        <div class="w-card">
-          <h2 id="h-treatment-room">Treatment room</h2>
-          <a class="w-role" href="/training/tracks/nurses-and-injectors/" data-fig="injector"><small>Nurse or injector</small><strong>I treat and teach patients</strong><span>Label points, teaching and the sharps rule.</span><em>Start the course <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
-          <ul class="w-links">
-            <li><a href="/training/#sheets" data-room="2">Sheets and skills</a></li>
-            <li><a href="/rules/who-may-inject/" data-room="2">Who may inject: official lines by state</a></li>
-          </ul>
-        </div>
-      </div>
-    </section>
+        <section class="w-panel" id="front-desk" data-room="1" aria-labelledby="h-front-desk">
+          <div class="w-card">
+            <h2 id="h-front-desk">Front desk</h2>
+            <a class="w-role" href="/training/tracks/front-desk/" data-fig="front-desk"><small>Front desk</small><strong>I answer the phone and book visits</strong><span>What the label says, and which calls cannot wait.</span><em>Start the course <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
+            <ul class="w-links">
+              <li><a href="/training/phone-and-follow-up/" data-fig="front-desk">Phones, messages and follow-up calls</a></li>
+              <li><a href="/training/plain-language/" data-fig="front-desk">Plain language and inviting questions</a></li>
+            </ul>
+          </div>
+        </section>
 
-    <section class="w-beat" id="medication-room" data-beat="4" data-room="3" aria-labelledby="h-medication-room">
-      <div class="wrap">
-        <div class="w-still" data-at="4" aria-hidden="true"></div>
-        <div class="w-card">
-          <h2 id="h-medication-room">Medication room</h2>
-          <ul class="w-links w-links--lead">
-            <li><a href="/training/injection-safety/" data-fig="nurse">Safe injection practices: needles, syringes and vials</a></li>
-            <li><a href="/guides/osha-bloodborne-pathogens/" data-room="3">Bloodborne pathogens: what OSHA requires of a clinic</a></li>
-            <li><a href="/recalls/" data-room="3">FDA recalls for GLP-1 drugs, toxins, testosterone and B12</a></li>
-            <li><a href="/guides/compounded-glp1/" data-room="3">Compounded semaglutide and tirzepatide: what FDA says</a></li>
-          </ul>
-        </div>
-      </div>
-    </section>
+        <section class="w-panel" id="treatment-room" data-room="2" aria-labelledby="h-treatment-room">
+          <div class="w-card">
+            <h2 id="h-treatment-room">Treatment room</h2>
+            <a class="w-role" href="/training/tracks/nurses-and-injectors/" data-fig="injector"><small>Nurse or injector</small><strong>I treat and teach patients</strong><span>Label points, teaching and the sharps rule.</span><em>Start the course <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
+            <ul class="w-links">
+              <li><a href="/training/#sheets" data-room="2">Sheets and skills</a></li>
+              <li><a href="/rules/who-may-inject/" data-room="2">Who may inject: official lines by state</a></li>
+            </ul>
+          </div>
+        </section>
 
-    <section class="w-beat" id="office" data-beat="5" data-room="4" aria-labelledby="h-office">
-      <div class="wrap">
-        <div class="w-still" data-at="5" aria-hidden="true"></div>
-        <div class="w-card">
-          <h2 id="h-office">Office</h2>
-          <a class="w-role" href="/training/tracks/managers-and-owners/" data-fig="manager"><small>Managing</small><strong>I run the day to day</strong><span>Federal deadlines, and what your ads may say.</span><em>Start the course <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
-          <a class="w-role" href="/tools/launch-planner/" data-fig="owner"><small>Owning</small><strong>I own or plan to open a clinic</strong><span>A checklist by state and service, then the budget.</span><em>Build your checklist <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
-          <ul class="w-links">
-            <li><a href="/tools/claims-checker/" data-room="4">Claims checker</a></li>
-            <li><a href="/tools/startup-budget/" data-room="4">Clinic startup budget planner</a></li>
-            <li><a href="/tools/" data-room="4">Tools</a></li>
-          </ul>
-        </div>
-      </div>
-    </section>
+        <section class="w-panel" id="medication-room" data-room="3" aria-labelledby="h-medication-room">
+          <div class="w-card">
+            <h2 id="h-medication-room">Medication room</h2>
+            <ul class="w-links w-links--lead">
+              <li><a href="/training/injection-safety/" data-fig="nurse">Safe injection practices: needles, syringes and vials</a></li>
+              <li><a href="/guides/osha-bloodborne-pathogens/" data-room="3">Bloodborne pathogens: what OSHA requires of a clinic</a></li>
+              <li><a href="/recalls/" data-room="3">FDA recalls for GLP-1 drugs, toxins, testosterone and B12</a></li>
+              <li><a href="/guides/compounded-glp1/" data-room="3">Compounded semaglutide and tirzepatide: what FDA says</a></li>
+            </ul>
+          </div>
+        </section>
 
-    <section class="w-beat w-beat--map" id="your-state" data-beat="6" aria-labelledby="h-your-state">
-      <div class="wrap">
-        <div class="w-still" data-at="6" aria-hidden="true"></div>
-        <div class="w-card">
-          <h2 id="h-your-state">Find your state</h2>
-          <p class="w-sub">Pick a state to see its boards and the rules on record.</p>
-          <p class="w-go-state"><label for="w-state">Your state</label><select id="w-state" data-go><option value="">Choose a state</option><option value="/rules/alabama/">Alabama</option><option value="/rules/alaska/">Alaska</option><option value="/rules/arizona/">Arizona</option><option value="/rules/arkansas/">Arkansas</option><option value="/rules/california/">California</option><option value="/rules/colorado/">Colorado</option><option value="/rules/connecticut/">Connecticut</option><option value="/rules/delaware/">Delaware</option><option value="/rules/district-of-columbia/">District of Columbia</option><option value="/rules/florida/">Florida</option><option value="/rules/georgia/">Georgia</option><option value="/rules/hawaii/">Hawaii</option><option value="/rules/idaho/">Idaho</option><option value="/rules/illinois/">Illinois</option><option value="/rules/indiana/">Indiana</option><option value="/rules/iowa/">Iowa</option><option value="/rules/kansas/">Kansas</option><option value="/rules/kentucky/">Kentucky</option><option value="/rules/louisiana/">Louisiana</option><option value="/rules/maine/">Maine</option><option value="/rules/maryland/">Maryland</option><option value="/rules/massachusetts/">Massachusetts</option><option value="/rules/michigan/">Michigan</option><option value="/rules/minnesota/">Minnesota</option><option value="/rules/mississippi/">Mississippi</option><option value="/rules/missouri/">Missouri</option><option value="/rules/montana/">Montana</option><option value="/rules/nebraska/">Nebraska</option><option value="/rules/nevada/">Nevada</option><option value="/rules/new-hampshire/">New Hampshire</option><option value="/rules/new-jersey/">New Jersey</option><option value="/rules/new-mexico/">New Mexico</option><option value="/rules/new-york/">New York</option><option value="/rules/north-carolina/">North Carolina</option><option value="/rules/north-dakota/">North Dakota</option><option value="/rules/ohio/">Ohio</option><option value="/rules/oklahoma/">Oklahoma</option><option value="/rules/oregon/">Oregon</option><option value="/rules/pennsylvania/">Pennsylvania</option><option value="/rules/rhode-island/">Rhode Island</option><option value="/rules/south-carolina/">South Carolina</option><option value="/rules/south-dakota/">South Dakota</option><option value="/rules/tennessee/">Tennessee</option><option value="/rules/texas/">Texas</option><option value="/rules/utah/">Utah</option><option value="/rules/vermont/">Vermont</option><option value="/rules/virginia/">Virginia</option><option value="/rules/washington/">Washington</option><option value="/rules/west-virginia/">West Virginia</option><option value="/rules/wisconsin/">Wisconsin</option><option value="/rules/wyoming/">Wyoming</option></select></p>
-          <p class="legend map-key" aria-hidden="true"><span class="st st--on">Rules on record</span><span class="st st--dot">Boards only so far</span></p>
-          <ul class="w-states">
+        <section class="w-panel" id="office" data-room="4" aria-labelledby="h-office">
+          <div class="w-card">
+            <h2 id="h-office">Office</h2>
+            <a class="w-role" href="/training/tracks/managers-and-owners/" data-fig="manager"><small>Managing</small><strong>I run the day to day</strong><span>Federal deadlines, and what your ads may say.</span><em>Start the course <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
+            <a class="w-role" href="/tools/launch-planner/" data-fig="owner"><small>Owning</small><strong>I own or plan to open a clinic</strong><span>A checklist by state and service, then the budget.</span><em>Build your checklist <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></em></a>
+            <ul class="w-links">
+              <li><a href="/tools/claims-checker/" data-room="4">Claims checker</a></li>
+              <li><a href="/tools/startup-budget/" data-room="4">Clinic startup budget planner</a></li>
+              <li><a href="/tools/" data-room="4">Tools</a></li>
+            </ul>
+          </div>
+        </section>
+
+        <section class="w-panel w-panel--map" id="your-state" aria-labelledby="h-your-state">
+          <div class="w-card">
+            <h2 id="h-your-state">Find your state</h2>
+            <p class="w-sub">Pick a state to see its boards and the rules on record.</p>
+            <p class="w-go-state"><label for="w-state">Your state</label><select id="w-state" data-go><option value="">Choose a state</option><option value="/rules/alabama/">Alabama</option><option value="/rules/alaska/">Alaska</option><option value="/rules/arizona/">Arizona</option><option value="/rules/arkansas/">Arkansas</option><option value="/rules/california/">California</option><option value="/rules/colorado/">Colorado</option><option value="/rules/connecticut/">Connecticut</option><option value="/rules/delaware/">Delaware</option><option value="/rules/district-of-columbia/">District of Columbia</option><option value="/rules/florida/">Florida</option><option value="/rules/georgia/">Georgia</option><option value="/rules/hawaii/">Hawaii</option><option value="/rules/idaho/">Idaho</option><option value="/rules/illinois/">Illinois</option><option value="/rules/indiana/">Indiana</option><option value="/rules/iowa/">Iowa</option><option value="/rules/kansas/">Kansas</option><option value="/rules/kentucky/">Kentucky</option><option value="/rules/louisiana/">Louisiana</option><option value="/rules/maine/">Maine</option><option value="/rules/maryland/">Maryland</option><option value="/rules/massachusetts/">Massachusetts</option><option value="/rules/michigan/">Michigan</option><option value="/rules/minnesota/">Minnesota</option><option value="/rules/mississippi/">Mississippi</option><option value="/rules/missouri/">Missouri</option><option value="/rules/montana/">Montana</option><option value="/rules/nebraska/">Nebraska</option><option value="/rules/nevada/">Nevada</option><option value="/rules/new-hampshire/">New Hampshire</option><option value="/rules/new-jersey/">New Jersey</option><option value="/rules/new-mexico/">New Mexico</option><option value="/rules/new-york/">New York</option><option value="/rules/north-carolina/">North Carolina</option><option value="/rules/north-dakota/">North Dakota</option><option value="/rules/ohio/">Ohio</option><option value="/rules/oklahoma/">Oklahoma</option><option value="/rules/oregon/">Oregon</option><option value="/rules/pennsylvania/">Pennsylvania</option><option value="/rules/rhode-island/">Rhode Island</option><option value="/rules/south-carolina/">South Carolina</option><option value="/rules/south-dakota/">South Dakota</option><option value="/rules/tennessee/">Tennessee</option><option value="/rules/texas/">Texas</option><option value="/rules/utah/">Utah</option><option value="/rules/vermont/">Vermont</option><option value="/rules/virginia/">Virginia</option><option value="/rules/washington/">Washington</option><option value="/rules/west-virginia/">West Virginia</option><option value="/rules/wisconsin/">Wisconsin</option><option value="/rules/wyoming/">Wyoming</option></select></p>
+            <p class="legend map-key" aria-hidden="true"><span class="st st--on">Rules on record</span><span class="st st--dot">Boards only so far</span></p>
+            <ul class="w-states">
 <li><a href="/rules/alabama/" data-state="Alabama">Alabama</a></li><li><a href="/rules/alaska/" data-state="Alaska">Alaska</a></li><li><a href="/rules/arizona/" data-state="Arizona">Arizona</a></li><li><a href="/rules/arkansas/" data-state="Arkansas">Arkansas</a></li><li><a href="/rules/california/" data-state="California">California</a></li><li><a href="/rules/colorado/" data-state="Colorado">Colorado</a></li><li><a href="/rules/connecticut/" data-state="Connecticut">Connecticut</a></li><li><a href="/rules/delaware/" data-state="Delaware">Delaware</a></li><li><a href="/rules/district-of-columbia/" data-state="District of Columbia">District of Columbia</a></li><li><a href="/rules/florida/" data-state="Florida">Florida</a></li><li><a href="/rules/georgia/" data-state="Georgia">Georgia</a></li><li><a href="/rules/hawaii/" data-state="Hawaii">Hawaii</a></li><li><a href="/rules/idaho/" data-state="Idaho">Idaho</a></li><li><a href="/rules/illinois/" data-state="Illinois">Illinois</a></li><li><a href="/rules/indiana/" data-state="Indiana">Indiana</a></li><li><a href="/rules/iowa/" data-state="Iowa">Iowa</a></li><li><a href="/rules/kansas/" data-state="Kansas">Kansas</a></li><li><a href="/rules/kentucky/" data-state="Kentucky">Kentucky</a></li><li><a href="/rules/louisiana/" data-state="Louisiana">Louisiana</a></li><li><a href="/rules/maine/" data-state="Maine">Maine</a></li><li><a href="/rules/maryland/" data-state="Maryland">Maryland</a></li><li><a href="/rules/massachusetts/" data-state="Massachusetts">Massachusetts</a></li><li><a href="/rules/michigan/" data-state="Michigan">Michigan</a></li><li><a href="/rules/minnesota/" data-state="Minnesota">Minnesota</a></li><li><a href="/rules/mississippi/" data-state="Mississippi">Mississippi</a></li><li><a href="/rules/missouri/" data-state="Missouri">Missouri</a></li><li><a href="/rules/montana/" data-state="Montana">Montana</a></li><li><a href="/rules/nebraska/" data-state="Nebraska">Nebraska</a></li><li><a href="/rules/nevada/" data-state="Nevada">Nevada</a></li><li><a href="/rules/new-hampshire/" data-state="New Hampshire">New Hampshire</a></li><li><a href="/rules/new-jersey/" data-state="New Jersey">New Jersey</a></li><li><a href="/rules/new-mexico/" data-state="New Mexico">New Mexico</a></li><li><a href="/rules/new-york/" data-state="New York">New York</a></li><li><a href="/rules/north-carolina/" data-state="North Carolina">North Carolina</a></li><li><a href="/rules/north-dakota/" data-state="North Dakota">North Dakota</a></li><li><a href="/rules/ohio/" data-state="Ohio">Ohio</a></li><li><a href="/rules/oklahoma/" data-state="Oklahoma">Oklahoma</a></li><li><a href="/rules/oregon/" data-state="Oregon">Oregon</a></li><li><a href="/rules/pennsylvania/" data-state="Pennsylvania">Pennsylvania</a></li><li><a href="/rules/rhode-island/" data-state="Rhode Island">Rhode Island</a></li><li><a href="/rules/south-carolina/" data-state="South Carolina">South Carolina</a></li><li><a href="/rules/south-dakota/" data-state="South Dakota">South Dakota</a></li><li><a href="/rules/tennessee/" data-state="Tennessee">Tennessee</a></li><li><a href="/rules/texas/" data-state="Texas">Texas</a></li><li><a href="/rules/utah/" data-state="Utah">Utah</a></li><li><a href="/rules/vermont/" data-state="Vermont">Vermont</a></li><li><a href="/rules/virginia/" data-state="Virginia">Virginia</a></li><li><a href="/rules/washington/" data-state="Washington">Washington</a></li><li><a href="/rules/west-virginia/" data-state="West Virginia">West Virginia</a></li><li><a href="/rules/wisconsin/" data-state="Wisconsin">Wisconsin</a></li><li><a href="/rules/wyoming/" data-state="Wyoming">Wyoming</a></li>
-          </ul>
-          <p class="on-record w-on-record" aria-label="States with rules on record"><abbr title="Arizona">AZ</abbr><abbr title="California">CA</abbr><abbr title="Colorado">CO</abbr><abbr title="Florida">FL</abbr><abbr title="Georgia">GA</abbr><abbr title="Illinois">IL</abbr><abbr title="Massachusetts">MA</abbr><abbr title="Michigan">MI</abbr><abbr title="Nevada">NV</abbr><abbr title="New Jersey">NJ</abbr><abbr title="New York">NY</abbr><abbr title="North Carolina">NC</abbr><abbr title="Ohio">OH</abbr><abbr title="Pennsylvania">PA</abbr><abbr title="Tennessee">TN</abbr><abbr title="Texas">TX</abbr><abbr title="Virginia">VA</abbr><abbr title="Washington">WA</abbr></p>
-          <p class="w-all"><a href="/rules/">Rules by state <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
-        </div>
+            </ul>
+            <p class="on-record w-on-record" aria-label="States with rules on record"><abbr title="Arizona">AZ</abbr><abbr title="California">CA</abbr><abbr title="Colorado">CO</abbr><abbr title="Florida">FL</abbr><abbr title="Georgia">GA</abbr><abbr title="Illinois">IL</abbr><abbr title="Massachusetts">MA</abbr><abbr title="Michigan">MI</abbr><abbr title="Nevada">NV</abbr><abbr title="New Jersey">NJ</abbr><abbr title="New York">NY</abbr><abbr title="North Carolina">NC</abbr><abbr title="Ohio">OH</abbr><abbr title="Pennsylvania">PA</abbr><abbr title="Tennessee">TN</abbr><abbr title="Texas">TX</abbr><abbr title="Virginia">VA</abbr><abbr title="Washington">WA</abbr></p>
+            <p class="w-all"><a href="/rules/">Rules by state <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+          </div>
+        </section>
       </div>
-    </section>
+    </div>
   </div>
   <div class="wrap w-end"><aside class="notice"><strong>Information only. Not legal or medical advice.</strong> ClinicHandbook does not supervise or review any clinic. Confirm the rule at the source before you act.</aside></div>
 </main>
-<script type="module" src="/world.js?v=1ef993c2"></script>
+<script type="module" src="/world.js?v=874096ef"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">
