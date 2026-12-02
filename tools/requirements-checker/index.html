@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Which federal rules apply to my clinic? | ClinicHandbook</title>
+<meta name="description" content="Answer seven yes-or-no questions about your clinic and get the list of federal rules that apply, each with a link to its guide.">
+<link rel="canonical" href="https://clinichandbook.com/tools/requirements-checker/">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="Which federal rules apply to my clinic? | ClinicHandbook">
+<meta property="og:description" content="Answer seven yes-or-no questions about your clinic and get the list of federal rules that apply, each with a link to its guide.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clinichandbook.com/tools/requirements-checker/">
+<meta name="theme-color" content="#0f2db0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=dd7a0c28">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
+
+</head>
+<body class="">
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="word" href="/" aria-label="ClinicHandbook home"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a></nav>
+  </div>
+</header>
+<main>
+  <header class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Federal rules checker</span></nav>
+    <h1>Which federal rules apply to my clinic?</h1>
+    <p class="lede">Tick what your clinic does. The list on the right shows the federal rules that follow, each with its guide and sources.</p>
+  </div></header>
+
+  <div class="wrap tool">
+    <form class="tool-form" id="checker">
+      <h2>Your clinic</h2>
+      <fieldset class="checks"><legend>Tick each line that is true</legend>
+        <label><input type="checkbox" name="needles"><span>Staff give injections, start IVs, draw blood or handle other sharps</span></label>
+        <label><input type="checkbox" name="tests"><span>We run a test on a sample from a patient, even a simple one</span></label>
+        <label><input type="checkbox" name="controlled"><span>We stock or dispense a controlled substance, such as testosterone or phentermine</span></label>
+        <label><input type="checkbox" name="billing"><span>We send claims or other standard transactions to a health plan electronically</span></label>
+        <label><input type="checkbox" name="injectables"><span>We offer botulinum toxin or dermal filler treatments</span></label>
+        <label><input type="checkbox" name="glp1"><span>We offer compounded semaglutide or tirzepatide</span></label>
+        <label><input type="checkbox" name="ads"><span>We advertise results, use testimonials or work with influencers</span></label>
+      </fieldset>
+      <button class="btn btn--line" type="reset">Clear</button>
+      <p class="tool-note">Nothing you tick leaves this page.</p>
+    </form>
+
+    <section class="tool-out" aria-live="polite">
+      <h2>What applies</h2>
+      <p class="big" id="count">0</p>
+      <p class="big-label" id="count-label">federal rule sets to read</p>
+      <ul class="hits" id="hits"></ul>
+      <p class="tool-note" id="empty">Tick a line on the left to start.</p>
+    </section>
+  </div>
+
+  <article class="wrap prose tool-about">
+    <h2>What this checker covers</h2>
+    <p>It covers federal rules only: OSHA, CLIA, DEA, HIPAA, FDA and the FTC. Each result links to a guide where each statement is tied to the regulation or the agency page.</p>
+    <h2>What it does not cover</h2>
+    <ul>
+      <li>State law. Who may own the clinic, who may treat, what supervision is needed and what exam a patient needs first are all set by your state. Start with <a href="/rules/">your state's page</a>.</li>
+      <li>Local permits, building codes, business licenses and taxes.</li>
+      <li>Rules that depend on details this page does not ask about.</li>
+    </ul>
+    <aside class="notice"><strong>Information only.</strong> This is a reading list, not a compliance review, and it is not legal advice. A rule can apply to you even when it is not listed here.</aside>
+  </article>
+</main>
+<style>
+.checks label { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px; margin: 0 -12px; border-radius: 12px; cursor: pointer; transition: background-color .35s ease; }
+.checks label:hover { background: var(--white); }
+.checks input { width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--brand); }
+.checks span { color: var(--ink); font-size: .97rem; line-height: 1.45; }
+.hits { list-style: none; margin: 18px 0 0; padding: 0; border-top: 1px solid var(--line); }
+.hits li { padding: 14px 0; border-bottom: 1px solid var(--line); animation: arrive .7s var(--ease) both; }
+.hits a { font-weight: 500; color: var(--ink); text-decoration-color: rgba(35, 88, 242, .4); text-underline-offset: 3px; }
+.hits small { display: block; font-size: .78rem; font-weight: 500; color: var(--brand); margin-bottom: 2px; }
+.hits p { font-size: .9rem; color: var(--muted); margin-top: 4px; }
+</style>
+<script type="module">
+const RULES = {
+  needles: ["OSHA", "Bloodborne pathogens: what OSHA requires", "/guides/osha-bloodborne-pathogens/", "A written exposure control plan, hepatitis B vaccination, yearly training, sharps containers and records."],
+  tests: ["CLIA", "CLIA certificate of waiver", "/guides/clia-waiver/", "A certificate for each location, even for one waived test."],
+  controlled: ["DEA", "DEA registration and controlled substances", "/guides/dea-and-controlled-substances/", "Registration for each location, locked storage, records and inventory."],
+  billing: ["HIPAA", "HIPAA basics for a clinic", "/guides/hipaa-basics/", "You are very likely a covered entity: privacy, security, breach notice and business associate contracts."],
+  injectables: ["FDA", "Botulinum toxin and fillers: what FDA has approved", "/guides/fda-injectables-status/", "Prescription-only drugs and medical devices, approved uses, and counterfeit warnings."],
+  glp1: ["FDA", "Compounded semaglutide and tirzepatide", "/guides/compounded-glp1/", "Not FDA-approved, shortages resolved, and limits on what compounders may make."],
+  ads: ["FTC", "Advertising health claims", "/guides/health-advertising/", "Evidence before claims, limits on testimonials, and disclosure of paid or gifted endorsements."],
+};
+const form = document.getElementById("checker"), hits = document.getElementById("hits");
+const run = () => {
+  const on = Object.keys(RULES).filter((k) => form.elements[k].checked);
+  hits.innerHTML = on.map((k) => { const [tag, title, href, text] = RULES[k]; return `<li><small>${tag}</small><a href="${href}">${title}</a><p>${text}</p></li>`; }).join("");
+  if (!form.elements.billing.checked && on.length) hits.insertAdjacentHTML("beforeend", `<li><small>HIPAA</small><a href="/guides/hipaa-basics/">Check if HIPAA applies</a><p>You did not tick electronic transactions. Read the coverage test before you decide that HIPAA does not apply.</p></li>`);
+  document.getElementById("count").textContent = String(on.length);
+  document.getElementById("count-label").textContent = on.length === 1 ? "federal rule set to read" : "federal rule sets to read";
+  document.getElementById("empty").hidden = on.length > 0;
+};
+form.addEventListener("input", run);
+form.addEventListener("reset", () => setTimeout(run));
+run();
+</script>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+      <p>An independent reference for people who work in, manage or own a clinic. Information only. Not legal or medical advice.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">{{nav}}<a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
+  </div>
+</footer>
+<script type="module" src="/site.js?v=4816606f"></script>
+</body>
+</html>
