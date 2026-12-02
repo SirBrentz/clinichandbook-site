@@ -23,9 +23,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=7f6fc846">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=d7aa0eae">
-<script>document.documentElement.classList.add("js");</script>
-<script src="/telemetry.js?v=833e5954" defer></script>
+<link rel="stylesheet" href="/style.css?v=523fa51d">
+<script>document.documentElement.classList.add("js");try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Pay plan calculator","item":"https://clinichandbook.com/tools/pay-plan/"}]}</script>
 </head>
 <body class="">
@@ -69,7 +69,7 @@
         <div class="f"><label for="load">Payroll taxes and benefits<small>Added on top of pay</small></label><div class="inp" data-post="%"><input id="load" name="load" type="number" min="0" max="100" step="1" value="12" inputmode="decimal"></div></div>
       </fieldset>
       <button class="btn btn--line" type="reset">Reset</button>
-      <p class="tool-note">Starting numbers are placeholders. Entries stay in this browser.</p>
+      <p class="tool-note">Example numbers until you type. Saved in this browser.</p>
     </form>
 
     <section class="tool-out" aria-live="polite">
@@ -106,11 +106,11 @@
   <p class="related nav-rel">Other calculators: <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/treatment-price/">Treatment price calculator</a>, <a href="/tools/capacity/">Capacity calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/startup-budget/">Startup budget planner</a>.</p></article>
 </main>
 <script type="module">
-import { calc, usd } from "/calc.js?v=03c8eca0";
+import { calc, usd } from "/calc.js?v=8337c66c";
 calc((v) => {
   const net = v.rev * (1 - v.cogs / 100), load = 1 + v.load / 100, basis = v.basis === "net" ? net : v.rev;
   const a = v.hours * v.rate, b = basis * (v.comm / 100), c = v.hours * v.base + basis * (v.comm2 / 100);
-  const per = (p) => (v.hours > 0 ? usd(p / v.hours, 2) : "n/a"), left = (p) => { const x = net - p * load; return { text: usd(x), neg: x < 0 }; };
+  const per = (p) => (v.hours > 0 ? usd(p / v.hours, 2) : "n/a"), left = (p) => { const x = net - p * load; return { text: x < 0 ? `${usd(-x)} loss` : usd(x), neg: x < 0 }; };
   const share = (v.comm / 100) * (v.basis === "net" ? 1 - v.cogs / 100 : 1), cross = share > 0 ? a / share : Infinity;
   const plans = [["Plan A", a], ["Plan B", b], ["Plan C", c]].sort((x, y) => y[1] - x[1]);
   return { best: plans[0][0], "best-label": plans[0][1] === plans[1][1] ? "ties for the highest provider pay" : "pays the provider most this month",
@@ -127,6 +127,6 @@ calc((v) => {
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=1de1163c"></script>
+<script type="module" src="/site.js?v=65f45052"></script>
 </body>
 </html>

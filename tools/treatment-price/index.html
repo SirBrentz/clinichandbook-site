@@ -23,9 +23,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=7f6fc846">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=d7aa0eae">
-<script>document.documentElement.classList.add("js");</script>
-<script src="/telemetry.js?v=833e5954" defer></script>
+<link rel="stylesheet" href="/style.css?v=523fa51d">
+<script>document.documentElement.classList.add("js");try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Treatment price calculator","item":"https://clinichandbook.com/tools/treatment-price/"}]}</script>
 </head>
 <body class="">
@@ -65,7 +65,7 @@
         <div class="f"><label for="target">Target margin</label><div class="inp" data-post="%"><input id="target" name="target" type="number" min="0" max="95" step="1" value="45" inputmode="decimal"></div></div>
       </fieldset>
       <button class="btn btn--line" type="reset">Reset</button>
-      <p class="tool-note">Starting numbers are placeholders. Entries stay in this browser.</p>
+      <p class="tool-note">Example numbers until you type. Saved in this browser.</p>
     </form>
 
     <section class="tool-out" aria-live="polite">
@@ -103,7 +103,7 @@
   <p class="related nav-rel">Other calculators: <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/capacity/">Capacity calculator</a>, <a href="/tools/pay-plan/">Pay plan calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/startup-budget/">Startup budget planner</a>.</p></article>
 </main>
 <script type="module">
-import { calc, usd, pct } from "/calc.js?v=03c8eca0";
+import { calc, usd, pct } from "/calc.js?v=8337c66c";
 calc((v) => {
   const cogs = v.units * v.unitcost + v.supplies, labor = (v.mins / 60) * v.rate, over = (v.mins / 60) * v.room;
   const base = cogs + labor + over, f = v.fee / 100, t = Math.min(0.95, v.target / 100);
@@ -111,7 +111,7 @@ calc((v) => {
   const need = 1 - f - t > 0 ? base / (1 - f - t) : Infinity, floor = 1 - f > 0 ? base / (1 - f) : Infinity;
   const p = Math.max(v.price, cost, 1);
   return {
-    profit: { text: usd(profit, 2), neg: profit < 0 }, "profit-label": profit < 0 ? "lost on this treatment" : "kept from this treatment",
+    profit: { text: usd(Math.abs(profit), 2), neg: profit < 0 }, "profit-label": profit < 0 ? "lost on this treatment" : "kept from this treatment",
     cogs: usd(cogs, 2), labor: usd(labor, 2), over: usd(over, 2), feeamt: usd(feeamt, 2), cost: usd(cost, 2),
     margin: v.price > 0 ? pct(profit / v.price, 1) : "n/a", need: usd(need, 2), floor: usd(floor, 2),
     b1: { basis: (cogs / p) * 100 }, b2: { basis: ((labor + over) / p) * 100 }, b3: { basis: (feeamt / p) * 100 }, b4: { basis: (Math.max(0, profit) / p) * 100 },
@@ -128,6 +128,6 @@ calc((v) => {
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=1de1163c"></script>
+<script type="module" src="/site.js?v=65f45052"></script>
 </body>
 </html>

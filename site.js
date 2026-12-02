@@ -1,9 +1,18 @@
-// Pages opened, kept in this browser only, so a course can show which of its pages you have read.
+// Arriving from a course module: ?from=<course>/<module> on the address, or kept in this history entry after a reload or Back.
+const fromQs = new URLSearchParams(location.search).get("from");
+const fromModule = fromQs && /^[a-z0-9-]+\/[a-z0-9-]+$/.test(fromQs) ? fromQs : (history.state && history.state.chFrom) || null;
+
+// Pages opened, kept in this browser only. "ch:opened" holds, per module ("<course>/<module>"), the pages opened from that
+// module's reading list, so a page read for module 1 is not marked Opened in module 3. "_legacy" keeps the pages opened
+// before per-module tracking began (once, from "ch:visited"), so nobody loses the marks they had.
 try {
-  const k = "ch:visited";
   const p = location.pathname.replace(/index\.html$/, "");
-  const v = JSON.parse(localStorage.getItem(k) || "[]");
-  if (!v.includes(p)) { v.push(p); localStorage.setItem(k, JSON.stringify(v.slice(-400))); }
+  const v = JSON.parse(localStorage.getItem("ch:visited") || "[]");
+  let o = JSON.parse(localStorage.getItem("ch:opened") || "null");
+  if (!o || typeof o !== "object") o = { _legacy: v.slice() };
+  if (fromModule) { const l = (o[fromModule] ||= []); if (!l.includes(p)) l.push(p); }
+  localStorage.setItem("ch:opened", JSON.stringify(o));
+  if (!v.includes(p)) { v.push(p); localStorage.setItem("ch:visited", JSON.stringify(v.slice(-400))); }
 } catch (e) {}
 
 // The nav: white glass once scrolled. On the home hero it stays white-on-blue (deep glass) while the blue is under it,
@@ -40,14 +49,14 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=a01715f3"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=baca4e77"));
 const mapBox = document.getElementById("map");
 if (mapBox) later(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=0813269f"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=0813269f"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=16511f15"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=08a1f941");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=801bbc0d");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -128,7 +137,7 @@ if (toggle && menu) {
 
 // Site search: the panel and its index load on first use. "/" opens it on a keyboard; the 404 page searches the missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=21ee6eba"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=fc7276ac"));
 const openSearch = (from, q = "") => loadSearch().then((m) => m.open({ q, from, openLayer, closeLayer, lockScroll, trapTab }));
 for (const b of document.querySelectorAll("[data-search-open]")) {
   b.addEventListener("click", () => { setMenu(false, { restore: false }); openSearch(b); });
@@ -151,11 +160,11 @@ if (inlineSearch) {
 // back to the clean page address, and the module is kept in this history entry, so a reload or Back keeps the bar.
 {
   const qs = new URLSearchParams(location.search);
-  let from = qs.get("from");
-  if (from && /^[a-z0-9-]+\/[a-z0-9-]+$/.test(from)) {
+  const from = fromModule;
+  if (fromQs) {
     qs.delete("from");
-    try { history.replaceState({ ...(history.state || {}), chFrom: from }, "", location.pathname + (qs.toString() ? "?" + qs : "") + location.hash); } catch (e) {}
-  } else from = history.state && history.state.chFrom;
+    try { history.replaceState({ ...(history.state || {}), ...(from ? { chFrom: from } : {}) }, "", location.pathname + (qs.toString() ? "?" + qs : "") + location.hash); } catch (e) {}
+  }
   if (from) fetch("/modules.json").then((r) => (r.ok ? r.json() : null)).then((mods) => {
     const m = mods && mods[from];
     if (!m) return;
@@ -218,7 +227,7 @@ document.addEventListener("click", (e) => {
   const same = open && open.dataset.for === li.id;
   if (open) { document.querySelector(`.cite a[aria-expanded="true"][data-pop="${open.id}"]`)?.setAttribute("aria-expanded", "false"); fold(open); }
   if (same) return;
-  const link = li.querySelector(".src-name a");
+  const link = (li.closest(".src-doc") || li).querySelector(".src-name a");
   const nameEl = link.cloneNode(true);
   nameEl.querySelectorAll(".vh").forEach((v) => v.remove());
   const name = nameEl.innerHTML;
@@ -269,7 +278,8 @@ if (tocLinks.length) {
     queued = false;
     const line = innerHeight * 0.3;
     let best = pairs[0];
-    for (const pr of pairs) if (pr[0].getBoundingClientRect().top < line) best = pr;
+    // At the top of the page the first item is current, on every page of a kind (a short state page is not "Sources").
+    if (scrollY > 8) for (const pr of pairs) if (pr[0].getBoundingClientRect().top < line) best = pr;
     if (best === last) return;
     last = best;
     for (const pr of pairs) { pr[1].classList.toggle("is-active", pr === best); pr[2]?.classList.toggle("is-active", pr === best); }
@@ -280,16 +290,19 @@ if (tocLinks.length) {
   pick();
 }
 
-// Figures count up once, the first time they come into view. The built page already holds the final number.
+// Figures settle once, the first time they come into view. The built page holds the final number, and that is what shows
+// without JavaScript and under reduced motion. The roll starts from most of the final value, never from 0, so a glance
+// never reads "0 Guides"; it is over in under a second.
 const counts = [...document.querySelectorAll("[data-count]")];
 if (counts.length && !calm() && "IntersectionObserver" in window) {
   const fmt = (n) => n.toLocaleString("en-US");
   const run = (el) => {
-    const to = +el.dataset.count, t0 = performance.now(), ms = 900 + Math.min(500, to);
+    const to = +el.dataset.count, from = Math.max(1, Math.round(to * 0.7)), t0 = performance.now(), ms = 700;
+    if (to - from < 2) return;
     el.style.minWidth = el.offsetWidth + "px";
     el.style.display = "inline-block";
-    const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(step); };
-    el.textContent = "0";
+    const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(step); };
+    el.textContent = fmt(from);
     requestAnimationFrame(step);
   };
   const co = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { co.unobserve(e.target); run(e.target); } }, { threshold: 0.9 });
@@ -322,10 +335,25 @@ if (document.querySelector("section[data-fold]")) {
     secFolds.push(s);
     btn.addEventListener("click", () => { const open = btn.getAttribute("aria-expanded") !== "true"; setSec(s, open); if (open && !calm()) { body.classList.remove("is-in"); void body.offsetWidth; body.classList.add("is-in"); } });
     body.addEventListener("beforematch", () => setSec(s, true));
-    setSec(s, !phone.matches);
+    // Reached from a course module: every section starts open, so no test answer sits in a closed fold.
+    setSec(s, !phone.matches || !!fromModule);
     btn.tabIndex = phone.matches ? 0 : -1;
   }
   phone.addEventListener("change", () => secFolds.forEach((s) => { s.btn.tabIndex = phone.matches ? 0 : -1; if (!phone.matches) setSec(s, true); }));
+}
+// A state's lines on a phone (who may inject by state): the box stays in view, the lines fold under a button the build
+// wrote. A link from the box, Find in page or printing opens them. Wider screens never fold.
+for (const body of document.querySelectorAll("[data-lines]")) {
+  const btn = document.querySelector(`[aria-controls="${body.id}"]`);
+  if (!btn) continue;
+  const phone = matchMedia("(max-width: 560px)");
+  const s = { el: body, body, btn };
+  secFolds.push(s);
+  body.classList.add("is-ready");
+  btn.addEventListener("click", () => { const open = btn.getAttribute("aria-expanded") !== "true"; setSec(s, open); if (open && !calm()) { body.classList.remove("is-in"); void body.offsetWidth; body.classList.add("is-in"); } });
+  body.addEventListener("beforematch", () => setSec(s, true));
+  setSec(s, !phone.matches);
+  phone.addEventListener("change", () => { if (!phone.matches) setSec(s, true); });
 }
 const openSec = (t) => { const s = t && secFolds.find((x) => x.el.contains(t)); if (s && s.btn.getAttribute("aria-expanded") !== "true") { setSec(s, true); return true; } return false; };
 

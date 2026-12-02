@@ -1,4 +1,4 @@
-import * as THREE from "/three.module.min.js?v=2888db3d";
+import * as THREE from "/three.module.min.js?v=2992ecd7";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = (n) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(n).trim()).convertLinearToSRGB();
@@ -19,7 +19,9 @@ void main(){
   float x = cuv.x*asp, y = cuv.y;
   float h = uBase + 0.045*sin(x*1.5 + uTime*0.33) + 0.025*sin(x*3.7 - uTime*0.21) + 0.07*(noise(vec2(x*1.2, uTime*0.11)) - 0.5);
   float mx = uMouse.x*asp;
-  h -= uHover*0.085*exp(-pow(x - mx, 2.0)/0.07);
+  // A square by multiplication: pow() of a negative base is undefined in GLSL, and WebKit drew it as yellow-green specks.
+  float dx = x - mx;
+  h -= uHover*0.085*exp(-dx*dx/0.07);
   float cover = clamp((y - h)/uBand, 0.0, 1.0);
   float th = hash(cell*0.731);
   th = clamp(th + 0.09*sin(uTime*1.25 + hash(cell + 3.1)*6.2831), 0.02, 0.98);
@@ -32,7 +34,8 @@ void main(){
   col = mix(col, uA, smoothstep(0.3, 1.0, y));
   col += 0.035*(noise(vec2(x*2.0 + uTime*0.05, y*2.0)) - 0.5);
   float a = on*mix(sq, mix(sq, 1.0, 0.9), solid);
-  gl_FragColor = vec4(col*a, a);
+  // Premultiplied output must keep each colour at or under alpha; the noise can lift a colour past 1.
+  gl_FragColor = vec4(clamp(col, 0.0, 1.0)*a, a);
 }`;
 
 const fields = [...document.querySelectorAll("canvas.field")].map((canvas, idx) => {

@@ -23,9 +23,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=7f6fc846">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=d7aa0eae">
-<script>document.documentElement.classList.add("js");</script>
-<script src="/telemetry.js?v=833e5954" defer></script>
+<link rel="stylesheet" href="/style.css?v=523fa51d">
+<script>document.documentElement.classList.add("js");try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Membership calculator","item":"https://clinichandbook.com/tools/membership/"}]}</script>
 </head>
 <body class="">
@@ -61,7 +61,7 @@
         <div class="f"><label for="xm">Margin on that extra spend</label><div class="inp" data-post="%"><input id="xm" name="xm" type="number" min="0" max="100" step="1" value="40" inputmode="decimal"></div></div>
       </fieldset>
       <button class="btn btn--line" type="reset">Reset</button>
-      <p class="tool-note">Starting numbers are placeholders. Entries stay in this browser.</p>
+      <p class="tool-note">Example numbers until you type. Saved in this browser.</p>
     </form>
 
     <section class="tool-out" aria-live="polite">
@@ -84,7 +84,7 @@
   <article class="wrap prose tool-about">
     <h2>How it works</h2>
     <p>Each month, a share of members cancels and new members join. Members at the end of a month = members at the start × (1 − churn) + new members.</p>
-    <p>A member stays, on average, 1 ÷ churn months. At 5 percent a month that is 20 months. What you keep from one member each month is the fee, less the cost of what the fee includes, plus the margin on extra spend.</p>
+    <p>A member stays, on average, 1 ÷ churn months: <span id="life-how">at 5% a month, 20 months</span>. What you keep from one member each month is the fee, less the cost of what the fee includes, plus the margin on extra spend.</p>
     <p>If joins and churn stay the same, the member count levels off at new members ÷ churn. Past that point, growth needs more joins or less churn.</p>
     <h2>What it leaves out</h2>
     <ul>
@@ -101,7 +101,7 @@
 .spark i:last-child { opacity: 1; }
 </style>
 <script type="module">
-import { calc, usd, num } from "/calc.js?v=03c8eca0";
+import { calc, usd, num } from "/calc.js?v=8337c66c";
 const spark = document.getElementById("spark");
 spark.innerHTML = "<i></i>".repeat(12);
 calc((v) => {
@@ -112,6 +112,8 @@ calc((v) => {
   const keep = v.fee - v.cost + v.extra * (v.xm / 100), life = c > 0 ? 1 / c : Infinity;
   const top = Math.max(...series, 1);
   [...spark.children].forEach((bar, i) => { bar.style.height = Math.max(4, (series[i] / top) * 100) + "%"; });
+  const how = document.getElementById("life-how");
+  if (how) how.textContent = c > 0 ? `at ${num(v.churn, 1).replace(/\.0$/, "")}% a month, ${num(1 / c, 1).replace(/\.0$/, "")} months` : "with no churn entered, no end";
   return { m12: num(Math.round(m)), mrr: usd(m * v.fee), year: usd(year), keep: { text: usd(keep, 2), neg: keep < 0 },
     life: isFinite(life) ? num(life, 1) + " months" : "No churn entered", ltv: isFinite(life) ? { text: usd(keep * life), neg: keep < 0 } : "n/a", steady: c > 0 ? num(Math.round(v.join / c)) : "Keeps growing" };
 });
@@ -126,6 +128,6 @@ calc((v) => {
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=1de1163c"></script>
+<script type="module" src="/site.js?v=65f45052"></script>
 </body>
 </html>

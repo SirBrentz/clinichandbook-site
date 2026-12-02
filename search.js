@@ -8,17 +8,38 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let idx = null;
 const load = () => (idx ||= fetch("/search.json", { cache: "no-cache" }).then((r) => r.json()).then((d) => {
-  const pages = d.p.map(([t, s, desc, u, k, h, w]) => {
+  const pages = d.p.map(([t, s, desc, u, k, h, w], i) => {
     const nt = norm(t), nk = k ? k.split("|").map(norm) : [], nh = h ? h.split("|").map(norm) : [];
-    return { t, s, d: desc, u, nt, nk, nd: norm(desc), words: [...new Set((nt + " " + nk.join(" ")).split(" ").filter(Boolean))], hw: new Set(nh.join(" ").split(" ").filter(Boolean)), bw: new Set((w || "").split(" ").filter(Boolean)) };
+    return { i, t, s, d: desc, u, nt, nk, nd: norm(desc), words: [...new Set((nt + " " + nk.join(" ")).split(" ").filter(Boolean))], hw: new Set(nh.join(" ").split(" ").filter(Boolean)), bw: new Set((w || "").split(" ").filter(Boolean)) };
   });
   const alias = {};
   for (const [k, urls] of Object.entries(d.a)) alias[norm(k)] = urls;
-  return { S: d.s, pages, alias };
+  // States: section 0 pages, by name ("new york") and by code ("NY", matched only as typed in capitals).
+  const states = new Map(), codes = new Map();
+  for (const p of pages) if (p.s === 0) { states.set(p.nt, p); for (const k of p.nk) if (k.length === 2) codes.set(k, p); }
+  return { S: d.s, pages, alias, states, codes };
 }));
 
 // Words that carry no meaning in a question ("can a medical assistant inject"). Dropped unless the query is only these.
-const STOP = new Set(["can", "a", "an", "the", "is", "are", "who", "what", "do", "does", "i", "my"]);
+const STOP = new Set(["can", "a", "an", "the", "is", "are", "who", "what", "do", "does", "i", "my", "how", "much", "to", "in", "for", "of", "it", "be", "may", "me", "we", "our", "you", "your", "allowed", "need"]);
+// Words that point at one by-subject page (/rules/<subject>/). "who can" and "who may" point at who may inject, weakly.
+const SUBJECT = { inject: "who-may-inject", injector: "who-may-inject", injectors: "who-may-inject", injection: "who-may-inject", injections: "who-may-inject", botox: "who-may-inject", tox: "who-may-inject", filler: "who-may-inject", fillers: "who-may-inject", own: "ownership", owner: "ownership", owners: "ownership", ownership: "ownership", supervise: "supervision", supervision: "supervision", supervising: "supervision", delegate: "supervision", delegation: "supervision" };
+// Two-letter codes that are also role short forms here ("MA inject botox": a medical assistant) or everyday words in
+// capitals ("IN", "OR", "OK") never count as a state.
+const NOT_CODES = new Set(["ma", "pa", "in", "or", "me", "ok", "hi"]);
+// A state named in the query: its page goes first, and the state's words leave the query so they do not have to match.
+const findState = (X, raw) => {
+  const all = norm(raw).split(" ").filter(Boolean);
+  for (let i = 0; i < all.length; i++) for (const n of [3, 2, 1]) {
+    const name = all.slice(i, i + n).join(" ");
+    if (n <= all.length - i && X.states.has(name)) return { p: X.states.get(name), rest: [...all.slice(0, i), ...all.slice(i + n)].join(" ") };
+  }
+  for (const m of String(raw).matchAll(/(?<![A-Za-z])([A-Z]{2})(?![A-Za-z])/g)) {
+    const c = m[1].toLowerCase();
+    if (!NOT_CODES.has(c) && X.codes.has(c)) return { p: X.codes.get(c), rest: norm(String(raw).slice(0, m.index) + " " + String(raw).slice(m.index + 2)) };
+  }
+  return null;
+};
 const terms = (raw) => { const all = norm(raw).split(" ").filter(Boolean); const kept = all.filter((t) => !STOP.has(t)); return kept.length ? kept : all; };
 
 // True when a and b differ by at most one letter (added, dropped, changed, or two neighbours swapped).
@@ -38,8 +59,11 @@ const edit1 = (a, b) => {
 };
 
 export function search(X, raw) {
+  if (!norm(raw)) return [];
+  const st = X.states ? findState(X, raw) : null;
+  // The rest of the query searches everything but the other states' pages.
+  if (st && st.rest) { const rs = search({ ...X, states: null }, st.rest).filter((p) => p.s !== 0); return [st.p, ...rs].slice(0, 12); }
   const full = norm(raw);
-  if (!full) return [];
   const toks = terms(raw);
   const q = toks.join(" ");
   let alias = X.alias[full] || X.alias[q];
@@ -84,11 +108,25 @@ export function search(X, raw) {
       });
       sc = part + (ok ? tot : 0);
     }
+    // A subject word in a question ("can a nurse own a medspa", "who can do botox") lifts its by-subject page. A lone
+    // word ("botox") does not: it still finds its own page first.
+    const subj = p.u.match(/^\/rules\/([a-z-]+)\/$/)?.[1];
+    if (subj && p.s === 1) {
+      const subs = toks.map((t) => SUBJECT[t]).filter(Boolean), who = /\bwho (can|may)\b/.test(full);
+      if (subs.includes(subj) && (toks.length > 1 || who)) sc = Math.max(sc, 600) + 300;
+      else if (subj === "who-may-inject" && who && !subs.length) sc = Math.max(sc, 500) + 200;
+    }
     // Course modules and the "More" pages yield to the main page on the same subject.
     if (sc) res.push({ p, sc: sc * (p.s === 3 && /course\)$/.test(p.t) ? 0.8 : p.s === X.S.length - 1 ? 0.9 : 1) });
   }
   res.sort((a, b) => b.sc - a.sc || a.p.t.length - b.p.t.length);
-  return res.slice(0, 12).map((r) => r.p);
+  const top = res.slice(0, 12).map((r) => r.p);
+  // Modules of one course keep their course order (1, 2, 3), in the places the ranking gave that course.
+  const course = (p) => p.u.match(/^\/training\/tracks\/([^/]+)\/[^/]+\/$/)?.[1];
+  const byCourse = {};
+  top.forEach((p, i) => { const c = course(p); if (c) (byCourse[c] ||= []).push(i); });
+  for (const slots of Object.values(byCourse)) { const ps = slots.map((i) => top[i]).sort((a, b) => a.i - b.i); slots.forEach((i, k) => { top[i] = ps[k]; }); }
+  return top;
 }
 
 const mark = (text, raw) => {

@@ -10,7 +10,9 @@ const store = {
 };
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const longDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-const visited = () => { try { return new Set(JSON.parse(store.get("ch:visited") || "[]")); } catch (e) { return new Set(); } };
+// Pages opened for one module: those opened from its reading list ("ch:opened", written by site.js), plus the pages opened
+// before per-module tracking began ("_legacy"). A page read for module 1 is not marked Opened in module 3.
+const opened = (courseSlug, moduleSlug) => { try { const o = JSON.parse(store.get("ch:opened") || "{}") || {}; return new Set([...(o._legacy || []), ...(o[courseSlug + "/" + moduleSlug] || [])]); } catch (e) { return new Set(); } };
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const smooth = () => (reduced() ? "auto" : "smooth");
 
@@ -98,7 +100,7 @@ if (course && form) {
   const passedEl = document.getElementById("m-passed");
 
   const paint = (fresh) => {
-    const seen = visited();
+    const seen = opened(course.slug, slug);
     const rows = [...document.querySelectorAll(".reading [data-href]")];
     for (const li of rows) {
       const on = seen.has(li.dataset.href);
@@ -221,12 +223,12 @@ if (course && courseEl) {
 
   const paint = () => {
     const { state, stale } = load(course.slug, course.version);
-    const seen = visited();
     let passed = 0;
     const firstOpen = course.modules.find((m) => !state.m[m.slug]);
     for (const m of course.modules) {
       const li = courseEl.querySelector(`.modules [data-module="${m.slug}"]`);
       const tag = li.querySelector(".m-state");
+      const seen = opened(course.slug, m.slug);
       const read = m.steps.filter((h) => seen.has(h)).length;
       let st = "new", text = "Not started";
       if (state.m[m.slug]) { st = "passed"; text = "Passed"; passed++; }
@@ -245,7 +247,7 @@ if (course && courseEl) {
     paintTrack(state, paintSegs(state, course.slug, true));
     const nextBtn = document.getElementById("course-next");
     const open = course.modules.findIndex((m) => !state.m[m.slug]);
-    const started = open > 0 || course.modules.some((m) => m.steps.some((h) => seen.has(h)));
+    const started = open > 0 || course.modules.some((m) => { const seen = opened(course.slug, m.slug); return m.steps.some((h) => seen.has(h)); });
     nextBtn.href = open < 0 ? "#certificate" : course.modules[open].href;
     nextBtn.querySelector("span").textContent = open < 0 ? "Get your certificate" : started ? `Continue with module ${open + 1}` : "Start module 1";
     const note = document.getElementById("progress-note");

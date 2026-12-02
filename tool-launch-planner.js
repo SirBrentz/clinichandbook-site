@@ -47,7 +47,7 @@ const TASKS = [
 
   // Structure and oversight
   { id: "md", p: 1, t: () => "Read what a medical director is, and whether a non-owner physician may hold the role in your state.", l: [T("medical-director", "Medical director")] },
-  { id: "np", p: 1, w: (a) => a.owner === "np" || a.treat.has("np"), t: (a) => `Check the nurse practitioner practice environment in ${a.name || "your state"}.`, l: [T("full-practice-authority", "Full practice authority")], d: "np" },
+  { id: "np", p: 1, w: (a) => a.owner === "np" || a.treat.has("np"), t: (a) => `Check the nurse practitioner practice environment in ${a.name || "your state"}.`, l: [T("full-practice-authority", "What the practice labels mean")], d: "np" },
   { id: "cpa", p: 1, w: (a) => ["np", "pa"].includes(a.owner) || a.treat.has("np") || a.treat.has("pa"), t: () => "Find out if your NPs or PAs need a collaborative practice agreement.", l: [T("collaborative-practice-agreement", "Collaborative practice agreement")] },
   { id: "inject", p: 1, w: (a) => a.inj || a.treat.size > 0, t: (a) => `Check who may inject in ${a.name || "your state"}.`, l: [G.who], d: "who_may_inject" },
   { id: "sup", p: 1, w: (a) => [...a.treat].some((x) => x !== "md"), t: (a) => `Check supervision and delegation rules in ${a.name || "your state"}.`, l: [G.sup, T("delegation", "Delegation"), T("standing-order", "Standing order")], d: "supervision" },
@@ -63,8 +63,9 @@ const TASKS = [
   { id: "dea", p: 2, w: (a) => a.cs, t: () => "Register with DEA before you handle a controlled substance.", l: [G.dea, T("dea-registration", "DEA registration")] },
   { id: "deastate", p: 2, w: (a) => a.cs, t: () => "Check your state's own controlled substance registration and monitoring program rules.", l: [G.dea, T("prescription-drug-monitoring-program", "Drug monitoring program")] },
   { id: "ivmix", p: 2, w: (a) => a.iv, t: () => "Treat mixing an IV bag as drug compounding. Ask your state board of pharmacy what applies.", l: [G.iv] },
-  { id: "glp", p: 2, w: (a) => a.wl, t: () => "Read FDA's position on compounded semaglutide and tirzepatide, with its dates.", l: [G.glp] },
-  { id: "compsrc", p: 2, w: (a) => a.wl || (a.stock && (a.iv || a.inj)), t: () => "If you buy compounded drugs, know the source: 503A needs a prescription per patient, and 503B may supply office stock.", l: [T("compounding-503a", "503A compounding"), T("outsourcing-facility-503b", "503B outsourcing facility")] },
+  // Compounded GLP-1 tasks: under Safety and training (loop 9), not Licenses and registrations.
+  { id: "glp", p: 3, w: (a) => a.wl, t: () => "Read FDA's position on compounded semaglutide and tirzepatide, with its dates.", l: [G.glp] },
+  { id: "compsrc", p: 3, w: (a) => a.wl || (a.stock && (a.iv || a.inj)), t: () => "If you buy compounded drugs, know the source: 503A needs a prescription per patient, and 503B may supply office stock.", l: [T("compounding-503a", "503A compounding"), T("outsourcing-facility-503b", "503B outsourcing facility")] },
 
   // Safety and training
   { id: "ecp", p: 3, w: (a) => a.needles, t: () => "Write an Exposure Control Plan. Review it every year.", l: [G.osha] },
@@ -323,7 +324,9 @@ $("copy").addEventListener("click", async () => {
     ta.remove();
   }
   $("status").textContent = ok ? "Copied as text." : "Copy did not work in this browser. Use Print instead.";
-  if (ok) { clearTimeout(copyT); copyBtn.classList.remove("is-copied"); void copyBtn.offsetWidth; copyBtn.classList.add("is-copied"); copyT = setTimeout(() => copyBtn.classList.remove("is-copied"), 1600); }
+  // Only the label on show is in the accessibility tree: "Copy as text", or "Copied" for a moment.
+  const say = (done) => { const l = copyBtn.querySelector(".cp-l"), k = copyBtn.querySelector(".cp-ok"); (done ? l : k).setAttribute("aria-hidden", "true"); (done ? k : l).removeAttribute("aria-hidden"); };
+  if (ok) { clearTimeout(copyT); copyBtn.classList.remove("is-copied"); void copyBtn.offsetWidth; copyBtn.classList.add("is-copied"); say(true); copyT = setTimeout(() => { copyBtn.classList.remove("is-copied"); say(false); }, 1600); }
 });
 $("print").addEventListener("click", () => print());
 let wasOpen = [];

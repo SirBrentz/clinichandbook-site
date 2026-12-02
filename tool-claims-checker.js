@@ -1,5 +1,5 @@
 // Claims checker. Runs only in this browser: no network call, nothing saved.
-import RULES, { CONTEXT } from "/tool-claims-rules.js?v=180a78ef";
+import RULES, { CONTEXT } from "/tool-claims-rules.js?v=fde17a3b";
 
 // Sample texts, written for this site. The clinics are made up.
 const SAMPLES = [
@@ -49,11 +49,13 @@ export function check(text) {
     if (!g.phrases.some((p) => p.toLowerCase() === h.phrase.toLowerCase())) g.phrases.push(h.phrase);
     h.n = groups.indexOf(g) + 1;
   }
-  const ctx = contexts.find((c) => c.re.test(text))?.links || [];
+  // Every product named in the text adds its pages, in the order the products first appear.
+  const ctx = contexts.map((c) => ({ c, i: text.search(c.re) })).filter((x) => x.i >= 0).sort((a, b) => a.i - b.i).flatMap((x) => x.c.links);
   for (const g of groups) {
     const extra = [...(g.rule.ctx ? ctx : []), ...g.rule.more.filter((m) => m.re.test(text)).flatMap((m) => m.links)];
     const seen = new Set();
-    g.links = [...g.rule.links, ...extra].filter(([, href]) => (seen.has(href) ? false : seen.add(href)));
+    // One link per page: a second link to the same page (another section of it) is dropped.
+    g.links = [...g.rule.links, ...extra].filter(([, href]) => { const p = href.split("#")[0]; return seen.has(p) ? false : seen.add(p); }).slice(0, 6);
   }
   return { hits, groups };
 }
@@ -66,7 +68,11 @@ if (box) {
   const out = $("flags"), chip = $("flag-chip"), status = $("claims-status"), big = $("flag-n"), bigLabel = $("flag-label"), preview = $("preview"), previewWrap = $("preview-wrap"), clean = $("clean"), hint = $("flags-hint"), cut = $("cut");
 
   let seenFlags = new Set(), seenMarks = new Set();
+  // The box starts at six rows and grows with its text, up to most of the screen (CSS field-sizing where supported).
+  const fits = CSS.supports?.("field-sizing", "content");
+  const grow = () => { if (fits) return; box.style.height = "auto"; box.style.height = Math.min(box.scrollHeight + 2, Math.max(220, innerHeight * 0.6)) + "px"; };
   const run = () => {
+    grow();
     const full = box.value;
     const text = full.slice(0, MAX);
     cut.hidden = full.length <= MAX;
@@ -156,4 +162,10 @@ if (box) {
     $("flag-" + n)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
   });
   run();
+  // Back from a flag's link, a restored page (back-forward cache) or a box the browser refilled: check again whenever the
+  // box has text, so the count never reads 0 beside text that has flags.
+  const again = () => { if (box.value.trim()) run(); };
+  addEventListener("pageshow", again);
+  addEventListener("load", again);
+  requestAnimationFrame(again);
 }
