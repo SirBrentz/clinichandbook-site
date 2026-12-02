@@ -69,9 +69,7 @@ function load(slug, version) {
 }
 const save = (slug, state) => store.set("ch:course:" + slug, JSON.stringify(state));
 
-// HOOK, Academy phase B (public verification). A later backend sets window.CH_API to its base URL, and this
-// sends the certificate so it can be checked at /verify/. The endpoint path must match that backend.
-// Until window.CH_API is set it does nothing.
+// Inert hook: nothing sets window.CH_API, so this sends nothing. A lookup, if ever built, must be labelled as showing only that a code was produced, never who took the course.
 export async function registerCertificate(payload) {
   if (!window.CH_API) return;
   try {
@@ -315,21 +313,6 @@ if (course && courseEl) {
     const b = frame.getBoundingClientRect();
     if (reduced() || !frame.animate || !b.width) return;
     frame.animate([{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 420, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" });
-  });
-
-  // Check a certificate: recompute the record ID from the details typed in. It proves only that they belong together.
-  const cc = document.getElementById("cert-check");
-  if (cc) cc.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const out = document.getElementById("cc-out");
-    const v = (id) => document.getElementById(id).value.trim();
-    const name = v("cc-name"), date = v("cc-date"), version = v("cc-version"), id = v("cc-id").toUpperCase().replace(/\s+/g, "");
-    if (!name || !date || !version || !id) { out.className = "cc-out"; out.textContent = "Fill in all four fields first."; return; }
-    const want = await certificateId(name, course.slug, version, date);
-    if (!want) { out.className = "cc-out"; out.textContent = "This browser cannot run the check."; return; }
-    const ok = want === id;
-    out.className = "cc-out " + (ok ? "is-match" : "is-miss");
-    out.textContent = ok ? "Match. These details and this record ID belong together." : "No match. Check the spelling of the name, the date and the version, exactly as printed.";
   });
 
   document.getElementById("reset").addEventListener("click", () => {

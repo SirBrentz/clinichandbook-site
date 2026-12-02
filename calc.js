@@ -2,6 +2,9 @@ export const usd = (n, d = 0) => (isFinite(n) ? (n < 0 ? "-" : "") + "$" + Math.
 export const num = (n, d = 0) => (isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "n/a");
 export const pct = (n, d = 0) => (isFinite(n) ? num(n * 100, d) + "%" : "n/a");
 
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const figure = (s) => { const m = String(s).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
+
 export function calc(compute) {
   const form = document.querySelector("[data-calc]");
   const key = "ch:" + location.pathname;
@@ -13,17 +16,54 @@ export function calc(compute) {
   tag.className = "ex-tag";
   tag.innerHTML = "<b>Example numbers</b><span>Change any input to see yours.</span>";
   card?.querySelector("h2")?.after(tag);
-  const mark = () => { card?.classList.toggle("is-example", !mine); tag.hidden = mine; };
+  const big = card?.querySelector(".big"), bigLabel = card?.querySelector(".big-label");
+
+  // Phone: the result card sits under the form, so a slim bar at the foot of the screen carries the headline figure
+  // while the inputs are on screen. A tap goes to the full result. It slides away once the card itself is in view.
+  let peek = null;
+  if (card && big && "IntersectionObserver" in window) {
+    peek = document.createElement("button");
+    peek.type = "button";
+    peek.className = "calc-peek";
+    peek.innerHTML = '<span class="cp-k">Result</span><span class="cp-v"></span><span class="cp-l"></span><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    document.body.append(peek);
+    let formIn = false, cardIn = false;
+    const show = () => peek.classList.toggle("is-in", formIn && !cardIn && matchMedia("(max-width: 899px)").matches);
+    new IntersectionObserver((es) => { formIn = es[es.length - 1].isIntersecting; show(); }, { rootMargin: "0px 0px -80px 0px" }).observe(form);
+    new IntersectionObserver((es) => { cardIn = es[es.length - 1].isIntersecting; show(); }, { rootMargin: "0px 0px -120px 0px" }).observe(card);
+    addEventListener("resize", show);
+    peek.addEventListener("click", () => card.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }));
+  }
+  const mark = () => { card?.classList.toggle("is-example", !mine); tag.hidden = mine; if (peek) { peek.classList.toggle("is-example", !mine); peek.querySelector(".cp-k").textContent = mine ? "Result" : "Example"; } };
   mark();
+
+  // The headline figure rolls a short step toward its new value: up when it grows, down when it shrinks.
+  let first = true;
+  const roll = (before) => {
+    if (first || !big || calm() || big.textContent === before) return;
+    const a = figure(before), b = figure(big.textContent);
+    big.classList.remove("roll-up", "roll-down");
+    void big.offsetWidth;
+    big.classList.add(a !== null && b !== null && b < a ? "roll-down" : "roll-up");
+  };
   const run = () => {
     const v = {};
     for (const el of form.elements) if (el.name) v[el.name] = el.type === "number" ? Math.max(0, parseFloat(el.value) || 0) : el.value;
+    const before = big?.textContent;
     const out = compute(v);
     for (const [id, val] of Object.entries(out)) {
       const node = document.getElementById(id);
       if (!node) continue;
       if (typeof val === "object") { if ("text" in val) node.textContent = val.text; if ("neg" in val) node.classList.toggle("neg", val.neg); if ("basis" in val) node.style.flexBasis = Math.max(0, Math.min(100, val.basis)) + "%"; }
       else node.textContent = val;
+    }
+    roll(before);
+    first = false;
+    if (peek) {
+      peek.querySelector(".cp-v").textContent = big.textContent;
+      peek.querySelector(".cp-l").textContent = bigLabel?.textContent || "";
+      peek.classList.toggle("neg", big.classList.contains("neg"));
+      peek.setAttribute("aria-label", `Result: ${big.textContent} ${bigLabel?.textContent || ""}. Go to the full result.`);
     }
     if (mine) try { const s = {}; for (const el of form.elements) if (el.name) s[el.name] = el.value; localStorage.setItem(key, JSON.stringify(s)); } catch (e) {}
   };

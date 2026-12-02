@@ -77,6 +77,7 @@ if (box) {
     groups.forEach((g, i) => {
       const li = el("li", "flag");
       li.id = "flag-" + (i + 1);
+      li.dataset.n = String(i + 1);
       if (!seenFlags.has(g.rule.id)) { li.classList.add("is-new"); li.style.setProperty("--i", String(Math.min(fresh++, 8))); }
       const head = el("p", "flag-head");
       head.append(el("span", "flag-n", String(i + 1)), el("small", null, g.rule.family));
@@ -92,6 +93,7 @@ if (box) {
     });
     seenFlags = new Set(groups.map((g) => g.rule.id));
     preview.replaceChildren();
+    delete preview.dataset.hot;
     let pos = 0, freshMk = 0;
     const occ = {}, marks = new Set();
     for (const h of hits) {
@@ -128,5 +130,30 @@ if (box) {
   for (const b of document.querySelectorAll("[data-sample]")) b.addEventListener("click", () => { box.value = SAMPLES[+b.dataset.sample]; run(); reveal(); });
   chip.addEventListener("click", (e) => { e.preventDefault(); card.querySelector("h2").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); $("flags-h").focus({ preventScroll: true }); });
   $("claims-clear").addEventListener("click", () => { box.value = ""; run(); box.focus(); });
+
+  // Pairs: pointing at a flag lifts its phrases in the marked text, and pointing at a phrase lifts its flag.
+  // Tapping a phrase goes to its flag. Opacity and transform only, in CSS.
+  const hot = (n) => {
+    if (n) preview.dataset.hot = n; else delete preview.dataset.hot;
+    for (const m of preview.querySelectorAll("mark")) m.classList.toggle("is-hot", m.dataset.n === n);
+    for (const f of out.children) f.classList.toggle("is-hot", f.dataset.n === n);
+  };
+  const nOf = (e, sel) => e.target.closest?.(sel)?.dataset.n || null;
+  // After a tap goes to a flag, the scroll moves the page under a still pointer; hover waits a moment so the pair holds.
+  let pinned = 0;
+  const mouse = (e) => (e.pointerType === "mouse" || e.pointerType === "pen") && performance.now() > pinned;
+  preview.addEventListener("pointerover", (e) => { if (mouse(e)) hot(nOf(e, "mark")); });
+  preview.addEventListener("pointerleave", (e) => { if (mouse(e)) hot(null); });
+  out.addEventListener("pointerover", (e) => { if (mouse(e)) hot(nOf(e, ".flag")); });
+  out.addEventListener("pointerleave", (e) => { if (mouse(e)) hot(null); });
+  out.addEventListener("focusin", (e) => hot(nOf(e, ".flag")));
+  out.addEventListener("focusout", () => hot(null));
+  preview.addEventListener("click", (e) => {
+    const n = nOf(e, "mark");
+    if (!n) return;
+    hot(n);
+    pinned = performance.now() + 900;
+    $("flag-" + n)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "center" });
+  });
   run();
 }

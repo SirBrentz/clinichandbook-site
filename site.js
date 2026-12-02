@@ -47,7 +47,7 @@ if (mapBox) later(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=158d50fa");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=08a1f941");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -296,10 +296,43 @@ if (counts.length && !calm() && "IntersectionObserver" in window) {
   counts.forEach((el) => co.observe(el));
 }
 
-// A link to something inside a closed fold opens the fold first (sources list, more lines, older months).
-const unfoldTo = (id) => { let d = id && document.getElementById(id)?.closest("details"); while (d) { d.open = true; d = d.parentElement.closest("details"); } };
+// Sheets on a phone: secondary sections fold to their heading; a tap opens one. Find in page, a link to the section or to
+// anything in it, and printing open it too. Wider screens never fold.
+const secFolds = [];
+const setSec = (s, open) => { s.body.hidden = open ? false : "until-found"; s.btn.setAttribute("aria-expanded", String(open)); s.el.classList.toggle("is-shut", !open); };
+if (document.querySelector("section[data-fold]")) {
+  const phone = matchMedia("(max-width: 560px)");
+  for (const el of document.querySelectorAll("section[data-fold]")) {
+    const h = el.querySelector(":scope > h2");
+    if (!h) continue;
+    const body = document.createElement("div");
+    body.className = "sec-body";
+    body.id = h.id + "-body";
+    while (h.nextSibling) body.append(h.nextSibling);
+    el.append(body);
+    el.classList.add("is-fold-ready");
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "sec-tog";
+    btn.setAttribute("aria-controls", body.id);
+    btn.append(...h.childNodes);
+    btn.insertAdjacentHTML("beforeend", '<span class="sec-chev" aria-hidden="true"></span>');
+    h.append(btn);
+    const s = { el, h, body, btn };
+    secFolds.push(s);
+    btn.addEventListener("click", () => { const open = btn.getAttribute("aria-expanded") !== "true"; setSec(s, open); if (open && !calm()) { body.classList.remove("is-in"); void body.offsetWidth; body.classList.add("is-in"); } });
+    body.addEventListener("beforematch", () => setSec(s, true));
+    setSec(s, !phone.matches);
+    btn.tabIndex = phone.matches ? 0 : -1;
+  }
+  phone.addEventListener("change", () => secFolds.forEach((s) => { s.btn.tabIndex = phone.matches ? 0 : -1; if (!phone.matches) setSec(s, true); }));
+}
+const openSec = (t) => { const s = t && secFolds.find((x) => x.el.contains(t)); if (s && s.btn.getAttribute("aria-expanded") !== "true") { setSec(s, true); return true; } return false; };
+
+// A link to something inside a closed fold opens the fold first (sources list, more lines, older months, sheet sections).
+const unfoldTo = (id) => { openSec(id && document.getElementById(id)); let d = id && document.getElementById(id)?.closest("details"); while (d) { d.open = true; d = d.parentElement.closest("details"); } };
 document.addEventListener("click", (e) => { const a = e.target.closest("a[href^='#']"); if (a && !a.closest(".cite")) unfoldTo(decodeURIComponent(a.getAttribute("href").slice(1))); }, true);
-const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const t = document.getElementById(id); if (!t?.closest("details:not([open])")) return; unfoldTo(id); requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "instant" })); };
+const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const t = document.getElementById(id); const shut = openSec(t); if (!shut && !t?.closest("details:not([open])")) return; unfoldTo(id); requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "instant" })); };
 addEventListener("hashchange", showHash);
 showHash();
-addEventListener("beforeprint", () => document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold").forEach((d) => { d.open = true; }));
+addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
