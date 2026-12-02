@@ -155,6 +155,9 @@ a { color: inherit; }
 .prose a { color: var(--deep); text-decoration-color: rgba(35, 88, 242, 0.4); text-underline-offset: 3px; transition: text-decoration-color 0.3s ease; }
 .prose a:hover { text-decoration-color: var(--brand); }
 .cite a { text-decoration: none; font-size: 0.72em; font-weight: 600; color: var(--brand); padding: 0 2px; }
+.prose h3 { font-size: 1.12rem; margin-top: 1.8em; }
+.sub-note { font-size: 0.9rem !important; color: var(--muted); }
+.state-item a { flex-wrap: wrap; }
 .related { color: var(--muted); font-size: 0.96rem !important; }
 .notice { margin-top: 2.4em; padding: 16px 18px; border-radius: 14px; background: var(--card); border: 1px solid var(--line); font-size: 0.93rem; line-height: 1.55; }
 .notice strong { color: var(--ink); font-weight: 500; }
