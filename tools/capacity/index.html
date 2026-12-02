@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic capacity calculator | ClinicHandbook</title>
+<meta name="description" content="How many visits your rooms and providers can hold in a month, and the revenue ceiling that sets.">
+<link rel="canonical" href="https://clinichandbook.com/tools/capacity/">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="Clinic capacity calculator | ClinicHandbook">
+<meta property="og:description" content="How many visits your rooms and providers can hold in a month, and the revenue ceiling that sets.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clinichandbook.com/tools/capacity/">
+<meta name="theme-color" content="#0f2db0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=0314cd02">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
+
+</head>
+<body class="">
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="word" href="/" aria-label="ClinicHandbook home"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="/rules/">Rules</a><a href="/tools/" aria-current="page">Tools</a></nav>
+  </div>
+</header>
+<main>
+  <header class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Capacity calculator</span></nav>
+    <h1>Capacity calculator</h1>
+    <p class="lede">How many visits your rooms and your providers can hold in a month, which of the two runs out first, and the revenue ceiling that sets.</p>
+  </div></header>
+
+  <div class="wrap tool">
+    <form class="tool-form" data-calc>
+      <h2>Your clinic</h2>
+      <fieldset><legend>Hours</legend>
+        <div class="f"><label for="hours">Hours open per day</label><div class="inp"><input id="hours" name="hours" type="number" min="0" max="24" step="0.5" value="8" inputmode="decimal"></div></div>
+        <div class="f"><label for="days">Days open per month</label><div class="inp"><input id="days" name="days" type="number" min="0" max="31" step="1" value="22" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Rooms and people</legend>
+        <div class="f"><label for="rooms">Treatment rooms</label><div class="inp"><input id="rooms" name="rooms" type="number" min="0" step="1" value="3" inputmode="decimal"></div></div>
+        <div class="f"><label for="providers">Providers on the floor<small>Average number who treat at the same time</small></label><div class="inp"><input id="providers" name="providers" type="number" min="0" step="0.5" value="2" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>One average visit</legend>
+        <div class="f"><label for="mins">Time in the room<small>Treatment plus turnover and charting</small></label><div class="inp" data-post="min"><input id="mins" name="mins" type="number" min="1" step="5" value="45" inputmode="decimal"></div></div>
+        <div class="f"><label for="price">Revenue per visit</label><div class="inp" data-pre="$"><input id="price" name="price" type="number" min="0" step="5" value="420" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Reality</legend>
+        <div class="f"><label for="fill">Share of time you can fill<small>Gaps, no-shows and slow days lower this</small></label><div class="inp" data-post="%"><input id="fill" name="fill" type="number" min="0" max="100" step="1" value="70" inputmode="decimal"></div></div>
+        <div class="f"><label for="now">Visits a month now</label><div class="inp"><input id="now" name="now" type="number" min="0" step="1" value="176" inputmode="decimal"></div></div>
+      </fieldset>
+      <button class="btn btn--line" type="reset">Reset</button>
+      <p class="tool-note">The starting numbers are placeholders, not typical figures. Your entries stay in this browser only.</p>
+    </form>
+
+    <section class="tool-out" aria-live="polite">
+      <h2>Result</h2>
+      <p class="big" id="cap">0</p>
+      <p class="big-label" id="cap-label">visits a month at your fill rate</p>
+      <div class="bar-track" aria-hidden="true"><i id="b1"></i><i id="b2"></i></div>
+      <p class="key"><span style="--c:var(--deep)">Used now</span><span style="--c:var(--brand)">Room to grow</span></p>
+      <dl class="lines">
+        <div><dt>What runs out first</dt><dd id="limit">Rooms</dd></div>
+        <div><dt>Room capacity, every slot full</dt><dd id="roomcap">0</dd></div>
+        <div><dt>Provider capacity, every slot full</dt><dd id="provcap">0</dd></div>
+        <div><dt>Revenue ceiling a month</dt><dd id="ceiling">$0</dd></div>
+        <div><dt>Capacity used now</dt><dd id="used">0%</dd></div>
+        <div><dt>Revenue left on the table a month</dt><dd id="gap">$0</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <article class="wrap prose tool-about">
+    <h2>How it works</h2>
+    <p>One room holds (hours open × 60 ÷ minutes per visit) visits a day. So does one provider. The smaller of the two totals is the real limit. The fill rate then lowers it to what a real month looks like.</p>
+    <h2>How to read it</h2>
+    <ul>
+      <li><strong>Rooms run out first:</strong> another provider adds nothing until you add a room, shorten the visit or open more hours.</li>
+      <li><strong>Providers run out first:</strong> you have empty rooms. Another provider, or more hours from the ones you have, raises the ceiling.</li>
+      <li><strong>Capacity used is low:</strong> the limit is demand, not space. Marketing and rebooking matter more than a new room.</li>
+    </ul>
+    <p>Pair this with the <a href="/tools/break-even/">break-even calculator</a>: if your break-even visits are above your capacity, the plan cannot work as it stands.</p>
+    <aside class="notice"><strong>A planning aid, not financial advice.</strong> It assumes every visit takes the same time and brings the same revenue. Who may perform a treatment, and under what supervision, is set by state law, not by this calculator.</aside>
+  </article>
+</main>
+<script type="module">
+import { calc, usd, num, pct } from "/calc.js";
+calc((v) => {
+  const slots = v.mins > 0 ? (v.hours * 60) / v.mins : 0;
+  const roomcap = slots * v.rooms * v.days, provcap = slots * v.providers * v.days;
+  const cap = Math.min(roomcap, provcap) * (v.fill / 100), ceiling = cap * v.price;
+  const used = cap > 0 ? v.now / cap : 0, gap = Math.max(0, cap - v.now) * v.price;
+  return {
+    cap: num(Math.floor(cap)), "cap-label": "visits a month at your fill rate",
+    limit: roomcap === provcap ? "Rooms and providers together" : roomcap < provcap ? "Rooms" : "Providers",
+    roomcap: num(Math.floor(roomcap)), provcap: num(Math.floor(provcap)), ceiling: usd(ceiling), used: { text: cap > 0 ? pct(used) : "n/a", neg: used > 1 }, gap: usd(gap),
+    b1: { basis: Math.min(100, used * 100) }, b2: { basis: Math.max(0, 100 - used * 100) },
+  };
+});
+</script>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+      <p>An independent reference for people who work in, manage or own a clinic. Information only. Not legal or medical advice.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">{{nav}}<a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
+  </div>
+</footer>
+<script type="module" src="/site.js?v=4816606f"></script>
+</body>
+</html>

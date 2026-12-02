@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic break-even calculator | ClinicHandbook</title>
+<meta name="description" content="How many visits a month your clinic needs to cover its costs, and what you earn at your current volume.">
+<link rel="canonical" href="https://clinichandbook.com/tools/break-even/">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="Clinic break-even calculator | ClinicHandbook">
+<meta property="og:description" content="How many visits a month your clinic needs to cover its costs, and what you earn at your current volume.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clinichandbook.com/tools/break-even/">
+<meta name="theme-color" content="#0f2db0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=0314cd02">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
+
+</head>
+<body class="">
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="word" href="/" aria-label="ClinicHandbook home"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="/rules/">Rules</a><a href="/tools/" aria-current="page">Tools</a></nav>
+  </div>
+</header>
+<main>
+  <header class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Break-even calculator</span></nav>
+    <h1>Break-even calculator</h1>
+    <p class="lede">How many visits a month your clinic needs to cover its costs, and what is left at the volume you have now.</p>
+  </div></header>
+
+  <div class="wrap tool">
+    <form class="tool-form" data-calc>
+      <h2>Your numbers</h2>
+      <fieldset><legend>Fixed costs each month</legend>
+        <div class="f"><label for="rent">Rent and utilities</label><div class="inp" data-pre="$"><input id="rent" name="rent" type="number" min="0" step="100" value="6000" inputmode="decimal"></div></div>
+        <div class="f"><label for="payroll">Payroll<small>Salaries and wages that do not change with volume</small></label><div class="inp" data-pre="$"><input id="payroll" name="payroll" type="number" min="0" step="100" value="22000" inputmode="decimal"></div></div>
+        <div class="f"><label for="other">Everything else<small>Insurance, software, loan payments, marketing</small></label><div class="inp" data-pre="$"><input id="other" name="other" type="number" min="0" step="100" value="7000" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>One average visit</legend>
+        <div class="f"><label for="price">Revenue per visit</label><div class="inp" data-pre="$"><input id="price" name="price" type="number" min="0" step="5" value="420" inputmode="decimal"></div></div>
+        <div class="f"><label for="cogs">Product and supplies per visit</label><div class="inp" data-pre="$"><input id="cogs" name="cogs" type="number" min="0" step="5" value="150" inputmode="decimal"></div></div>
+        <div class="f"><label for="fee">Card fee</label><div class="inp" data-post="%"><input id="fee" name="fee" type="number" min="0" max="100" step="0.1" value="2.9" inputmode="decimal"></div></div>
+        <div class="f"><label for="comm">Commission paid on revenue<small>Leave 0 if you pay none</small></label><div class="inp" data-post="%"><input id="comm" name="comm" type="number" min="0" max="100" step="1" value="0" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Volume now</legend>
+        <div class="f"><label for="visits">Visits per day</label><div class="inp"><input id="visits" name="visits" type="number" min="0" step="1" value="8" inputmode="decimal"></div></div>
+        <div class="f"><label for="days">Days open per month</label><div class="inp"><input id="days" name="days" type="number" min="0" max="31" step="1" value="22" inputmode="decimal"></div></div>
+      </fieldset>
+      <button class="btn btn--line" type="reset">Reset</button>
+      <p class="tool-note">The starting numbers are placeholders, not typical costs. Your entries stay in this browser only.</p>
+    </form>
+
+    <section class="tool-out" aria-live="polite">
+      <h2>Result</h2>
+      <p class="big" id="be">0</p>
+      <p class="big-label" id="be-label">visits a month to break even</p>
+      <div class="bar-track" aria-hidden="true"><i id="b1"></i><i id="b2"></i></div>
+      <p class="key"><span style="--c:var(--deep)">Break-even point</span><span style="--c:var(--brand)">Visits above it</span></p>
+      <dl class="lines">
+        <div><dt>Break-even visits per day</dt><dd id="beday">0</dd></div>
+        <div><dt>Left from each visit after its own costs</dt><dd id="cm">$0</dd></div>
+        <div><dt>Visits a month now</dt><dd id="now">0</dd></div>
+        <div><dt>Revenue a month now</dt><dd id="rev">$0</dd></div>
+        <div><dt>Profit a month now, before tax</dt><dd id="profit">$0</dd></div>
+        <div><dt>Profit margin now</dt><dd id="margin">0%</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <article class="wrap prose tool-about">
+    <h2>How it works</h2>
+    <p>Each visit brings in its price and uses up its own costs: the product, the supplies, the card fee and any commission. What is left is the contribution of that visit. Fixed costs divided by that contribution gives the number of visits that covers the month.</p>
+    <p>Break-even visits = fixed costs ÷ (revenue per visit − product and supplies − card fee − commission).</p>
+    <h2>What it leaves out</h2>
+    <ul>
+      <li>Taxes, owner pay that is not on payroll, and the cost of money you put in.</li>
+      <li>Different margins for different treatments. Use the <a href="/tools/treatment-price/">treatment price calculator</a> for one treatment at a time.</li>
+      <li>Refunds, discounts, memberships and no-shows.</li>
+    </ul>
+    <aside class="notice"><strong>A planning aid, not financial advice.</strong> The result is only as good as the numbers you enter. Check it with your accountant before you make a decision.</aside>
+  </article>
+</main>
+<script type="module">
+import { calc, usd, num, pct } from "/calc.js";
+calc((v) => {
+  const fixed = v.rent + v.payroll + v.other;
+  const cm = v.price - v.cogs - v.price * (v.fee / 100) - v.price * (v.comm / 100);
+  const be = cm > 0 ? fixed / cm : Infinity;
+  const now = v.visits * v.days, rev = now * v.price, profit = now * cm - fixed;
+  const ok = isFinite(be);
+  return {
+    be: ok ? num(Math.ceil(be)) : "No break-even", "be-label": ok ? "visits a month to break even" : "Each visit costs more than it brings in",
+    beday: ok && v.days > 0 ? num(be / v.days, 1) : "n/a", cm: { text: usd(cm), neg: cm <= 0 }, now: num(now), rev: usd(rev),
+    profit: { text: usd(profit), neg: profit < 0 }, margin: rev > 0 ? pct(profit / rev) : "n/a",
+    b1: { basis: ok && now > 0 ? Math.min(100, (be / Math.max(be, now)) * 100) : 100 }, b2: { basis: ok && now > be ? ((now - be) / now) * 100 : 0 },
+  };
+});
+</script>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+      <p>An independent reference for people who work in, manage or own a clinic. Information only. Not legal or medical advice.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">{{nav}}<a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
+  </div>
+</footer>
+<script type="module" src="/site.js?v=4816606f"></script>
+</body>
+</html>

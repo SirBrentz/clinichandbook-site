@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic startup budget planner | ClinicHandbook</title>
+<meta name="description" content="Add up what it takes to open a clinic and how many months of costs you should hold in cash.">
+<link rel="canonical" href="https://clinichandbook.com/tools/startup-budget/">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="Clinic startup budget planner | ClinicHandbook">
+<meta property="og:description" content="Add up what it takes to open a clinic and how many months of costs you should hold in cash.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clinichandbook.com/tools/startup-budget/">
+<meta name="theme-color" content="#0f2db0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=0314cd02">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
+
+</head>
+<body class="">
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="word" href="/" aria-label="ClinicHandbook home"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="/rules/">Rules</a><a href="/tools/" aria-current="page">Tools</a></nav>
+  </div>
+</header>
+<main>
+  <header class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Startup budget planner</span></nav>
+    <h1>Startup budget planner</h1>
+    <p class="lede">Add up what it takes to open the doors, then add the cash that carries you until the clinic pays for itself.</p>
+  </div></header>
+
+  <div class="wrap tool">
+    <form class="tool-form" data-calc>
+      <h2>Before you open</h2>
+      <fieldset><legend>Space</legend>
+        <div class="f"><label for="deposit">Lease deposit and first month</label><div class="inp" data-pre="$"><input id="deposit" name="deposit" type="number" min="0" step="500" value="12000" inputmode="decimal"></div></div>
+        <div class="f"><label for="build">Build-out and furniture</label><div class="inp" data-pre="$"><input id="build" name="build" type="number" min="0" step="500" value="40000" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Clinical</legend>
+        <div class="f"><label for="equip">Equipment and devices<small>Purchase price or down payment</small></label><div class="inp" data-pre="$"><input id="equip" name="equip" type="number" min="0" step="500" value="35000" inputmode="decimal"></div></div>
+        <div class="f"><label for="stock">Opening stock and supplies</label><div class="inp" data-pre="$"><input id="stock" name="stock" type="number" min="0" step="500" value="15000" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Set-up</legend>
+        <div class="f"><label for="legal">Legal, licenses and permits<small>Entity, contracts, medical director agreement</small></label><div class="inp" data-pre="$"><input id="legal" name="legal" type="number" min="0" step="250" value="9000" inputmode="decimal"></div></div>
+        <div class="f"><label for="ins">Insurance, first payment</label><div class="inp" data-pre="$"><input id="ins" name="ins" type="number" min="0" step="250" value="4000" inputmode="decimal"></div></div>
+        <div class="f"><label for="tech">Software, website and phones</label><div class="inp" data-pre="$"><input id="tech" name="tech" type="number" min="0" step="250" value="5000" inputmode="decimal"></div></div>
+        <div class="f"><label for="launch">Opening marketing</label><div class="inp" data-pre="$"><input id="launch" name="launch" type="number" min="0" step="250" value="8000" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Cash reserve</legend>
+        <div class="f"><label for="monthly">Costs each month once open<small>Rent, payroll, medical director, everything else</small></label><div class="inp" data-pre="$"><input id="monthly" name="monthly" type="number" min="0" step="500" value="35000" inputmode="decimal"></div></div>
+        <div class="f"><label for="months">Months to hold in cash</label><div class="inp"><input id="months" name="months" type="number" min="0" max="36" step="1" value="6" inputmode="decimal"></div></div>
+        <div class="f"><label for="buffer">Buffer for surprises</label><div class="inp" data-post="%"><input id="buffer" name="buffer" type="number" min="0" max="100" step="1" value="10" inputmode="decimal"></div></div>
+      </fieldset>
+      <button class="btn btn--line" type="reset">Reset</button>
+      <p class="tool-note">The starting numbers are placeholders, not typical costs. Replace each one with a real quote. Your entries stay in this browser only.</p>
+    </form>
+
+    <section class="tool-out" aria-live="polite">
+      <h2>Result</h2>
+      <p class="big" id="total">$0</p>
+      <p class="big-label">to open and stay open through the reserve months</p>
+      <div class="bar-track" aria-hidden="true"><i id="b1"></i><i id="b2"></i><i id="b3"></i><i id="b4"></i></div>
+      <p class="key"><span style="--c:var(--deep)">Space</span><span style="--c:var(--brand)">Clinical</span><span style="--c:var(--light)">Set-up</span><span style="--c:var(--line)">Reserve and buffer</span></p>
+      <dl class="lines">
+        <div><dt>Space</dt><dd id="space">$0</dd></div>
+        <div><dt>Clinical</dt><dd id="clin">$0</dd></div>
+        <div><dt>Set-up</dt><dd id="setup">$0</dd></div>
+        <div><dt>Cost to open the doors</dt><dd id="open">$0</dd></div>
+        <div><dt>Cash reserve</dt><dd id="reserve">$0</dd></div>
+        <div><dt>Buffer</dt><dd id="buf">$0</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <article class="wrap prose tool-about">
+    <h2>How to use it</h2>
+    <p>Get a written quote for each line and replace the placeholder. Leave a line at 0 only if you are sure it does not apply. A line you forgot costs more than a line you estimated.</p>
+    <h2>Lines people miss</h2>
+    <ul>
+      <li>The medical director agreement and the legal work to set up the right ownership structure for your state. See <a href="/glossary/corporate-practice-of-medicine/">corporate practice of medicine</a>.</li>
+      <li>Permits and registrations: a <a href="/guides/clia-waiver/">CLIA certificate</a> if you run any test, and DEA registration if you hold controlled substances.</li>
+      <li>Safety set-up: sharps containers, a written exposure control plan and staff training. See the <a href="/guides/osha-bloodborne-pathogens/">bloodborne pathogens guide</a>.</li>
+      <li>Payroll for the weeks before the first patient pays.</li>
+    </ul>
+    <aside class="notice"><strong>A planning aid, not financial or legal advice.</strong> Costs differ widely by city, size and services. Check the plan with an accountant and an attorney who know your state.</aside>
+  </article>
+</main>
+<script type="module">
+import { calc, usd } from "/calc.js";
+calc((v) => {
+  const space = v.deposit + v.build, clin = v.equip + v.stock, setup = v.legal + v.ins + v.tech + v.launch;
+  const open = space + clin + setup, reserve = v.monthly * v.months, buf = (open + reserve) * (v.buffer / 100), total = open + reserve + buf, t = Math.max(total, 1);
+  return { total: usd(total), space: usd(space), clin: usd(clin), setup: usd(setup), open: usd(open), reserve: usd(reserve), buf: usd(buf),
+    b1: { basis: (space / t) * 100 }, b2: { basis: (clin / t) * 100 }, b3: { basis: (setup / t) * 100 }, b4: { basis: ((reserve + buf) / t) * 100 } };
+});
+</script>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+      <p>An independent reference for people who work in, manage or own a clinic. Information only. Not legal or medical advice.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">{{nav}}<a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
+  </div>
+</footer>
+<script type="module" src="/site.js?v=4816606f"></script>
+</body>
+</html>

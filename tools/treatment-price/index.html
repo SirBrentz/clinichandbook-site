@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Treatment price and margin calculator | ClinicHandbook</title>
+<meta name="description" content="The full cost of one treatment, the profit at your price, and the price that reaches your target margin.">
+<link rel="canonical" href="https://clinichandbook.com/tools/treatment-price/">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="Treatment price and margin calculator | ClinicHandbook">
+<meta property="og:description" content="The full cost of one treatment, the profit at your price, and the price that reaches your target margin.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clinichandbook.com/tools/treatment-price/">
+<meta name="theme-color" content="#0f2db0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=0314cd02">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
+
+</head>
+<body class="">
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="word" href="/" aria-label="ClinicHandbook home"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="/rules/">Rules</a><a href="/tools/" aria-current="page">Tools</a></nav>
+  </div>
+</header>
+<main>
+  <header class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Treatment price calculator</span></nav>
+    <h1>Treatment price calculator</h1>
+    <p class="lede">What one treatment costs you in product, supplies, time and room, what you keep at your price, and the price that reaches the margin you want.</p>
+  </div></header>
+
+  <div class="wrap tool">
+    <form class="tool-form" data-calc>
+      <h2>One treatment</h2>
+      <fieldset><legend>Product</legend>
+        <div class="f"><label for="units">Amount used<small>Units, syringes, vials or sessions</small></label><div class="inp"><input id="units" name="units" type="number" min="0" step="1" value="40" inputmode="decimal"></div></div>
+        <div class="f"><label for="unitcost">Your cost for each</label><div class="inp" data-pre="$"><input id="unitcost" name="unitcost" type="number" min="0" step="0.25" value="6" inputmode="decimal"></div></div>
+        <div class="f"><label for="supplies">Supplies<small>Needles, gloves, gauze, numbing</small></label><div class="inp" data-pre="$"><input id="supplies" name="supplies" type="number" min="0" step="1" value="12" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Time and room</legend>
+        <div class="f"><label for="mins">Provider time</label><div class="inp" data-post="min"><input id="mins" name="mins" type="number" min="0" step="5" value="30" inputmode="decimal"></div></div>
+        <div class="f"><label for="rate">Provider cost per hour<small>Pay plus payroll taxes and benefits</small></label><div class="inp" data-pre="$"><input id="rate" name="rate" type="number" min="0" step="1" value="65" inputmode="decimal"></div></div>
+        <div class="f"><label for="room">Room and overhead per hour<small>Monthly fixed costs ÷ bookable room hours</small></label><div class="inp" data-pre="$"><input id="room" name="room" type="number" min="0" step="1" value="45" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Price</legend>
+        <div class="f"><label for="price">Price you charge</label><div class="inp" data-pre="$"><input id="price" name="price" type="number" min="0" step="5" value="520" inputmode="decimal"></div></div>
+        <div class="f"><label for="fee">Card fee</label><div class="inp" data-post="%"><input id="fee" name="fee" type="number" min="0" max="100" step="0.1" value="2.9" inputmode="decimal"></div></div>
+        <div class="f"><label for="target">Target margin</label><div class="inp" data-post="%"><input id="target" name="target" type="number" min="0" max="95" step="1" value="45" inputmode="decimal"></div></div>
+      </fieldset>
+      <button class="btn btn--line" type="reset">Reset</button>
+      <p class="tool-note">The starting numbers are placeholders, not typical costs or prices. Your entries stay in this browser only.</p>
+    </form>
+
+    <section class="tool-out" aria-live="polite">
+      <h2>Result</h2>
+      <p class="big" id="profit">$0</p>
+      <p class="big-label" id="profit-label">kept from this treatment</p>
+      <div class="bar-track" aria-hidden="true"><i id="b1"></i><i id="b2"></i><i id="b3"></i><i id="b4"></i></div>
+      <p class="key"><span style="--c:var(--deep)">Product and supplies</span><span style="--c:var(--brand)">Time and room</span><span style="--c:var(--light)">Card fee</span><span style="--c:var(--line)">Kept</span></p>
+      <dl class="lines">
+        <div><dt>Product and supplies</dt><dd id="cogs">$0</dd></div>
+        <div><dt>Provider time</dt><dd id="labor">$0</dd></div>
+        <div><dt>Room and overhead</dt><dd id="over">$0</dd></div>
+        <div><dt>Card fee</dt><dd id="feeamt">$0</dd></div>
+        <div><dt>Full cost</dt><dd id="cost">$0</dd></div>
+        <div><dt>Margin at your price</dt><dd id="margin">0%</dd></div>
+        <div><dt>Price that reaches your target margin</dt><dd id="need">$0</dd></div>
+        <div><dt>Price that only covers cost</dt><dd id="floor">$0</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <article class="wrap prose tool-about">
+    <h2>How it works</h2>
+    <p>Full cost = product + supplies + provider time + room and overhead + card fee. Margin = (price − full cost) ÷ price.</p>
+    <p>The card fee is a share of the price, so the price for a target margin is (product + supplies + time + room) ÷ (1 − card fee − target margin).</p>
+    <h2>How to find room and overhead per hour</h2>
+    <p>Add the monthly costs that do not belong to one treatment: rent, front-desk pay, insurance, software, marketing. Divide by the room hours you can book in a month. A room open 8 hours a day for 22 days has 176 bookable hours.</p>
+    <h2>What it leaves out</h2>
+    <ul>
+      <li>Time between patients, charting time and no-shows. Add minutes if these are large.</li>
+      <li>Product that is opened and not fully used.</li>
+      <li>Discounts, loyalty points and manufacturer rebates.</li>
+    </ul>
+    <aside class="notice"><strong>A planning aid, not financial or clinical advice.</strong> This page says nothing about how much product a treatment needs. That is a clinical decision for the licensed provider.</aside>
+  </article>
+</main>
+<script type="module">
+import { calc, usd, pct } from "/calc.js";
+calc((v) => {
+  const cogs = v.units * v.unitcost + v.supplies, labor = (v.mins / 60) * v.rate, over = (v.mins / 60) * v.room;
+  const base = cogs + labor + over, f = v.fee / 100, t = Math.min(0.95, v.target / 100);
+  const feeamt = v.price * f, cost = base + feeamt, profit = v.price - cost;
+  const need = 1 - f - t > 0 ? base / (1 - f - t) : Infinity, floor = 1 - f > 0 ? base / (1 - f) : Infinity;
+  const p = Math.max(v.price, cost, 1);
+  return {
+    profit: { text: usd(profit, 2), neg: profit < 0 }, "profit-label": profit < 0 ? "lost on this treatment" : "kept from this treatment",
+    cogs: usd(cogs, 2), labor: usd(labor, 2), over: usd(over, 2), feeamt: usd(feeamt, 2), cost: usd(cost, 2),
+    margin: v.price > 0 ? pct(profit / v.price, 1) : "n/a", need: usd(need, 2), floor: usd(floor, 2),
+    b1: { basis: (cogs / p) * 100 }, b2: { basis: ((labor + over) / p) * 100 }, b3: { basis: (feeamt / p) * 100 }, b4: { basis: (Math.max(0, profit) / p) * 100 },
+  };
+});
+</script>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+      <p>An independent reference for people who work in, manage or own a clinic. Information only. Not legal or medical advice.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">{{nav}}<a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
+  </div>
+</footer>
+<script type="module" src="/site.js?v=4816606f"></script>
+</body>
+</html>

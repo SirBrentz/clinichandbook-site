@@ -1,12 +1,5 @@
 import * as THREE from "/three.module.min.js";
 
-const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }, { threshold: 0.12 });
-document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
-
-const links = [...document.querySelectorAll(".dock a")];
-const spy = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) links.forEach((a) => a.classList.toggle("on", a.getAttribute("href") === "#" + e.target.id)); }, { rootMargin: "-45% 0px -45% 0px" });
-document.querySelectorAll("#top, #inside, #method").forEach((n) => spy.observe(n));
-
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = (n) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(n).trim()).convertLinearToSRGB();
 
@@ -49,7 +42,7 @@ const fields = [...document.querySelectorAll("canvas.field")].map((canvas, idx) 
   renderer.setClearColor(0x000000, 0);
   const uniforms = {
     uRes: { value: new THREE.Vector2(1, 1) }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uTime: { value: idx * 37 }, uCell: { value: 7 },
-    uHover: { value: 0 }, uBase: { value: host.classList.contains("end") ? 0.16 : 0.09 }, uA: { value: css("--deep") }, uB: { value: css("--jade") }, uC: { value: css("--mint") },
+    uHover: { value: 0 }, uBase: { value: host.classList.contains("end") ? 0.16 : 0.09 }, uA: { value: css("--deep") }, uB: { value: css("--brand") }, uC: { value: css("--light") },
   };
   const scene = new THREE.Scene();
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, fragmentShader: FRAG, vertexShader: "void main(){ gl_Position = vec4(position, 1.0); }", blending: THREE.NoBlending, depthTest: false })));
