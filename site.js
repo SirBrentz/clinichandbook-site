@@ -17,3 +17,19 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 
 if (document.querySelector("canvas.field")) import("/field.js");
 if (document.getElementById("map")) import("/map.js");
+if (document.querySelector("[data-quiz]")) import("/quiz.js");
+
+for (const b of document.querySelectorAll("[data-print]")) b.addEventListener("click", () => {
+  const cls = b.dataset.print ? "print-" + b.dataset.print : "";
+  if (cls) document.body.classList.add(cls);
+  print();
+  if (cls) setTimeout(() => document.body.classList.remove(cls), 500);
+});
+
+const toggle = document.querySelector(".nav-toggle");
+if (toggle) {
+  const set = (open) => { nav.classList.toggle("menu-open", open); toggle.setAttribute("aria-expanded", String(open)); };
+  toggle.addEventListener("click", () => set(!nav.classList.contains("menu-open")));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  document.addEventListener("click", (e) => { if (!nav.contains(e.target)) set(false); });
+}

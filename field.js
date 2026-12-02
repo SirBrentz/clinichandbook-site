@@ -6,7 +6,7 @@ const css = (n) => new THREE.Color(getComputedStyle(document.documentElement).ge
 const FRAG = /* glsl */ `
 precision highp float;
 uniform vec2 uRes, uMouse;
-uniform float uTime, uCell, uHover, uBase;
+uniform float uTime, uCell, uHover, uBase, uBand;
 uniform vec3 uA, uB, uC;
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -20,7 +20,7 @@ void main(){
   float h = uBase + 0.045*sin(x*1.5 + uTime*0.33) + 0.025*sin(x*3.7 - uTime*0.21) + 0.07*(noise(vec2(x*1.2, uTime*0.11)) - 0.5);
   float mx = uMouse.x*asp;
   h -= uHover*0.085*exp(-pow(x - mx, 2.0)/0.07);
-  float cover = clamp((y - h)/0.2, 0.0, 1.0);
+  float cover = clamp((y - h)/uBand, 0.0, 1.0);
   float th = hash(cell*0.731);
   th = clamp(th + 0.09*sin(uTime*1.25 + hash(cell + 3.1)*6.2831), 0.02, 0.98);
   float on = step(th, cover*1.03);
@@ -42,7 +42,7 @@ const fields = [...document.querySelectorAll("canvas.field")].map((canvas, idx) 
   renderer.setClearColor(0x000000, 0);
   const uniforms = {
     uRes: { value: new THREE.Vector2(1, 1) }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uTime: { value: idx * 37 }, uCell: { value: 7 },
-    uHover: { value: 0 }, uBase: { value: host.classList.contains("end") ? 0.16 : 0.09 }, uA: { value: css("--deep") }, uB: { value: css("--brand") }, uC: { value: css("--light") },
+    uHover: { value: 0 }, uBase: { value: 0.09 }, uBand: { value: 0.2 }, uA: { value: css("--deep") }, uB: { value: css("--brand") }, uC: { value: css("--light") },
   };
   const scene = new THREE.Scene();
   scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, fragmentShader: FRAG, vertexShader: "void main(){ gl_Position = vec4(position, 1.0); }", blending: THREE.NoBlending, depthTest: false })));
@@ -54,6 +54,20 @@ const fields = [...document.querySelectorAll("canvas.field")].map((canvas, idx) 
     renderer.setSize(w, h, false);
     uniforms.uRes.value.set(w * dpr, h * dpr);
     uniforms.uCell.value = Math.round((w < 700 ? 5 : 7) * dpr);
+    // Keep the dissolve below the text: the field must be solid from the lowest line of text upward.
+    const base = host.classList.contains("end") ? 0.16 : 0.09;
+    const inner = host.querySelector(".hero-in, .end-in");
+    let clear = 1;
+    if (inner && h) {
+      const top = host.getBoundingClientRect().top;
+      let low = 0;
+      for (const el of inner.querySelectorAll("h1, h2, p, li, a")) low = Math.max(low, el.getBoundingClientRect().bottom - top);
+      clear = 1 - (low + 36) / h;
+    }
+    const WAVE = 0.105;
+    const b = Math.max(0.015, Math.min(base, clear - WAVE - 0.06));
+    uniforms.uBase.value = b;
+    uniforms.uBand.value = Math.max(0.05, Math.min(0.2, clear - WAVE - b));
   };
   new ResizeObserver(resize).observe(host);
   resize();
@@ -76,4 +90,4 @@ const frame = (now) => {
   }
   requestAnimationFrame(frame);
 };
-if (fields.length) { requestAnimationFrame(frame); document.documentElement.classList.add("field-on"); }
+if (fields.length) { for (const f of fields) f.renderer.render(f.scene, f.camera); requestAnimationFrame(frame); document.documentElement.classList.add("field-on"); }
