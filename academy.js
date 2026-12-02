@@ -58,7 +58,7 @@ function countUp(el, to) {
   const meter = el.parentElement.querySelector(".qs-meter");
   if (meter) requestAnimationFrame(() => requestAnimationFrame(() => meter.classList.add("is-on")));
   if (reduced()) { el.textContent = to + "%"; return; }
-  const t0 = performance.now(), ms = 650;
+  const t0 = performance.now(), ms = 400;
   const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + "%"; if (p < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }

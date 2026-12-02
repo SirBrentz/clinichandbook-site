@@ -116,7 +116,9 @@ if (box) {
     if (pos < text.length) preview.append(document.createTextNode(text.slice(pos)));
     seenMarks = marks;
     previewWrap.hidden = !hits.length;
+    const was = +big.textContent || 0;
     big.textContent = String(groups.length);
+    if (groups.length !== was && !matchMedia("(prefers-reduced-motion: reduce)").matches) { big.classList.remove("roll-up", "roll-down"); void big.offsetWidth; big.classList.add(groups.length > was ? "roll-up" : "roll-down"); }
     bigLabel.textContent = groups.length === 1 ? "flag to review" : "flags to review";
     clean.hidden = !(has && !groups.length);
     hint.hidden = !groups.length;
