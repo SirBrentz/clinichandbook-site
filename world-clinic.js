@@ -28,6 +28,7 @@ export const VIEWS = {
 };
 
 const wx = (i) => -0.5 + (i + 0.5) / 3; // fine cell centre to world
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
 const wy = (j) => (j + 0.5) / 3;
 const fb = (i) => -0.5 + i / 3; // fine boundary to world
 
@@ -42,12 +43,15 @@ export const ACTS = {
 export function clinic() {
   const P = PAL;
   const vox = new Map();
+  // Half-size voxels (six to a world unit) for heads, hands and feet, so people have rounder silhouettes.
+  const vox2 = new Map();
   const objs = [];
   const plates = [];
   let cur = null;
   const begin = (name, room, phase, extra = {}) => { cur = { name, room, phase, i: objs.length, ...extra }; objs.push(cur); return cur; };
   const key = (x, y, z) => x + "," + y + "," + z;
   const put = (x, y, z, top, side = top, act = cur.act || 0) => vox.set(key(x, y, z), { i: x, j: y, k: z, top, side, room: cur.room, phase: cur.phase, obj: cur.i, fig: cur.fig || 0, act });
+  const put2 = (x, y, z, top, side = top) => vox2.set(key(x, y, z), { i: x, j: y, k: z, top, side, room: cur.room, phase: cur.phase, obj: cur.i, fig: cur.fig || 0, act: cur.act || 0 });
   const B = (x0, y0, z0, x1, y1, z1, top, side = top, act) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) put(x, y, z, top, side, act); };
   const del = (x0, y0, z0, x1, y1, z1) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) vox.delete(key(x, y, z)); };
   // A plate: world box [x0,x1] x [y0,y1] x [z0,z1]. mode: 0 slab, 1 floor, 2 wall, 3 trim.
@@ -109,30 +113,90 @@ export function clinic() {
     }
   }
 
-  // ---------------- people: no faces. Shoes, legs, a top with sleeves, hands, neck, head, hair. 17 fine cells tall ----------------
-  // a runs across the body (7 wide with the arms), b front to back (3 deep). face: +1 when the front is at b = 2.
+  // ---------------- people: no faces. Each one posed for the work they do ----------------
+  // Local frame in fine cells: a runs across the body (0..6 with the arms at 0 and 6), b front to back (the front is +b;
+  // the body is b 0..2, a seated person's thighs reach to b 4), y up. face: +1 when +b points along +x or +z. Body,
+  // legs and arms are fine voxels; the head, hands and feet are half-size voxels (a2, y2, b2 in half cells).
+  // pose: { sit: seat height in fine cells (0 = standing), left, right: "down" | "fwd" | "lap" | "side" | "ear" | "clip", headset }
   const figs = [];
-  const person = (role, room, x, z, along, face, look, act = 0) => {
-    const ff = begin("person", room, 4, { fig: figs.length + 1, act });
+  const person = (role, room, x, z, along, face, look, pose = {}) => {
+    const ff = begin("person", room, 4, { fig: figs.length + 1, act: pose.act || 0 });
     const { top, legs, hair, shoes = P.ink, longHair = false, short = false } = look;
     const skin = P.white, skinS = P.sky;
-    const at = (a, y, b, c, s = c) => { const bb2 = face > 0 ? b : 2 - b; return along === "x" ? put(x + a, y, z + bb2, c, s) : put(x + bb2, y, z + a, c, s); };
-    for (const a of [1, 2, 4, 5]) { for (let b = 0; b <= 2; b++) at(a, 0, b, shoes); for (let y = 1; y <= 5; y++) for (const b of [0, 1]) at(a, y, b, legs); }
-    for (let a = 1; a <= 5; a++) for (let y = 6; y <= 11; y++) for (let b = 0; b <= 2; b++) at(a, y, b, top);
-    at(3, 11, 2, skin, skinS); // the neckline
-    for (const a of [0, 6]) { for (let y = 9; y <= 11; y++) at(a, y, 1, top); for (let y = 7; y <= 8; y++) at(a, y, 1, short ? skin : top, short ? skinS : top); at(a, 6, 1, skin, skinS); at(a, 6, 2, skin, skinS); }
-    at(3, 12, 1, skin, skinS);
-    for (let a = 2; a <= 4; a++) for (let y = 13; y <= 15; y++) for (let b = 0; b <= 2; b++) at(a, y, b, skin, skinS);
-    // Hair: a cap on top, the back of the head, the sides above the ears.
-    for (let a = 2; a <= 4; a++) { for (let b = 0; b <= 2; b++) at(a, 16, b, hair); for (let y = longHair ? 11 : 13; y <= 15; y++) at(a, y, 0, hair); }
-    for (const a of [2, 4]) at(a, 15, 1, hair);
-    if (longHair) for (const a of [2, 4]) at(a, 14, 1, hair);
+    const at = (a, y, b, c, s = c) => { const bb = face > 0 ? b : 2 - b; return along === "x" ? put(x + a, y, z + bb, c, s) : put(x + bb, y, z + a, c, s); };
+    const at2 = (a, y, b, c, s = c) => { const bb = face > 0 ? b : 5 - b; return along === "x" ? put2(2 * x + a, y, 2 * z + bb, c, s) : put2(2 * x + bb, y, 2 * z + a, c, s); };
+    const box = (a0, y0, b0, a1, y1, b1, c, s = c) => { for (let a = a0; a <= a1; a++) for (let y = y0; y <= y1; y++) for (let b = b0; b <= b1; b++) at(a, y, b, c, s); };
+    const box2 = (a0, y0, b0, a1, y1, b1, c, s = c) => { for (let a = a0; a <= a1; a++) for (let y = y0; y <= y1; y++) for (let b = b0; b <= b1; b++) at2(a, y, b, c, s); };
+    const del1 = (a, y, b) => { const bb = face > 0 ? b : 2 - b; vox.delete(along === "x" ? key(x + a, y, z + bb) : key(x + bb, y, z + a)); };
+    const del2 = (a, y, b) => { const bb = face > 0 ? b : 5 - b; vox2.delete(along === "x" ? key(2 * x + a, y, 2 * z + bb) : key(2 * x + bb, y, 2 * z + a)); };
+    const sit = pose.sit || 0;
+    // Legs and shoes. Feet are rounded at the toe.
+    const shoe = (y2, b0) => { for (const [a0, a1] of [[2, 5], [8, 11]]) { box2(a0, y2, b0, a1, y2 + 1, b0 + 4, shoes); del2(a0, y2 + 1, b0 + 4); del2(a1, y2 + 1, b0 + 4); } };
+    let yS;
+    if (!sit) {
+      shoe(0, 1);
+      box(1, 1, 0, 2, 5, 1, legs); box(4, 1, 0, 5, 5, 1, legs); box(1, 6, 0, 5, 7, 1, legs);
+      box(1, 8, 0, 5, 12, 2, top);
+      yS = 12;
+    } else {
+      // Seated: thighs forward along the seat, shins down, feet flat on the floor.
+      box(1, sit, 0, 5, sit + 1, 1, legs); box(1, sit, 2, 2, sit + 1, 4, legs); box(4, sit, 2, 5, sit + 1, 4, legs);
+      box(1, 1, 3, 2, sit - 1, 4, legs); box(4, 1, 3, 5, sit - 1, 4, legs);
+      shoe(0, 6);
+      box(1, sit + 2, 0, 5, sit + 6, 2, top);
+      yS = sit + 6;
+    }
+    // Shoulders rounded: the top corners of the top step in.
+    for (const a of [1, 5]) for (const b of [0, 2]) del1(a, yS, b);
+    // Arms: the sleeve from the shoulder, then the forearm (skin when the sleeves are short), then the hand.
+    const sleeve = (n) => (short && n > 1 ? [skin, skinS] : [top, top]);
+    const arm = (side, kind) => {
+      const a = side ? 6 : 0, out = side ? 1 : -1, h0 = side ? 12 : 0;
+      const [fc, fs] = sleeve(2);
+      if (kind === "down") { box(a, yS - 1, 1, a, yS, 1, top); box(a, yS - 3, 1, a, yS - 2, 1, fc, fs); box2(h0, 2 * (yS - 3) - 2, 2, h0 + 1, 2 * (yS - 3) - 1, 3, skin, skinS); }
+      else if (kind === "fwd" || kind === "lap") {
+        const yf = kind === "lap" ? sit + 2 : yS - 3;
+        box(a, yf + 1, 1, a, yS, 1, top); box(a, yf, 1, a, yf, 3, fc, fs); box2(h0, 2 * yf, 8, h0 + 1, 2 * yf + 1, 9, skin, skinS);
+      } else if (kind === "side") {
+        // Reaching out to the side at waist height: the forearm points away from the body.
+        box(a, yS - 2, 1, a, yS, 1, top); box(a + out, yS - 3, 1, a + out * 2, yS - 3, 1, fc, fs);
+        box2(side ? 18 : -6, 2 * (yS - 3), 2, side ? 19 : -5, 2 * (yS - 3) + 1, 3, skin, skinS);
+      } else if (kind === "reach") {
+        box(a, yS - 1, 1, a, yS, 1, top); box(a + out, yS - 1, 1, a + out, yS - 1, 1, fc, fs);
+        box2(side ? 16 : -4, 2 * (yS - 1), 2, side ? 17 : -3, 2 * (yS - 1) + 1, 3, skin, skinS);
+      } else if (kind === "ear") {
+        // The hand up at the headset: elbow out, forearm up beside the head.
+        box(a, yS - 1, 1, a, yS + 1, 1, top);
+        box2(side ? 10 : 2, 2 * yS + 4, 2, side ? 11 : 3, 2 * yS + 7, 3, fc, fs);
+        box2(side ? 9 : 4, 2 * yS + 7, 2, side ? 9 : 4, 2 * yS + 8, 3, skin, skinS);
+      } else if (kind === "clip") {
+        box(a, yS - 2, 1, a, yS, 1, top); box(a, yS - 3, 1, a, yS - 3, 2, fc, fs);
+        box2(side ? 10 : 2, 2 * (yS - 3), 6, side ? 11 : 3, 2 * (yS - 3) + 1, 7, skin, skinS);
+      }
+    };
+    arm(0, pose.left || "down"); arm(1, pose.right || "down");
+    if (pose.left === "clip" || pose.right === "clip") {
+      // A clipboard held in both hands, tipped up toward the reader: white sheet, a deep clip at the far edge.
+      const yc = 2 * (yS - 3) + 2;
+      box2(4, yc, 6, 9, yc, 8, P.white, P.sky); box2(4, yc + 1, 9, 9, yc + 1, 9, P.white, P.sky);
+      box2(6, yc + 2, 9, 7, yc + 2, 9, P.deep, P.deep); box2(5, yc, 7, 8, yc, 7, P.light, P.sky);
+    }
+    // Neck and head: a rounded block of half voxels, hair on top and at the back.
+    at(3, yS + 1, 1, skin, skinS);
+    const h = 2 * yS + 4;
+    box2(5, h, 1, 8, h + 4, 4, skin, skinS);
+    box2(5, h + 4, 1, 8, h + 4, 4, hair); box2(5, h + 1, 1, 8, h + 4, 1, hair); box2(5, h + 3, 2, 5, h + 4, 3, hair); box2(8, h + 3, 2, 8, h + 4, 3, hair);
+    if (longHair) { box2(5, h - 3, 0, 8, h + 3, 0, hair); box2(5, h + 1, 2, 5, h + 2, 2, hair); box2(8, h + 1, 2, 8, h + 2, 2, hair); }
+    for (const a of [5, 8]) for (const b of [1, 4]) for (const y of [h, h + 4]) del2(a, y, b);
+    if (pose.headset) { box2(5, h + 5, 2, 8, h + 5, 3, P.ink); box2(side2(pose.headset), h + 1, 2, side2(pose.headset), h + 3, 3, P.ink); box2(side2(pose.headset), h, 4, side2(pose.headset), h, 5, P.ink); }
     const cx = along === "x" ? x + 3.5 : x + 1.5, cz = along === "x" ? z + 1.5 : z + 3.5;
     // They walk in toward the way they face.
     const step = (along === "x" ? 2 : 1) * face;
-    figs.push({ id: ff.fig, role, room, obj: ff.i, step, head: [fb(cx), 16 / 3 + 0.6, fb(cz)] });
+    figs.push({ id: ff.fig, role, room, obj: ff.i, step, head: [fb(cx), (h + 5) / 6 + 0.6, fb(cz)] });
     return ff;
   };
+  // The headset's earpiece sits on the side of the head away from the raised hand.
+  const side2 = (s) => (s === "left" ? 4 : 9);
   const NURSE = { top: P.scrub, legs: P.navy, hair: P.deep, short: true, longHair: true };
 
   // ---------------- front desk (fine x 3..41, z 36..62) ----------------
@@ -146,16 +210,16 @@ export function clinic() {
   B(10, 0, 42, 11, 5, 45, P.sky, P.sky);
   B(10, 0, 48, 30, 0, 48, P.sky, P.sky); // kick plate
   begin("monitor", R1, 3);
-  B(18, 7, 43, 21, 7, 44, P.ink, P.ink); B(19, 8, 43, 20, 8, 43, P.ink, P.ink); B(16, 9, 43, 23, 13, 43, P.ink, P.ink);
-  B(17, 7, 45, 22, 7, 45, P.light, P.sky); // keyboard
+  B(13, 7, 43, 16, 7, 44, P.ink, P.ink); B(14, 8, 43, 15, 8, 43, P.ink, P.ink); B(11, 9, 43, 18, 13, 43, P.ink, P.ink);
+  B(13, 7, 45, 18, 7, 45, P.light, P.sky); // keyboard
   begin("phone", R1, 3, { pin: "phone" });
-  B(25, 7, 43, 27, 7, 44, P.deep, P.ink); B(25, 8, 43, 25, 8, 44, P.deep, P.ink); B(27, 8, 43, 27, 8, 44, P.deep, P.ink);
+  B(26, 7, 43, 28, 7, 44, P.deep, P.ink); B(26, 8, 43, 26, 8, 44, P.deep, P.ink); B(28, 8, 43, 28, 8, 44, P.deep, P.ink);
   begin("papers", R1, 3);
   B(12, 10, 46, 14, 10, 47, P.white, P.sky); put(28, 10, 46, P.brand, P.deep); put(28, 11, 46, P.light, P.light);
   begin("waiting chairs", R1, 3, { pin: "waiting" });
   for (const z0 of [45, 50, 55]) {
-    B(5, 4, z0, 8, 4, z0 + 3, P.light, P.brand); B(4, 5, z0, 4, 10, z0 + 3, P.brand, P.brand);
-    B(5, 6, z0, 7, 6, z0, P.deep, P.deep); B(5, 6, z0 + 3, 7, 6, z0 + 3, P.deep, P.deep); // arms
+    B(5, 4, z0, 8, 4, z0 + 3, P.white, P.sky); B(4, 5, z0, 4, 10, z0 + 3, P.sky, P.light);
+    if (z0 !== 50) { B(5, 6, z0, 7, 6, z0, P.deep, P.deep); B(5, 6, z0 + 3, 7, 6, z0 + 3, P.deep, P.deep); } // arms (the middle chair is taken)
     for (const [x, z] of [[5, z0], [8, z0], [5, z0 + 3], [8, z0 + 3]]) B(x, 0, z, x, 3, z, P.deep, P.deep);
   }
   begin("side table", R1, 3);
@@ -174,8 +238,13 @@ export function clinic() {
     }
   };
   plantAt(37, 58, R1);
-  person("front-desk", R1, 15, 37, "x", 1, { top: P.light, legs: P.navy, hair: P.ink }, 1).pin = "receptionist";
-  person("patient", R1, 17, 52, "x", -1, { top: P.mid, legs: P.navy, hair: P.deep, longHair: true });
+  begin("desk chair", R1, 3);
+  B(19, 4, 39, 23, 4, 41, P.light, P.brand); B(19, 5, 38, 23, 11, 38, P.brand, P.brand); B(20, 12, 38, 22, 12, 38, P.brand, P.brand);
+  B(21, 1, 40, 21, 3, 40, P.steel, P.steel); B(19, 0, 40, 23, 0, 40, P.deep, P.deep); B(21, 0, 38, 21, 0, 42, P.deep, P.deep);
+  // The receptionist, seated at the desk, one hand on the headset and one at the keyboard.
+  person("front-desk", R1, 18, 39, "x", 1, { top: P.light, legs: P.navy, hair: P.ink }, { sit: 5, left: "fwd", right: "ear", headset: "right" }).pin = "receptionist";
+  // A patient waiting in the middle chair.
+  person("patient", R1, 5, 48, "z", 1, { top: P.brand, legs: P.navy, hair: P.deep, longHair: true }, { sit: 5, left: "lap", right: "down" });
 
   // ---------------- treatment room (fine x 45..74, z 36..62) ----------------
   const R2 = 2;
@@ -198,15 +267,16 @@ export function clinic() {
   B(62, 21, 41, 68, 21, 42, P.white, P.sky); B(61, 20, 41, 62, 21, 46, P.white, P.sky);
   B(59, 18, 45, 63, 19, 48, P.white, P.light);
   begin("stool", R2, 3);
-  B(65, 0, 57, 71, 0, 57, P.deep, P.deep); B(68, 0, 54, 68, 0, 60, P.deep, P.deep); // the star base
-  for (const [x, z] of [[65, 57], [71, 57], [68, 54], [68, 60]]) put(x, 0, z, P.ink, P.ink); // casters
-  B(68, 1, 57, 68, 3, 57, P.steel, P.steel); // gas column
-  B(66, 4, 55, 70, 4, 59, P.brand, P.deep); del(66, 4, 55, 66, 4, 55); del(70, 4, 55, 70, 4, 55); del(66, 4, 59, 66, 4, 59); del(70, 4, 59, 70, 4, 59);
+  B(46, 0, 58, 52, 0, 58, P.deep, P.deep); B(49, 0, 55, 49, 0, 61, P.deep, P.deep); // the star base
+  for (const [x, z] of [[46, 58], [52, 58], [49, 55], [49, 61]]) put(x, 0, z, P.ink, P.ink); // casters
+  B(49, 1, 58, 49, 3, 58, P.steel, P.steel); // gas column
+  B(47, 4, 56, 51, 4, 60, P.brand, P.deep); del(47, 4, 56, 47, 4, 56); del(51, 4, 56, 51, 4, 56); del(47, 4, 60, 47, 4, 60); del(51, 4, 60, 51, 4, 60);
+  // The tray cart, beside the chair, within the injector's reach.
   begin("cart", R2, 3);
-  B(70, 0, 46, 73, 0, 49, P.deep, P.deep); for (const [x, z] of [[70, 46], [73, 46], [70, 49], [73, 49]]) B(x, 1, z, x, 7, z, P.steel, P.steel);
-  B(70, 4, 46, 73, 4, 49, P.white, P.sky); B(70, 8, 46, 73, 8, 49, P.white, P.sky);
-  put(71, 9, 47, P.white, P.sky); put(71, 10, 47, P.brand, P.brand); put(72, 9, 48, P.light, P.light); put(72, 5, 47, P.sky, P.sky);
-  plantAt(70, 59, R2);
+  B(65, 0, 57, 68, 0, 60, P.deep, P.deep); for (const [x, z] of [[65, 57], [68, 57], [65, 60], [68, 60]]) B(x, 1, z, x, 7, z, P.steel, P.steel);
+  B(65, 4, 57, 68, 4, 60, P.white, P.sky); B(65, 8, 57, 68, 8, 60, P.white, P.sky);
+  put(68, 9, 60, P.white, P.sky); put(68, 10, 60, P.brand, P.brand); put(67, 9, 59, P.light, P.light); put(67, 5, 58, P.sky, P.sky);
+  plantAt(71, 44, R2);
   // The patient in the chair: legs along the seat, back and head against the rest (they recline with it).
   const sp = begin("person", R2, 4, { fig: 0 });
   sp.fig = figs.length + 1;
@@ -219,7 +289,8 @@ export function clinic() {
   B(61, 14, 50, 61, 17, 53, P.deep, P.deep, 2); B(58, 17, 50, 60, 17, 53, P.deep, P.deep, 2); // hair
   for (const v of vox.values()) if (v.obj === sp.i) v.fig = sp.fig;
   figs.push({ id: sp.fig, role: "patient", room: R2, obj: sp.i, step: 0, head: [fb(59.5), 17 / 3 + 0.6, fb(51.5)] });
-  person("injector", R2, 49, 57, "x", -1, { ...NURSE, hair: P.ink, longHair: false }).pin = "injector";
+  // The injector, standing at the chair, facing the patient, one forearm out to the tray.
+  person("injector", R2, 57, 57, "x", -1, { ...NURSE, hair: P.ink, longHair: false }, { right: "side" }).pin = "injector";
   // The door to the medication room, left ajar into this room, with its handle.
   begin("door", R2, 3, { act: 5 });
   B(63, 0, 34, 68, 7, 34, P.white, P.sky); B(63, 8, 34, 68, 8, 34, P.sky, P.sky);
@@ -266,7 +337,8 @@ export function clinic() {
   B(49, 0, 18, 51, 9, 29, P.white, P.sky); B(49, 10, 17, 52, 10, 30, P.white, P.deep);
   put(52, 6, 21, P.deep, P.deep); put(52, 6, 26, P.deep, P.deep); B(52, 1, 18, 52, 1, 29, P.sky, P.sky);
   B(49, 11, 20, 50, 12, 22, P.sky, P.light); put(50, 11, 26, P.brand, P.brand); put(50, 12, 26, P.white, P.sky);
-  person("nurse", R3, 61, 14, "z", 1, NURSE);
+  // The nurse at the fridge, one hand on its open door.
+  person("nurse", R3, 53, 12, "x", -1, NURSE, { left: "side" });
 
   // ---------------- office (fine x 3..44, z 3..32) ----------------
   const R4 = 4;
@@ -280,9 +352,9 @@ export function clinic() {
   let ord = 0;
   for (const [y, n] of [[15, 7], [13, 5], [11, 6]]) for (let i = 0; i < n; i++) { const v = vox.get(key(16 + i, y, 12)); v.act = 4; v.ord = ord++; v.lit = y === 15 ? P.light : P.sky; }
   begin("desk chair", R4, 3);
-  B(17, 0, 21, 22, 0, 21, P.deep, P.deep); B(19, 0, 18, 20, 0, 24, P.deep, P.deep); for (const [x, z] of [[17, 21], [22, 21], [19, 18], [20, 24]]) put(x, 0, z, P.ink, P.ink);
+  B(17, 0, 21, 22, 0, 21, P.deep, P.deep); B(19, 0, 20, 20, 0, 24, P.deep, P.deep); for (const [x, z] of [[17, 21], [22, 21], [19, 20], [20, 24]]) put(x, 0, z, P.ink, P.ink);
   B(19, 1, 21, 20, 3, 21, P.steel, P.steel);
-  B(17, 4, 19, 22, 4, 23, P.light, P.brand); B(17, 5, 23, 22, 11, 23, P.brand, P.brand); B(18, 12, 23, 21, 12, 23, P.brand, P.brand);
+  B(17, 4, 19, 22, 4, 23, P.light, P.brand); B(17, 6, 23, 22, 9, 23, P.light, P.mid); B(18, 10, 23, 21, 10, 23, P.light, P.mid); B(19, 5, 23, 20, 5, 23, P.steel, P.steel);
   begin("bookshelf", R4, 3);
   B(3, 0, 6, 6, 20, 23, P.white, P.white); del(5, 1, 7, 6, 5, 22); del(5, 7, 7, 6, 12, 22); del(5, 14, 7, 6, 19, 22);
   const books = [P.brand, P.light, P.deep, P.sky, P.mid];
@@ -304,8 +376,9 @@ export function clinic() {
   B(41, 4, 19, 43, 4, 23, P.light, P.brand); B(43, 5, 19, 43, 10, 23, P.brand, P.brand);
   for (const [x, z] of [[41, 19], [41, 23], [43, 19], [43, 23]]) B(x, 0, z, x, 3, z, P.deep, P.deep);
   plantAt(40, 28, R4);
-  person("manager", R4, 22, 26, "x", -1, { top: P.navy, legs: P.ink, hair: P.deep }).pin = "manager";
-  person("owner", R4, 31, 27, "x", -1, { top: P.mid, legs: P.navy, hair: P.ink, longHair: true }).pin = "owner";
+  // The manager at the desk, hands at the keyboard; the owner standing by the table with a clipboard.
+  person("manager", R4, 17, 20, "x", -1, { top: P.navy, legs: P.ink, hair: P.deep }, { sit: 5, left: "fwd", right: "fwd" }).pin = "manager";
+  person("owner", R4, 31, 27, "x", 1, { top: P.mid, legs: P.navy, hair: P.ink, longHair: true }, { left: "clip", right: "clip" }).pin = "owner";
 
   // ---------------- out: hollow voxels dropped, occlusion and build layers added ----------------
   const has = (i, j, k) => vox.has(key(i, j, k));
@@ -323,9 +396,18 @@ export function clinic() {
     [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(([dx, dy, dz], b) => { const o = vox.get(key(v.i + dx, v.j + dy, v.k + dz)); if (o && o.obj === v.obj) nb |= 1 << b; });
     out.push({ nb, x: wx(v.i), y: wy(v.j), z: wx(v.k), top: v.top, side: v.side, room: v.room, phase: v.phase, obj: v.obj, fig: v.fig, act: v.act || 0, ord: v.ord || 0, lit: v.lit, ao: Math.min(0.16, n * 0.05), layer: (v.j - L[0]) / Math.max(1, L[1] - L[0] + 1) });
   }
+  // Half-size voxels: the same, on the grid of six to a unit.
+  const has2 = (i, j, k) => vox2.has(key(i, j, k));
+  for (const v of vox2.values()) {
+    if (has2(v.i + 1, v.j, v.k) && has2(v.i - 1, v.j, v.k) && has2(v.i, v.j + 1, v.k) && has2(v.i, v.j - 1, v.k) && has2(v.i, v.j, v.k + 1) && has2(v.i, v.j, v.k - 1)) continue;
+    let nb = 0;
+    [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].forEach(([dx, dy, dz], b) => { const o = vox2.get(key(v.i + dx, v.j + dy, v.k + dz)); if (o && o.obj === v.obj) nb |= 1 << b; });
+    const L = layers.get(v.obj) || [0, 1];
+    out.push({ nb, half: 1, x: -0.5 + (v.i + 0.5) / 6, y: (v.j + 0.5) / 6, z: -0.5 + (v.k + 0.5) / 6, top: v.top, side: v.side, room: v.room, phase: v.phase, obj: v.obj, fig: v.fig, act: v.act || 0, ord: 0, ao: 0, layer: clamp01((v.j / 2 - L[0]) / Math.max(1, L[1] - L[0] + 1)) });
+  }
   // Hit boxes for every object, and the people.
   const boxOf = new Map();
-  for (const v of out) { const b = boxOf.get(v.obj) || [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; b[0] = Math.min(b[0], v.x - 1 / 6); b[1] = Math.min(b[1], v.y - 1 / 6); b[2] = Math.min(b[2], v.z - 1 / 6); b[3] = Math.max(b[3], v.x + 1 / 6); b[4] = Math.max(b[4], v.y + 1 / 6); b[5] = Math.max(b[5], v.z + 1 / 6); boxOf.set(v.obj, b); }
+  for (const v of out) { const r = v.half ? 1 / 12 : 1 / 6, b = boxOf.get(v.obj) || [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; b[0] = Math.min(b[0], v.x - r); b[1] = Math.min(b[1], v.y - r); b[2] = Math.min(b[2], v.z - r); b[3] = Math.max(b[3], v.x + r); b[4] = Math.max(b[4], v.y + r); b[5] = Math.max(b[5], v.z + r); boxOf.set(v.obj, b); }
   for (const o of objs) o.box = boxOf.get(o.i);
   for (const f of figs) f.box = boxOf.get(f.obj);
   // Pins: the objects that stand for a page, with the point a pin hangs from (just above the object).

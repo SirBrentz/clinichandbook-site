@@ -37,21 +37,35 @@ const fail = (why) => {
   if (box) for (const el of box.querySelectorAll("[role=tab], [role=tablist], [role=tabpanel], [role=presentation]")) { el.removeAttribute("role"); el.removeAttribute("aria-selected"); el.removeAttribute("tabindex"); }
 };
 
+// Poster first: a still of the built clinic is in the page and shows at once. The scene (three.js, the model and the
+// map data) is fetched and built only on the first sign of a person (a pointer, a key, a touch, a wheel) or once the
+// page has been idle for a while after load, so it never competes with the page's own loading. When it is ready the
+// live canvas fades in over the identical still, already built. ?build skips the poster and plays the assembly.
 if (box && stage && (W.mode === "live" || W.mode === "still")) {
-  const go = () => main().catch(fail);
-  if (document.readyState === "complete") requestAnimationFrame(() => setTimeout(go, 0));
-  else addEventListener("load", () => requestAnimationFrame(() => setTimeout(go, 0)), { once: true });
+  // The cards and tabs work before the scene is ready, so links are usable at once.
+  const ui = setupUI();
+  const poster = stage.querySelector(".w-poster");
+  W.poster = !!poster && !/[?&]build\b/.test(location.search);
+  if (poster && !W.poster) poster.remove();
+  let started = false;
+  const EV = ["pointerdown", "pointermove", "keydown", "touchstart", "wheel"];
+  const go = () => { if (started) return; started = true; for (const e of EV) removeEventListener(e, go, true); W.startedAt = Math.round(performance.now()); main(ui).catch(fail); };
+  const afterLoad = (f) => (document.readyState === "complete" ? f() : addEventListener("load", f, { once: true }));
+  if (!W.poster) afterLoad(() => requestAnimationFrame(() => setTimeout(go, 0)));
+  else {
+    for (const e of EV) addEventListener(e, go, { capture: true, passive: true });
+    const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1));
+    afterLoad(() => setTimeout(() => idle(go, { timeout: 2000 }), /[?&]now\b/.test(location.search) ? 0 : 3500));
+  }
 }
 
-async function main() {
+async function main(ui) {
   const T0 = performance.now();
   const mark = (k) => { W.setup[k] = Math.round(performance.now() - T0); };
   const still = W.mode === "still";
-  // The cards and tabs work before the scene is ready, so links are usable at once.
-  const ui = setupUI();
   const [THREE, M, dots, pages] = await Promise.all([
     import("/three.module.min.js?v=2992ecd7"),
-    import("/world-clinic.js?v=506aeeb8"),
+    import("/world-clinic.js?v=f114cf5a"),
     fetch("/us-dots.json?v=02543ed1").then((r) => r.json()),
     fetch("/states.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
@@ -136,13 +150,32 @@ async function main() {
   // "Rules on record" comes straight from the site's states.json, the same flag the state pages use.
   const rec = dots.states.map((n) => (pages[n] && pages[n].r ? 1 : 0));
   const mapCells = [], mapGrid = new Map();
+  const INSET = new Map([[dots.states.indexOf("Alaska"), phone || low ? 1.7 : 1.4], [dots.states.indexOf("Hawaii"), phone || low ? 2.2 : 1.7]].filter(([s]) => s >= 0));
   const rad = Math.max(13, pitch * 0.62);
   for (let gx = Math.floor(-1000 / pitch) - 1; gx <= Math.ceil(950 / pitch) + 1; gx++) for (let gy = Math.floor(-610 / pitch) - 1; gy <= Math.ceil(590 / pitch) + 1; gy++) {
     const d = near(gx * pitch, gy * pitch, rad);
     if (d < 0) continue;
     const s = dots.p[d * 3 + 2];
+    if (INSET.has(s)) continue;
     mapGrid.set(gx + "," + gy, s);
     mapCells.push({ gx, gy, s });
+  }
+  // Alaska and Hawaii are drawn larger than the dots place them (the map's insets were never to scale), so their
+  // shapes still read when a cube is a few pixels wide.
+  for (const [s, k] of INSET) {
+    let cx = 0, cy = 0, n = 0, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < dots.p.length / 3; i++) if (dots.p[i * 3 + 2] === s) { const x = dots.p[i * 3], y = dots.p[i * 3 + 1]; cx += x; cy += y; n++; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    if (!n) continue;
+    // Grow right and down from the top-left corner: into the empty space under the lower 48, so the map gets no wider.
+    const ax = x0, ay = y1;
+    for (let gx = Math.floor((ax + (x0 - ax) * k - pitch * 2) / pitch); gx <= Math.ceil((ax + (x1 - ax) * k + pitch * 2) / pitch); gx++)
+      for (let gy = Math.floor((ay + (y0 - ay) * k - pitch * 2) / pitch); gy <= Math.ceil((ay + (y1 - ay) * k + pitch * 2) / pitch); gy++) {
+        if (mapGrid.has(gx + "," + gy)) continue;
+        const d = near(ax + (gx * pitch - ax) / k, ay + (gy * pitch - ay) / k, Math.max(rad / k, 15));
+        if (d < 0 || dots.p[d * 3 + 2] !== s) continue;
+        mapGrid.set(gx + "," + gy, s);
+        mapCells.push({ gx, gy, s });
+      }
   }
   // Neighbouring states of the same kind get different tones, so borders read without lines.
   const adj = Array.from({ length: S }, () => new Set());
@@ -155,9 +188,15 @@ async function main() {
   }
   mark("map");
   await yieldNow();
-  const mapX = (gx) => CENTER[0] + gx * cs + 1.2;
-  const mapZ = (gy) => CENTER[2] - gy * cs + 1.6;
-  const MAP_Y = -1.2, MAP_AZ = 14, MAP_EL = 50;
+  // The map lies under the clinic: the cell nearest the middle of the country is the ground the clinic stands on, its
+  // top at the foot of the slab. Pulling back to the map is then one continuous shot: the clinic stays where it is and
+  // the country spreads out around it.
+  const stepH = (s) => (rec[s] ? 2.5 : 1);
+  const HOME0 = mapCells.reduce((b, c) => (c.gx * c.gx + c.gy * c.gy < b.gx * b.gx + b.gy * b.gy ? c : b), mapCells[0]);
+  const C0 = [CENTER[0], -0.7, CENTER[2]];
+  const mapX = (gx) => CENTER[0] + (gx - HOME0.gx) * cs;
+  const mapZ = (gy) => CENTER[2] - (gy - HOME0.gy) * cs;
+  const MAP_Y = C0[1] - cs * stepH(HOME0.s), MAP_AZ = 14, MAP_EL = 50;
   const stateCells = Array.from({ length: S }, () => []);
   for (const c of mapCells) stateCells[c.s].push(c);
   const stateHome = stateCells.map((cells) => {
@@ -167,9 +206,6 @@ async function main() {
     for (const c of cells) { const q = (c.gx - mx) ** 2 + (c.gy - my) ** 2; if (q < bd) { bd = q; best = c; } }
     return best;
   });
-  const mapBounds = mapCells.reduce((b, c) => [Math.min(b[0], mapX(c.gx)), Math.max(b[1], mapX(c.gx)), Math.min(b[2], mapZ(c.gy)), Math.max(b[3], mapZ(c.gy))], [1e9, -1e9, 1e9, -1e9]);
-  const HOME0 = [...mapCells].sort((a, b) => Math.hypot(mapX(a.gx) - CENTER[0], mapZ(a.gy) - CENTER[2]) - Math.hypot(mapX(b.gx) - CENTER[0], mapZ(b.gy) - CENTER[2]))[0];
-  const stepH = (s) => (rec[s] ? 2.5 : 1);
   const homeAt = (cell, lift = 0) => [mapX(cell.gx), MAP_Y + cs * (stepH(cell.s) + lift) - cs * 0.05, mapZ(cell.gy)];
 
   // The little clinic that stands on the map: 5 by 5 cubes, two high, a blue roof with the white plus of the mark.
@@ -200,7 +236,8 @@ async function main() {
   vox.forEach((v, i) => {
     const [d, dur] = objDelay.get(v.obj) || [0.5, 0.15];
     const f = v.phase === 4 ? figOf.get(v.obj) : null;
-    set([v.x, v.y, v.z], [V, V, V], col(v.top), col(v.side), col(v.lit || v.top), [v.room, d, 1, dur], [v.phase, v.fig, v.ao, v.act], [v.layer, v.ord, slotOf[plates.length + i], 0], [v.obj + 1, v.nb, f && f.step ? f.step : 0, 0]);
+    const vs = v.half ? V / 2 : V;
+    set([v.x, v.y, v.z], [vs, vs, vs], col(v.top), col(v.side), col(v.lit || v.top), [v.room, d, 1, dur], [v.phase, v.fig, v.ao, v.act], [v.layer, v.ord, slotOf[plates.length + i], 0], [v.obj + 1, v.nb, f && f.step ? f.step : 0, 0]);
   });
   await yieldNow();
   // States: plateaus. A hairline gap opens wherever a state meets another, so every state reads on its own; states
@@ -255,7 +292,7 @@ async function main() {
     uBuild: { value: still ? 1 : 0 }, uLight: { value: still ? 1 : 0 }, uFocusA: { value: 0 }, uFocusB: { value: 0 }, uFocusK: { value: 0 }, uFade: { value: 0 },
     uLiftA: { value: v4(-1, 0, -1, 0) }, uLiftO: { value: v4(-1, 0, -1, 0) }, uLiftS: { value: v4(-1, 0, -1, 0) }, uLife: { value: v4(0, 0, 0, 0) }, uPress: { value: new THREE.Vector2(-1, 0) },
     uShrink: { value: 0 }, uMap: { value: 0 }, uCS: { value: cs }, uMapY: { value: MAP_Y }, uMU: { value: cs * 0.6 },
-    uCenter: { value: new THREE.Vector3(CENTER[0], 0, CENTER[2]) }, uHome: { value: new THREE.Vector3(...homeAt(HOME0)) },
+    uC0: { value: new THREE.Vector3(...C0) }, uH0: { value: stepH(HOME0.s) }, uHome: { value: new THREE.Vector3(...homeAt(HOME0)) },
     uPale: { value: new THREE.Vector3(0.94, 0.955, 0.985) }, uDeep: { value: new THREE.Vector3(...col(P.deep)) }, uBrand: { value: new THREE.Vector3(...col(P.brand)) },
     uTurn: { value: new THREE.Vector2(...M.ACTS.turn) }, uRecline: { value: new THREE.Vector2(...M.ACTS.recline) }, uDoor: { value: new THREE.Vector2(...M.ACTS.door) }, uDoor2: { value: new THREE.Vector2(...M.ACTS.ajar) },
     uPlus: { value: 1.8 }, uPlusA: { value: 0.73 }, uFront: { value: v4(0, 0, 0, 0) }, uFrontK: { value: 0 }, uAOT: { value: aoTex }, uAOR: { value: v4(...AOR) }, uSun: { value: SUN }, uSweep: { value: new THREE.Vector2(-99, 0) },
@@ -265,8 +302,8 @@ async function main() {
     extensions: { derivatives: true },
     vertexShader: /* glsl */ `
       attribute vec3 aP, aS, aTop, aSide, aAlt; attribute vec4 aM, aN, aX, aO;
-      uniform float uBuild, uFocusA, uFocusB, uFocusK, uFade, uShrink, uMap, uCS, uMapY, uMU;
-      uniform vec4 uLiftA, uLiftO, uLiftS, uLife, uFront; uniform vec2 uPress; uniform float uFrontK, uPlus, uPlusA; uniform vec3 uCenter, uHome, uPale, uDeep, uBrand; uniform vec2 uTurn, uRecline, uDoor, uDoor2;
+      uniform float uBuild, uFocusA, uFocusB, uFocusK, uFade, uShrink, uMap, uCS, uMapY, uMU, uH0;
+      uniform vec4 uLiftA, uLiftO, uLiftS, uLife, uFront; uniform vec2 uPress; uniform float uFrontK, uPlus, uPlusA; uniform vec3 uC0, uHome, uPale, uDeep, uBrand; uniform vec2 uTurn, uRecline, uDoor, uDoor2;
       varying vec3 vTop, vSide, vN, vL, vW; varying float vAO, vK, vFade, vTiles, vY, vNb, vHov, vAway, vMode;
       float ease(float x){ x = clamp(x, 0.0, 1.0); return 1.0 - (1.0 - x)*(1.0 - x)*(1.0 - x); }
       vec2 rot(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c*v.x - s*v.y, s*v.x + c*v.y); }
@@ -358,33 +395,42 @@ async function main() {
           top = mix(top, mix(top, uPale, 0.9), vFade); side = mix(side, mix(side, uPale, 0.9), vFade);
           // Pointing at a room raises its floor and everything on it together, one step; pressing it dips it first.
           if (kind > 0.5 || aN.x < 1.5) p.y += lift(uLiftA, r)/3.0 - (abs(r - uPress.x) < 0.5 ? uPress.y*0.14 : 0.0);
-          // The clinic shrinks to a small building and stands on the map.
+          // Pulling back to the map: the clinic stays a building, standing where it is, and gets smaller exactly as fast as
+          // the country around it grows into view (one zoom for both, about the foot of the slab). Only at the end, when
+          // it is small, does it gather into the landmark: a pin with the plus of the mark.
           if (uShrink > 0.0) {
-            float sh = ease(uShrink);
             float fEnd = uMU*5.2/28.0;
-            float f = mix(1.0, fEnd, sh);
-            vec3 c = mix(uCenter, uHome + vec3(0.0, 0.7*fEnd, 0.0), smoothstep(0.25, 1.0, uShrink));
-            p = c + (p - uCenter)*f; s *= f;
-            float mg = smoothstep(0.7, 1.0, uShrink);
+            float f = pow(fEnd, uShrink);
+            p = uC0 + (p - uC0)*f; s *= f;
+            float mg = smoothstep(0.8, 1.0, uShrink);
             // 50 places make a small building with the mark on its roof; two more make the stem it stands on, like a pin.
             float sl = aX.z; float j = mod(sl, 2.0); float i = mod(floor(sl/2.0), 5.0); float kk = floor(sl/10.0);
             bool stem = sl > 49.5;
             vec3 home = stem ? uHome + vec3(0.0, (sl - 50.0 + 0.5)*uMU, 0.0) : uHome + vec3((i - 2.0)*uMU, (j + 2.5)*uMU, (kk - 2.0)*uMU);
             bool plus = j > 0.5 && ((i > 0.5 && i < 3.5 && abs(kk - 2.0) < 0.5) || (kk > 0.5 && kk < 3.5 && abs(i - 2.0) < 0.5));
-            vec3 ht = stem ? uDeep : j > 0.5 ? (plus ? vec3(1.0) : uBrand) : vec3(1.0);
-            vec3 hs = stem ? uDeep : j > 0.5 ? uBrand : (abs(i - 2.0) < 0.5 && kk > 3.5 ? uDeep : vec3(1.0));
+            vec3 ht = stem ? uDeep : j > 0.5 ? (plus ? vec3(1.0) : uBrand) : uBrand;
+            vec3 hs = stem ? uDeep : j > 0.5 ? uBrand : uDeep;
             p = mix(p, home, mg); s = mix(s, stem ? vec3(uMU*0.4, uMU, uMU*0.4) : vec3(uMU), mg); ry *= 1.0 - mg; rz *= 1.0 - mg;
             top = mix(top, ht, mg); side = mix(side, hs, mg); vAO *= 1.0 - mg; vFade *= 1.0 - mg; vTiles *= 1.0 - mg; vAway *= 1.0 - mg; vHov *= 1.0 - mg;
             if (mg > 0.0) { vK = 1.0; vNb = 63.0; vMode = -1.0; }
           }
         } else {
-          float e = ease((uMap - aM.y)/0.4);
+          // The ground resolves into the states: from the clinic outward, cells come up out of the white as plain ground at
+          // the clinic's own level, then each settles to its state's height and colour and the borders open.
+          float sM = pow(uMU*5.2/28.0, uShrink - 1.0);
+          float a = clamp((uMap - aM.y*0.8)/0.08, 0.0, 1.0);
+          float e = ease((uMap - 0.3 - aM.y*0.75)/0.3);
           float up = lift(uLiftS, aN.x)*1.5;
-          float h = aN.z + up;
-          vec2 c0 = vec2(aP.x + uCS*(aX.x - aX.y)*0.5, aP.z + uCS*(aX.z - aX.w)*0.5);
-          p = mix(vec3(c0.x, uMapY - 1.5, c0.y), vec3(c0.x, uMapY + uCS*h*0.5, c0.y), e);
-          s = vec3(uCS*(1.0 - aX.x - aX.y), uCS*h, uCS*(1.0 - aX.z - aX.w))*e;
+          float h = mix(uH0, aN.z + up, e);
+          vec2 c0 = vec2(aP.x + uCS*(aX.x - aX.y)*0.5*e, aP.z + uCS*(aX.z - aX.w)*0.5*e);
+          // While it is still plain ground a cell is a thin tile; it gains its depth as it settles.
+          float bot = mix(max(0.0, h - 0.3), 0.0, e);
+          p = vec3(c0.x, uMapY + uCS*(h + bot)*0.5, c0.y);
+          s = vec3(uCS*(1.0 - (aX.x + aX.y)*e), uCS*(h - bot), uCS*(1.0 - (aX.z + aX.w)*e));
+          p = uC0 + (p - uC0)*sM; s *= sM;
+          if (a <= 0.0) s = vec3(0.0);
           float u = min(up, 1.0);
+          top = mix(vec3(1.0), mix(uPale, top, e), a); side = mix(vec3(1.0), mix(uPale*0.94, side, e), a);
           top = mix(top, mix(uBrand, vec3(1.0), 0.25), 0.55*u); side = mix(side, uDeep, 0.5*u);
           if (e >= 1.0) cull = has(aO.y, faceBit(normal));
         }
@@ -463,12 +509,14 @@ async function main() {
 
   // The ground: a faint drafting grid the clinic is built on, a soft contact shadow under it (no shadow maps), and
   // on the map, the little clinic's own shadow.
-  const shU = { uRect: { value: v4(-1.5, -1.5, 26.5, 22.5) }, uOff: { value: new THREE.Vector2(0.9, 1.2) }, uK: { value: 0 }, uSoft: { value: 2.2 }, uGrid: { value: 1 } };
+  const shU = { uRect: { value: v4(-1.5, -1.5, 26.5, 22.5) }, uOff: { value: new THREE.Vector2(0.9, 1.2) }, uK: { value: 0 }, uSoft: { value: 2.2 }, uGrid: { value: 1 }, uXf: { value: new THREE.Vector3(0, 0, 1) } };
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: shU, transparent: true, depthWrite: false, extensions: { derivatives: true },
-    vertexShader: "varying vec2 vW; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix*viewMatrix*w; }",
-    fragmentShader: /* glsl */ `uniform vec4 uRect; uniform vec2 uOff; uniform float uK, uSoft, uGrid; varying vec2 vW;
+    vertexShader: "varying vec2 vW0; void main(){ vec4 w = modelMatrix*vec4(position, 1.0); vW0 = w.xz; gl_Position = projectionMatrix*viewMatrix*w; }",
+    fragmentShader: /* glsl */ `uniform vec4 uRect; uniform vec2 uOff; uniform float uK, uSoft, uGrid; uniform vec3 uXf; varying vec2 vW0;
       void main(){
+        // The ground zooms with the clinic: shading and grid are drawn in the clinic's own units.
+        vec2 vW = (vW0 - uXf.xy)/uXf.z;
         vec2 c = (uRect.xy + uRect.zw)*0.5 + uOff; vec2 h = (uRect.zw - uRect.xy)*0.5; vec2 q = abs(vW - c) - h;
         float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
         float a = 1.0 - smoothstep(-uSoft*0.4, uSoft, d); a = a*a*0.22*uK;
@@ -534,7 +582,8 @@ async function main() {
   const PAD = { clinic: 0.05, "your-state": 0.04 };
   const fitPts = (name, az, el) => {
     const B = basis(az, el), S = span(PTS[name], B);
-    const pad = Math.max(12, Math.min(SW, SH) * (PAD[name] || 0.07));
+    // Rooms get more air on wide stages, so each sits whole in its frame rather than cropped by the edges.
+    const pad = Math.max(12, Math.min(SW, SH) * (PAD[name] || (SW >= 560 ? 0.13 : 0.07)));
     const H = Math.max(((S.u1 - S.u0) * SH) / (SH - 2 * pad), ((S.r1 - S.r0) * SH) / (SW - 2 * pad));
     const t = B.right.clone().multiplyScalar((S.r0 + S.r1) / 2).add(B.up.clone().multiplyScalar((S.u0 + S.u1) / 2));
     return { t: [t.x, t.y, t.z], H, az, el };
@@ -581,6 +630,7 @@ async function main() {
 
   // ---------- state, all of it driven by time, never by scroll ----------
   let simT = 0;
+  const MORPH = 1200;
   const now = () => (W.frozen ? simT : performance.now());
   const T = still ? 0 : 1; // durations scale: nothing animates in still mode
   const st = {
@@ -594,6 +644,7 @@ async function main() {
   let built = false;
   try { built = sessionStorage.getItem("w-built") === "1"; } catch (e) {}
   if (still) { U.uBuild.value = 1; U.uLight.value = 1; }
+  else if (W.poster) { st.buildDur = 0; st.light0 = 1; }
   else if (built) { st.buildDur = 0; st.light0 = 0.55; }
 
   const life = [null, null, null, null], lifeK = [0, 0, 0, 0];
@@ -633,12 +684,12 @@ async function main() {
       st.focus = { a: r0, b: r1, k: 0, t0: t, fade0: fadeNow, fade1: r1 ? 1 : 0 };
       const toMap = name === "your-state" ? 1 : 0;
       if (toMap !== st.morph.to) st.morph = { v: st.morph.v, from: st.morph.v, to: toMap, t0: t };
-      st.camFrom = { ...st.cam, t: st.cam.t.slice() }; st.camT0 = t; st.camDur = toMap || st.view === "your-state" ? 900 : 700;
+      st.camFrom = { ...st.cam, t: st.cam.t.slice() }; st.camT0 = t; st.camIO = !!(toMap || st.view === "your-state"); st.camDur = st.camIO ? MORPH : 700;
       st.view = name;
       W.view = name;
       if (r1 && life[r1 - 1] === null) life[r1 - 1] = t + st.camDur * T;
       if (name !== "your-state") { setLift(lifts.S, -1); moveHome(-1); }
-      setLift(lifts.O, -1); setLift(lifts.A, -1); pointed = null; tagged = null; panelTag = null; tapSel = -1;
+      setLift(lifts.O, -1); setLift(lifts.A, -1); pointed = null; tagged = null; panelTag = null; tapSel = -1; leadOff();
     }
     ui.select(name, how);
     kick();
@@ -704,6 +755,7 @@ async function main() {
   let raf = 0, last = 0, seen = true, dead = false, slow = 0;
   const tag = stage.querySelector(".w-tag");
   let tagged = null, panelTag = null, pointed = null, tapSel = -1;
+  let leadOff = () => {};
   const v3 = new V3();
   const showTag = () => {
     if (!tagged) { tag.classList.remove("is-on"); return; }
@@ -750,16 +802,17 @@ async function main() {
     if (fr) U.uFront.value.set(fr.x0 - 0.5, fr.z0 - 0.5, fr.x1 + 0.5, fr.z1 + 0.5);
     U.uFrontK.value = fr ? (f.b ? f.k : 1 - f.k) : 0;
     // Clinic to map and back.
+    // One clock for the camera and the zoom, eased in and out like a crane move, so the pull-back reads as one shot.
     const m = st.morph;
-    const mk = T ? clamp((t - m.t0) / 900) : 1;
+    const mk = T ? clamp((t - m.t0) / MORPH) : 1;
     m.v = mix(m.from, m.to, mk < 1 ? sstep(0, 1, mk) : 1);
     if (mk < 1) moving = true;
-    U.uShrink.value = sstep(0, 0.66, m.v); U.uMap.value = clamp((m.v - 0.2) / 0.8);
+    U.uShrink.value = m.v; U.uMap.value = m.v;
     // Camera glide.
     const target = views[st.view];
     if (st.camFrom && T) {
       const k = clamp((t - st.camT0) / st.camDur);
-      st.cam = lerpView(st.camFrom, target, easeOut(k));
+      st.cam = lerpView(st.camFrom, target, st.camIO ? sstep(0, 1, k) : easeOut(k));
       if (k < 1) moving = true; else st.camFrom = null;
     } else { st.cam = { ...target, t: target.t.slice() }; st.camFrom = null; }
     // Drag: a little inertia, then a critically damped return to the composed angle (no overshoot, no wobble).
@@ -786,14 +839,19 @@ async function main() {
     U.uHome.value.set(...home.cur);
     if (hk < 1) moving = true;
     // Ground: the grid and contact shadow under the clinic, or the little clinic's shadow on the map.
-    if (U.uShrink.value < 0.6) {
-      shadow.position.set(CENTER[0], -0.71, CENTER[2]);
+    const shk = U.uShrink.value;
+    if (shk < 0.86) {
+      // The clinic's own ground (drafting grid and contact shadow) zooms with it, and the grid gives way to the states.
+      const f = Math.pow((U.uMU.value * 5.2) / 28, shk);
+      shadow.position.set(C0[0], shk > 0 ? C0[1] + 0.01 : -0.71, C0[2]); shadow.scale.set(140 * f, 140 * f, 1);
+      shU.uXf.value.set(C0[0] * (1 - f), C0[2] * (1 - f), f);
       shU.uRect.value.set(-1.5, -1.5, 26.5, 22.5); shU.uOff.value.set(0.9, 1.2); shU.uSoft.value = 2.2;
-      shU.uK.value = sstep(0.1, 0.4, U.uBuild.value) * (1 - sstep(0, 0.18, U.uShrink.value));
-      shU.uGrid.value = (1 - sstep(0, 0.3, U.uShrink.value)) * sstep(0.0, 0.2, U.uBuild.value);
+      shU.uK.value = sstep(0.1, 0.4, U.uBuild.value) * (1 - sstep(0.7, 0.86, shk));
+      shU.uGrid.value = (1 - sstep(0, 0.4, shk)) * sstep(0.0, 0.2, U.uBuild.value);
     } else {
-      const mu = U.uMU.value, hx = home.cur[0], hz = home.cur[2], mg = sstep(0.7, 1, U.uShrink.value);
-      shadow.position.set(hx, home.base[1] + 0.004, hz);
+      // The landmark's short shadow on the map.
+      const mu = U.uMU.value, hx = home.cur[0], hz = home.cur[2], mg = sstep(0.86, 1, shk);
+      shadow.position.set(hx, home.base[1] + 0.004, hz); shadow.scale.set(140, 140, 1); shU.uXf.value.set(0, 0, 1);
       shU.uRect.value.set(hx - 2.5 * mu, hz - 2.5 * mu, hx + 2.5 * mu, hz + 2.5 * mu); shU.uOff.value.set(0.35 * mu, 0.5 * mu); shU.uSoft.value = mu * 1.6;
       shU.uK.value = mg * 2.4 * (1 - 0.7 * home.hop); shU.uGrid.value = 0;
     }
@@ -810,6 +868,9 @@ async function main() {
   W.thaw = () => { W.frozen = false; kick(); };
   W.restart = () => { W.frozen = true; simT = performance.now(); st.build0 = simT; st.buildDur = 1800; U.uBuild.value = 0; U.uLight.value = 0; slow = 0; loop(); };
   W.go = (name) => setView(name);
+  // Test hooks: how wide the clinic (or its landmark) is on screen now, and how many cubes a state has on the map.
+  W.clinicPx = () => { const f = Math.pow((U.uMU.value * 5.2) / 28, U.uShrink.value); return (28 * f * SH) / st.cam.H; };
+  W.stateCells = (nm) => (stateCells[dots.states.indexOf(nm)] || []).length;
   W.screenOf = (key) => {
     const r = M.ROOMS.find((x) => x.key === key);
     v3.set((r.x0 + r.x1) / 2, 0.2, (r.z0 + r.z1) / 2).project(camera);
@@ -843,7 +904,7 @@ async function main() {
         const y = MAP_Y + cs * hgt;
         const k = (y - ray.ray.origin.y) / ray.ray.direction.y;
         const x = ray.ray.origin.x + ray.ray.direction.x * k, z = ray.ray.origin.z + ray.ray.direction.z * k;
-        const s = mapGrid.get(Math.round((x - CENTER[0] - 1.2) / cs) + "," + Math.round(-(z - CENTER[2] - 1.6) / cs));
+        const s = mapGrid.get(Math.round((x - CENTER[0]) / cs) + HOME0.gx + "," + (Math.round(-(z - CENTER[2]) / cs) + HOME0.gy));
         if (s !== undefined && stepH(s) + (lifts.S.cur === s ? 1.5 : 0) >= hgt - 0.01) return { kind: "state", id: s };
       }
       return null;
@@ -904,7 +965,7 @@ async function main() {
     if (!down.axis) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; down.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; }
     if (down.axis !== "x") { down = null; return; }
     if (!drag.on && Math.abs(dx) < 4) return;
-    if (!drag.on) { drag.on = true; moved = true; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} point(null); canvas.style.cursor = "grabbing"; layoutPins(); }
+    if (!drag.on) { drag.on = true; moved = true; leadOff(); try { canvas.setPointerCapture(e.pointerId); } catch (err) {} point(null); canvas.style.cursor = "grabbing"; layoutPins(); }
     const t = now(), k = 0.22;
     const raw = down.az + dx * k;
     // Past 24 degrees the model resists, so it feels held by a spring.
@@ -947,6 +1008,7 @@ async function main() {
       const o = objBoxes.find((b) => b.def === pinDef);
       setLift(lifts.O, on ? o.id : -1);
       for (const q of pins) q.el.classList.toggle("is-hot", on && q.def === pinDef);
+      lead(on ? pinDef : null);
       panelTag = null;
     } else if (fig) {
       const f = figBoxes.find((b) => b.role === fig.dataset.fig.split(" ")[0]);
@@ -967,10 +1029,48 @@ async function main() {
     el.addEventListener("focus", () => fromPanel(el, true));
     el.addEventListener("blur", () => fromPanel(el, false));
   }
+  // The lead: when a pin or its row in the card is pointed at or focused, a thin stepped line of small squares draws
+  // from the object to the edge of the stage nearest the card, tying the thing in the model to the link.
+  const leadEl = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  leadEl.setAttribute("class", "w-lead");
+  leadEl.setAttribute("aria-hidden", "true");
+  pinLayer.prepend(leadEl);
+  const cardsEl = box.querySelector(".w-cards");
+  let leadDef = null;
+  const lead = (def) => {
+    if (def === leadDef) return;
+    leadDef = def;
+    leadEl.replaceChildren();
+    leadEl.classList.remove("is-on");
+    if (!def || ROOM_ID[st.view] !== def.room || st.camFrom) return;
+    const o = model.objs[def.obj].box;
+    v3.set((o[0] + o[3]) / 2, (o[1] + o[4]) / 2, (o[2] + o[5]) / 2).project(camera);
+    const x = Math.round((v3.x * 0.5 + 0.5) * SW), y = Math.round((-v3.y * 0.5 + 0.5) * SH);
+    const sr = stage.getBoundingClientRect(), cr = cardsEl.getBoundingClientRect();
+    const left = cr.right <= sr.left + 1;
+    leadEl.setAttribute("width", SW); leadEl.setAttribute("height", SH); leadEl.setAttribute("viewBox", `0 0 ${SW} ${SH}`);
+    const pts = [];
+    if (left) for (let px = x - 8; px >= 2; px -= 7) pts.push([px, y]);
+    else for (let py = y + 8; py <= SH - 5; py += 7) pts.push([x, py]);
+    pts.forEach(([px, py], i) => {
+      const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+      r.setAttribute("x", px - 1.5); r.setAttribute("y", py - 1.5); r.setAttribute("width", 3); r.setAttribute("height", 3);
+      r.style.setProperty("--i", i);
+      leadEl.append(r);
+    });
+    // The object end is a slightly larger square.
+    const r = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    r.setAttribute("x", x - 2.5); r.setAttribute("y", y - 2.5); r.setAttribute("width", 5); r.setAttribute("height", 5); r.setAttribute("class", "w-lead-end");
+    leadEl.prepend(r);
+    leadEl.style.setProperty("--n", pts.length);
+    leadEl.classList.add("is-on");
+  };
+  leadOff = () => lead(null);
+  W.lead = () => leadEl.querySelectorAll("rect").length;
   // A pin pointed at or focused lifts its object too.
   for (const q of pins) {
     const o = objBoxes.find((b) => b.def === q.def);
-    const on = (v) => { setLift(lifts.O, v ? o.id : -1); q.el.classList.toggle("is-hot", v); };
+    const on = (v) => { setLift(lifts.O, v ? o.id : -1); q.el.classList.toggle("is-hot", v); lead(v ? q.def : null); };
     q.el.addEventListener("mouseenter", () => on(true)); q.el.addEventListener("mouseleave", () => on(false));
     q.el.addEventListener("focus", () => on(true)); q.el.addEventListener("blur", () => on(false));
   }
@@ -1028,6 +1128,21 @@ function setupUI() {
     p.setAttribute("aria-labelledby", a.id);
   }
   let cur = "clinic", swapT = 0, inT = 0;
+  // The travelling selection: one fill that slides to the chosen tab.
+  const ind = document.createElement("li");
+  ind.className = "w-tabs-ind is-still";
+  ind.setAttribute("aria-hidden", "true");
+  ind.setAttribute("role", "none");
+  list.prepend(ind);
+  box.querySelector(".w-tabs").classList.add("has-ind");
+  const placeInd = () => {
+    const t = tabs.find((a) => a.dataset.view === cur);
+    if (!t) return;
+    ind.style.width = t.offsetWidth + "px"; ind.style.height = t.offsetHeight + "px";
+    const li = t.parentElement;
+    ind.style.transform = `translate(${li.offsetLeft + t.offsetLeft}px, ${li.offsetTop + t.offsetTop}px)`;
+  };
+  new ResizeObserver(() => { ind.classList.add("is-still"); placeInd(); requestAnimationFrame(() => requestAnimationFrame(() => !still && ind.classList.remove("is-still"))); }).observe(list);
   const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return panels.has(h) ? h : null; };
   const ui = {
     onSelect: null,
@@ -1045,9 +1160,10 @@ function setupUI() {
         const want = t.offsetLeft - (list.clientWidth - t.offsetWidth) / 2;
         list.scrollTo({ left: Math.max(0, want), behavior: still ? "auto" : "smooth" });
       }
-      if (name === cur) return;
+      if (name === cur) { placeInd(); return; }
       const out = panels.get(cur), inn = panels.get(name);
       cur = name;
+      placeInd();
       clearTimeout(swapT);
       for (const p of panels.values()) if (p !== out && p !== inn) { p.classList.remove("is-on", "is-in", "is-out"); }
       // Text out first, then the new text in, in place: the page does not move. A panel that was on its way out and is
