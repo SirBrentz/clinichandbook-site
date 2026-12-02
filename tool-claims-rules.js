@@ -56,7 +56,7 @@ export default [
   {
     id: "fda-compounded", family: "FDA status", match: APPROVED, negatable: true, note: APPROVED_NOTE,
     when: "compound\\w*|semaglutide|tirzepatide|glp[- ]?1",
-    why: "Compounded drugs are not FDA-approved. FDA does not review them for safety, effectiveness or quality.",
+    why: "Compounded drugs are not FDA-approved. FDA does not review them for safety, effectiveness or quality before they are marketed.",
     links: [GLP, term("compounding-503a", "503A compounding")],
   },
   {
@@ -93,7 +93,7 @@ export default [
   {
     id: "glp-equivalent", family: "Compounded drugs", negatable: true,
     match: [`generic ${GLP_BRANDS}`, `(same|identical|equivalent) (as|to) ${GLP_BRANDS}`, `${GLP_BRANDS}[- ](equivalent|dupe|generic)`, `(compounded|our|cheap|cheaper|affordable) ${GLP_BRANDS}`, `just like ${GLP_BRANDS}`],
-    why: "A compounded drug is not FDA-approved. Do not present it as the same as a brand, or as its generic.",
+    why: "A compounded drug is not FDA-approved, and FDA lists a claim that it is the same as an FDA-approved drug as a warning sign. Check that the text does not present it as a brand or its generic.",
     links: [GLP_SAME, WEGOVY_SAME, ZEPBOUND_SAME],
   },
   {
@@ -133,14 +133,14 @@ export default [
   {
     id: "botox-name", family: "Brand names", match: ["botox(?! cosmetic)"],
     why: "Botox Cosmetic is one product with its own label. If you use another toxin, name that product.",
-    links: [sheet("botox-cosmetic", "Botox Cosmetic sheet", "what-it-is"), FDA_NAMES],
+    links: [sheet("botox-cosmetic", "Botox Cosmetic sheet", "one-way-to-say-it"), FDA_NAMES],
   },
 
   // Safety and results
   {
     id: "no-risk", family: "Safety claim",
     match: ["risk[- ]free", "zero risks?", "no risks?", "without (any )?risks?", "no side[- ]effects", "zero side[- ]effects", "without (any )?side[- ]effects", "side[- ]effect[- ]free", "(completely|totally|perfectly|100%) safe", "safe for (everyone|everybody|anyone|all)", "harmless"],
-    why: "A safety claim needs evidence. Botulinum toxin labels carry a boxed warning, as do the Wegovy and Zepbound labels.",
+    why: "As a general rule, a safety claim needs competent and reliable scientific evidence. FDA-approved botulinum toxin products carry a boxed warning.",
     links: [ADS, FDA],
     more: [
       { when: "semaglutide|wegovy|ozempic", links: [sheet("semaglutide-wegovy", "Wegovy sheet", "who-must-not-get-it")] },
@@ -166,7 +166,7 @@ export default [
   {
     id: "dependence", family: "Label limits", when: "phentermine|adipex|lomaira",
     match: ["non[- ]?addictive", "not addictive", "no risk of (addiction|dependence|getting hooked)", "no (addiction|dependence) risk"],
-    why: "The phentermine label says patients must be told about the risk of dependence.",
+    why: "The phentermine label says to tell the patient about the risk of dependence.",
     links: [sheet("phentermine", "Phentermine sheet", "what-the-label-tells-the-clinic-to-teach")],
   },
   {
@@ -184,7 +184,7 @@ export default [
   {
     id: "b12-energy", family: "Label limits", when: "\\bb[- ]?12\\b|cyanocobalamin",
     match: ["(boost|more|increase)s?\\s+(your\\s+)?energy", "energy[- ]boost(ing|er|s)?", "weight[- ]loss", "lose weight", "burns? fat", "fat[- ]burn(ing|er)?", "metabolism"],
-    why: "The B12 injection label's approved use is vitamin B12 deficiency due to malabsorption. It does not mention energy or weight loss.",
+    why: "The B12 injection label's main approved use is vitamin B12 deficiency due to malabsorption. Neither of its uses mentions energy or weight loss.",
     links: [sheet("cyanocobalamin-injection", "B12 injection sheet", "what-it-is")],
   },
   {
@@ -193,14 +193,14 @@ export default [
     // condition, so it is not matched. "Fights", "beats" and "combats" a named condition are the same claim.
     id: "treat-condition", family: "Health claim", negatable: true,
     match: [`(treats?|treating|treated|heals?|healing|reverses?|reversing|relieves?|relieving|eliminates?|fights?|fighting|beats?|beating|combats?|combating)\\s+${NEAR(2)}${CONDITIONS}`],
-    why: "A claim that a treatment treats or heals a condition is a health benefit claim. It needs competent and reliable scientific evidence first.",
+    why: "A claim that a treatment treats or heals a condition is a health benefit claim. As a general rule, it needs competent and reliable scientific evidence first.",
     links: [ADS, SUBST],
     more: [{ when: "\\bivs?\\b|drips?|infusions?", links: [IV] }],
   },
   {
     id: "cure", family: "Health claim", negatable: true,
     match: ["cures?", "cured", "curing"],
-    why: "A claim that a treatment cures something needs competent and reliable scientific evidence first.",
+    why: "As a general rule, a claim that a treatment cures something needs competent and reliable scientific evidence first.",
     links: [ADS, SUBST],
     more: [{ when: "\\bivs?\\b|drips?|infusions?", links: [IV] }],
   },
@@ -208,21 +208,21 @@ export default [
     // Prevents a named disease. Same source as treat-condition.
     id: "prevent-disease", family: "Health claim", negatable: true,
     match: [`(prevents?|preventing|prevention of|wards? off|protects? (you )?(against|from))\\s+${NEAR(1)}${PREVENTABLE}`],
-    why: "A claim that a treatment prevents a disease is a health benefit claim. It needs competent and reliable scientific evidence first.",
+    why: "A claim that a treatment prevents a disease is a health benefit claim. As a general rule, it needs competent and reliable scientific evidence first.",
     links: [ADS, SUBST],
     more: [{ when: "\\bivs?\\b|drips?|infusions?", links: [IV] }],
   },
   {
     id: "immune-detox", family: "Health claim", negatable: true,
     match: ["boost(s|ing)?\\s+(your\\s+)?immun(e|ity)(\\s+system)?", "immune[- ]boost(ing|er|ers|s)?", "immunity[- ]boost(ing|er|ers|s)?", "detox(es|ify|ifies|ifying|ification)?", "flush(es)? (out )?toxins"],
-    why: "This is a health benefit claim. It needs competent and reliable scientific evidence first.",
+    why: "This is a health benefit claim. As a general rule, it needs competent and reliable scientific evidence first.",
     links: [ADS],
     more: [{ when: "\\bivs?\\b|drips?|infusions?", links: [IV] }],
   },
   {
     id: "guarantee", family: "Results claim", negatable: true, ctx: true,
     match: ["guaranteed( results?)?", "guarantees? (your )?results?", "results? guaranteed", "100% results"],
-    why: "A promised result is a claim. It needs competent and reliable scientific evidence first.",
+    why: "A promised result is a claim. As a general rule, it needs competent and reliable scientific evidence first.",
     links: [ADS],
   },
   {
@@ -242,7 +242,7 @@ export default [
     // "10 years younger": a promised result. Same line as "guaranteed".
     id: "younger", family: "Results claim", negatable: true, ctx: true,
     match: [`${NUM}\\+?\\s*(years?|yrs?)\\s+younger`],
-    why: "A promised result is a claim. It needs competent and reliable scientific evidence first.",
+    why: "A promised result is a claim. As a general rule, it needs competent and reliable scientific evidence first.",
     links: [ADS],
   },
   {
@@ -250,13 +250,13 @@ export default [
     // product need competent and reliable scientific evidence. "Painless", "natural" and "no downtime": still no sourced line.
     id: "fast-results", family: "Results claim", negatable: true, ctx: true,
     match: ["(instant|immediate|overnight) results?", "results? (in|after) (just |only )?(one|1|a single) (session|visit|treatment|appointment)", "(one|1|single)[- ](session|visit|treatment) results?", "results? (overnight|instantly|immediately)", "(feel|see|notice) (the |a |your )?(difference|results?|change) (instantly|immediately|overnight|right away)"],
-    why: "A claim about how fast a treatment works is a claim about its benefit. It needs competent and reliable scientific evidence first.",
+    why: "A claim about how fast a treatment works is a claim about its benefit. As a general rule, it needs competent and reliable scientific evidence first.",
     links: [ADS, SUBST],
   },
   {
     id: "weight-number", family: "Results claim", negatable: true,
     match: ["(lose|lost|losing|drop|dropped|shed|shedding|melt|melted)\\s+(up to\\s+|over\\s+|more than\\s+|as much as\\s+)?\\d+(\\.\\d+)?\\s*\\+?\\s*(lbs?|pounds|kgs?|kilos|sizes?|dress sizes?|inches|%|percent|per cent)", "\\d+\\s*(lbs?|pounds)\\s+(down|gone|lost|in\\s+\\d+\\s+(days|weeks|months))"],
-    why: "A weight-loss number reads as the result customers can expect. It needs evidence, and if it is one patient's result, show what customers generally get.",
+    why: "A patient's weight-loss number in an ad is read as the typical result. If it is not typical, the ad must clearly disclose what customers can generally expect.",
     links: [ADS_TYPICAL, sheet("semaglutide-wegovy", "Wegovy sheet", "what-it-is")],
   },
   {
@@ -278,19 +278,19 @@ export default [
   {
     id: "photos", family: "Photos and stories",
     match: ["before[- ]?(and|&|\\+)[- ]?after", "before\\s*/\\s*after", "#beforeandafter", "b&a", "transformations?"],
-    why: "A patient's photo in marketing needs their written authorization if HIPAA covers your clinic. Showing better results than customers generally get is likely to be deceptive.",
+    why: "If HIPAA covers your clinic, using a patient's photo in marketing needs their authorization. A testimonial that shows better results than customers generally get is likely to be deceptive.",
     links: [PHOTOS, ADS_TYPICAL],
   },
   {
     id: "stories", family: "Testimonials",
     match: ["testimonials?", "real (patients?|clients?)", "(patient|client) (story|stories)", "(our|my) (patients?|clients?) (say|said|says|love|loves|lost)"],
-    why: "A testimonial does not replace evidence, and it is read as the typical result. A patient's story also needs their authorization if HIPAA covers you.",
+    why: "A testimonial does not replace evidence: a claim made through it needs the same substantiation as one you make directly. If HIPAA covers you, using a patient's story in marketing also needs their authorization.",
     links: [ADS_TESTI, PHOTOS],
   },
   {
     id: "endorsers", family: "Endorsers",
     match: ["#gifted", "gifted (treatments?|services?|sessions?|botox|fillers?|facials?|products?)", "ambassadors?", "influencers?", "in exchange for (a |an |your )?(post|review|story|tag|video)s?", "(free|discounted|\\d+% off|\\$\\d+ off|gift cards?|credit)[^.!?\\n]{0,40}?\\bfor (a |an |your |every |each )?(5[- ]star |five[- ]star |honest |good )?(reviews?|posts?|tags?|stories|story|videos?)", "for (a |an )?(5[- ]star|five[- ]star) reviews?", "leave (us )?a review and (get|receive|save)"],
-    why: "Payment, or a free or discounted treatment, given to someone who posts about you is a material connection. It must be disclosed clearly and conspicuously.",
+    why: "A material connection with an endorser, which can include payment or a free or discounted treatment, must be disclosed clearly and conspicuously.",
     links: [ADS_PAID],
   },
 
@@ -298,7 +298,7 @@ export default [
   {
     id: "no-rx", family: "Prescription drugs", negatable: true,
     match: ["no (prescription|rx|exam|doctor('s)? visit|consult(ation)?) (needed|required|necessary)", "without (a |an )?(prescription|rx|exam)", "skip the (doctor|exam|consult(ation)?)"],
-    why: "Botulinum toxins are prescription only, and your state sets the exam needed before treatment.",
+    why: "FDA-approved botulinum toxin products are available only by prescription. What exam comes before treatment is a question for your state.",
     links: [FDA, ["Exam before treatment, by state", "/rules/good-faith-exam/"], term("prescription-drug", "Prescription drug")],
   },
 ];
