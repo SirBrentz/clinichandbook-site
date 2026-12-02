@@ -1,5 +1,5 @@
 // Claims checker. Runs only in this browser: no network call, nothing saved.
-import RULES, { CONTEXT } from "/tool-claims-rules.js?v=fde17a3b";
+import RULES, { CONTEXT } from "/tool-claims-rules.js?v=10e1b605";
 
 // Sample texts, written for this site. The clinics are made up.
 const SAMPLES = [
@@ -91,7 +91,7 @@ if (box) {
       g.phrases.slice(0, 6).forEach((p, k) => { if (k) ph.append(", "); ph.append(el("q", null, p.length > 80 ? p.slice(0, 80) + "..." : p)); });
       if (g.phrases.length > 6) ph.append(` and ${g.phrases.length - 6} more`);
       if (g.count > g.phrases.length) ph.append(el("span", "flag-count", ` (${g.count} times)`));
-      const why = el("p", "flag-why", g.rule.why);
+      const why = el("p", "flag-why", g.rule.note ? `${g.rule.why} ${g.rule.note}` : g.rule.why);
       const links = el("p", "flag-links");
       for (const [label, href] of g.links) { const a = el("a", null, label); a.href = href; links.append(a); }
       li.append(head, ph, why, links);

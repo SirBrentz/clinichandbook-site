@@ -1,6 +1,10 @@
 export const usd = (n, d = 0) => (isFinite(n) ? (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "n/a");
 export const num = (n, d = 0) => (isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "n/a");
 export const pct = (n, d = 0) => (isFinite(n) ? num(n * 100, d) + "%" : "n/a");
+// A typed number held inside the field's own min and max (a fill rate of 150% counts as 100%). Never below 0.
+export const clampNum = (n, min, max) => Math.min(max ?? Infinity, Math.max(min ?? 0, 0, n));
+// "1 month", "2.5 months".
+export const months = (s) => `${s} ${s === "1" ? "month" : "months"}`;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const figure = (s) => { const m = String(s).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
@@ -50,7 +54,7 @@ export function calc(compute) {
   };
   const run = () => {
     const v = {};
-    for (const el of form.elements) if (el.name) v[el.name] = el.type === "number" ? Math.max(0, parseFloat(el.value) || 0) : el.value;
+    for (const el of form.elements) if (el.name) v[el.name] = el.type === "number" ? clampNum(parseFloat(el.value) || 0, el.min === "" ? null : +el.min, el.max === "" ? null : +el.max) : el.value;
     const before = big?.textContent;
     const out = compute(v);
     for (const [id, val] of Object.entries(out)) {
@@ -70,6 +74,13 @@ export function calc(compute) {
     if (mine) try { const s = {}; for (const el of form.elements) if (el.name) s[el.name] = el.value; localStorage.setItem(key, JSON.stringify(s)); } catch (e) {}
   };
   form.addEventListener("input", () => { if (!mine) { mine = true; mark(); } run(); });
+  // Leaving a field with a number outside its range puts the number that was used back in the field.
+  form.addEventListener("change", (e) => {
+    const el = e.target;
+    if (el.type !== "number" || el.value === "") return;
+    const used = clampNum(parseFloat(el.value) || 0, el.min === "" ? null : +el.min, el.max === "" ? null : +el.max);
+    if (used !== parseFloat(el.value)) { el.value = String(used); run(); }
+  });
   form.addEventListener("reset", () => { try { localStorage.removeItem(key); } catch (e) {} mine = false; mark(); setTimeout(run); });
   run();
 }

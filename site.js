@@ -153,7 +153,7 @@ if (toggle && menu) {
 
 // Site search: the panel and its index load on first use. "/" opens it on a keyboard; the 404 page searches the missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=417e7480"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=b0befee4"));
 const openSearch = (from, q = "") => loadSearch().then((m) => m.open({ q, from, openLayer, closeLayer, lockScroll, trapTab }));
 for (const b of document.querySelectorAll("[data-search-open]")) {
   b.addEventListener("click", () => { setMenu(false, { restore: false }); openSearch(b); });

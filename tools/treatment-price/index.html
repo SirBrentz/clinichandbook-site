@@ -23,9 +23,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=7f6fc846">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=47017847">
+<link rel="stylesheet" href="/style.css?v=9cb0866c">
 <script>document.documentElement.classList.add("js");try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
-<script src="/telemetry.js?v=10cc6a2b" defer></script>
+<script src="/telemetry.js?v=9ffc0a5e" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Treatment price calculator","item":"https://clinichandbook.com/tools/treatment-price/"}]}</script>
 </head>
 <body class="">
@@ -62,7 +62,7 @@
       <fieldset><legend>Price</legend>
         <div class="f"><label for="price">Price you charge</label><div class="inp" data-pre="$"><input id="price" name="price" type="number" min="0" step="5" value="520" inputmode="decimal"></div></div>
         <div class="f"><label for="fee">Card fee</label><div class="inp" data-post="%"><input id="fee" name="fee" type="number" min="0" max="100" step="0.1" value="2.9" inputmode="decimal"></div></div>
-        <div class="f"><label for="target">Target margin</label><div class="inp" data-post="%"><input id="target" name="target" type="number" min="0" max="95" step="1" value="45" inputmode="decimal"></div></div>
+        <div class="f"><label for="target">Target margin</label><div class="inp" data-post="%"><input id="target" name="target" type="number" min="0" max="100" step="1" value="45" inputmode="decimal"></div></div>
       </fieldset>
       <button class="btn btn--line" type="reset">Reset</button>
       <p class="tool-note">Example numbers until you type. Saved in this browser.</p>
@@ -70,19 +70,19 @@
 
     <section class="tool-out" aria-live="polite">
       <h2>Result</h2>
-      <p class="big" id="profit">$0</p>
+      <p class="big" id="profit">$197.92</p>
       <p class="big-label" id="profit-label">kept from this treatment</p>
-      <div class="bar-track" aria-hidden="true"><i id="b1"></i><i id="b2"></i><i id="b3"></i><i id="b4"></i></div>
+      <div class="bar-track" aria-hidden="true"><i id="b1" style="flex-basis:48.46%"></i><i id="b2" style="flex-basis:10.58%"></i><i id="b3" style="flex-basis:2.9%"></i><i id="b4" style="flex-basis:38.06%"></i></div>
       <p class="key"><span style="--c:var(--deep)">Product and supplies</span><span style="--c:var(--brand)">Time and room</span><span style="--c:var(--light)">Card fee</span><span style="--c:var(--line)">Kept</span></p>
       <dl class="lines">
-        <div><dt>Product and supplies</dt><dd id="cogs">$0</dd></div>
-        <div><dt>Provider time</dt><dd id="labor">$0</dd></div>
-        <div><dt>Room and overhead</dt><dd id="over">$0</dd></div>
-        <div><dt>Card fee</dt><dd id="feeamt">$0</dd></div>
-        <div><dt>Full cost</dt><dd id="cost">$0</dd></div>
-        <div><dt>Margin at your price</dt><dd id="margin">0%</dd></div>
-        <div><dt>Price that reaches your target margin</dt><dd id="need">$0</dd></div>
-        <div><dt>Price that only covers cost</dt><dd id="floor">$0</dd></div>
+        <div><dt>Product and supplies</dt><dd id="cogs">$252.00</dd></div>
+        <div><dt>Provider time</dt><dd id="labor">$32.50</dd></div>
+        <div><dt>Room and overhead</dt><dd id="over">$22.50</dd></div>
+        <div><dt>Card fee</dt><dd id="feeamt">$15.08</dd></div>
+        <div><dt>Full cost</dt><dd id="cost">$322.08</dd></div>
+        <div><dt>Margin at your price</dt><dd id="margin">38.1%</dd></div>
+        <div><dt>Price that reaches your target margin</dt><dd id="need">$589.25</dd></div>
+        <div><dt>Price that only covers cost</dt><dd id="floor">$316.17</dd></div>
       </dl>
     </section>
   </div>
@@ -103,17 +103,17 @@
   <p class="related nav-rel">Other calculators: <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/capacity/">Capacity calculator</a>, <a href="/tools/pay-plan/">Pay plan calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/startup-budget/">Startup budget planner</a>.</p></article>
 </main>
 <script type="module">
-import { calc, usd, pct } from "/calc.js?v=0e022c4d";
+import { calc, usd, pct } from "/calc.js?v=db2f9e8b";
 calc((v) => {
   const cogs = v.units * v.unitcost + v.supplies, labor = (v.mins / 60) * v.rate, over = (v.mins / 60) * v.room;
-  const base = cogs + labor + over, f = v.fee / 100, t = Math.min(0.95, v.target / 100);
+  const base = cogs + labor + over, f = v.fee / 100, t = v.target / 100;
   const feeamt = v.price * f, cost = base + feeamt, profit = v.price - cost;
   const need = 1 - f - t > 0 ? base / (1 - f - t) : Infinity, floor = 1 - f > 0 ? base / (1 - f) : Infinity;
   const p = Math.max(v.price, cost, 1);
   return {
     profit: { text: usd(Math.abs(profit), 2), neg: profit < 0 }, "profit-label": profit < 0 ? "lost on this treatment" : "kept from this treatment",
     cogs: usd(cogs, 2), labor: usd(labor, 2), over: usd(over, 2), feeamt: usd(feeamt, 2), cost: usd(cost, 2),
-    margin: v.price > 0 ? pct(profit / v.price, 1) : "n/a", need: usd(need, 2), floor: usd(floor, 2),
+    margin: v.price > 0 ? pct(profit / v.price, 1) : "n/a", need: isFinite(need) ? usd(need, 2) : "A margin this high cannot be reached.", floor: usd(floor, 2),
     b1: { basis: (cogs / p) * 100 }, b2: { basis: ((labor + over) / p) * 100 }, b3: { basis: (feeamt / p) * 100 }, b4: { basis: (Math.max(0, profit) / p) * 100 },
   };
 });
@@ -123,11 +123,11 @@ calc((v) => {
   <div class="wrap foot-in">
     <div>
       <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
-      <p>Free rules, training and tools for clinics. Every fact shows its source. Not legal or medical advice.</p>
+      <p>Free rules, training and tools for clinics. Rules and labels are quoted from their sources. Not legal or medical advice.</p>
     </div>
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=a540e8a8"></script>
+<script type="module" src="/site.js?v=069ad3e5"></script>
 </body>
 </html>

@@ -23,9 +23,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=7f6fc846">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=47017847">
+<link rel="stylesheet" href="/style.css?v=9cb0866c">
 <script>document.documentElement.classList.add("js");try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
-<script src="/telemetry.js?v=10cc6a2b" defer></script>
+<script src="/telemetry.js?v=9ffc0a5e" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Capacity calculator","item":"https://clinichandbook.com/tools/capacity/"}]}</script>
 </head>
 <body class="">
@@ -71,17 +71,17 @@
 
     <section class="tool-out" aria-live="polite">
       <h2>Result</h2>
-      <p class="big" id="cap">0</p>
+      <p class="big" id="cap">328</p>
       <p class="big-label" id="cap-label">visits a month at your fill rate</p>
-      <div class="bar-track" aria-hidden="true"><i id="b1"></i><i id="b2"></i></div>
+      <div class="bar-track" aria-hidden="true"><i id="b1" style="flex-basis:53.57%"></i><i id="b2" style="flex-basis:46.43%"></i></div>
       <p class="key"><span style="--c:var(--deep)">Used now</span><span style="--c:var(--brand)">Room to grow</span></p>
       <dl class="lines">
-        <div><dt>What runs out first</dt><dd id="limit">Rooms</dd></div>
-        <div><dt>Room capacity, every slot full</dt><dd id="roomcap">0</dd></div>
-        <div><dt>Provider capacity, every slot full</dt><dd id="provcap">0</dd></div>
-        <div><dt>Revenue ceiling a month</dt><dd id="ceiling">$0</dd></div>
-        <div><dt>Capacity used now</dt><dd id="used">0%</dd></div>
-        <div><dt>Revenue left on the table a month</dt><dd id="gap">$0</dd></div>
+        <div><dt>What runs out first</dt><dd id="limit">Providers</dd></div>
+        <div><dt>Room capacity, every slot full</dt><dd id="roomcap">704</dd></div>
+        <div><dt>Provider capacity, every slot full</dt><dd id="provcap">469</dd></div>
+        <div><dt>Revenue ceiling a month</dt><dd id="ceiling">$137,984</dd></div>
+        <div><dt>Capacity used now</dt><dd id="used">54%</dd></div>
+        <div><dt>Revenue left on the table a month</dt><dd id="gap">$64,064</dd></div>
       </dl>
     </section>
   </div>
@@ -100,7 +100,7 @@
   <p class="related nav-rel">Other calculators: <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/treatment-price/">Treatment price calculator</a>, <a href="/tools/pay-plan/">Pay plan calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/startup-budget/">Startup budget planner</a>.</p></article>
 </main>
 <script type="module">
-import { calc, usd, num, pct } from "/calc.js?v=0e022c4d";
+import { calc, usd, num, pct } from "/calc.js?v=db2f9e8b";
 calc((v) => {
   const slots = v.mins > 0 ? (v.hours * 60) / v.mins : 0;
   const roomcap = slots * v.rooms * v.days, provcap = slots * v.providers * v.days;
@@ -109,7 +109,7 @@ calc((v) => {
   return {
     cap: num(Math.floor(cap)), "cap-label": "visits a month at your fill rate",
     limit: roomcap === provcap ? "Rooms and providers together" : roomcap < provcap ? "Rooms" : "Providers",
-    roomcap: num(Math.floor(roomcap)), provcap: num(Math.floor(provcap)), ceiling: usd(ceiling), used: { text: cap > 0 ? pct(used) : "n/a", neg: used > 1 }, gap: usd(gap),
+    roomcap: num(Math.floor(roomcap)), provcap: num(Math.floor(provcap)), ceiling: usd(ceiling), used: { text: cap > 0 ? (used > 1 ? `Over capacity: ${pct(used)}` : pct(used)) : "n/a", neg: used > 1 }, gap: usd(gap),
     b1: { basis: Math.min(100, used * 100) }, b2: { basis: Math.max(0, 100 - used * 100) },
   };
 });
@@ -119,11 +119,11 @@ calc((v) => {
   <div class="wrap foot-in">
     <div>
       <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
-      <p>Free rules, training and tools for clinics. Every fact shows its source. Not legal or medical advice.</p>
+      <p>Free rules, training and tools for clinics. Rules and labels are quoted from their sources. Not legal or medical advice.</p>
     </div>
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=a540e8a8"></script>
+<script type="module" src="/site.js?v=069ad3e5"></script>
 </body>
 </html>

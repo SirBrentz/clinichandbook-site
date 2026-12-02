@@ -8,13 +8,16 @@
   if (optOut || local || !/^(America\/|Pacific\/Honolulu|US\/)/.test(tz)) return;
 
   if (GTAG) {
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    // Measurement only: no ad storage, no ad personalization, no Google signals. Queued before the container loads.
+    window.gtag("consent", "default", { ad_storage: "denied", ad_user_data: "denied", ad_personalization: "denied", analytics_storage: "granted" });
+    window.gtag("set", { allow_google_signals: false, allow_ad_personalization_signals: false });
+    window.gtag("js", new Date());
     var g = document.createElement("script");
     g.async = true;
     g.src = "https://www.googletagmanager.com/gtm.js?id=" + GTAG;
     document.head.appendChild(g);
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
-    window.gtag("js", new Date());
   }
   if (CLARITY) {
     (function (c, l, a, r, i, t, y) {

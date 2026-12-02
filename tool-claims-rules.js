@@ -12,6 +12,7 @@
 //   why       one plain sentence. It must restate a line that is already on the linked page.
 //   links     [label, path] pairs to the pages that hold the sourced line.
 //   more      optional extra links that show only when the text matches `when`.
+//   note      optional. A plain hint shown after `why`, about when the flag may not apply. Not a sourced line.
 //   ctx       true to add the related pages that fit the text (see CONTEXT at the end): every product named anywhere in
 //             the text (weight-loss drugs, toxins, fillers, IV drips) adds its own pages.
 //
@@ -36,6 +37,7 @@ const ZEPBOUND_SAME = sheet("tirzepatide-zepbound", "Zepbound sheet", "is-it-the
 const SUBST = term("advertising-substantiation", "Substantiation");
 
 const APPROVED = ["fda[- ]?(approved|cleared|certified|registered)", "approved by (the )?fda", "cleared by (the )?fda", "fda approval"];
+const APPROVED_NOTE = "If your text says the product is not FDA approved, this flag may not apply.";
 const GLP_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda)";
 const APPROVED_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda|rybelsus)";
 // Wording that presents a drug as a brand, used by the sentence rule below. SENTENCE stays inside one sentence.
@@ -52,19 +54,19 @@ const NUM = "(\\d+(\\.\\d+)?|a|one|two|three|four|five|six|seven|eight|nine|ten|
 export default [
   // FDA status
   {
-    id: "fda-compounded", family: "FDA status", match: APPROVED, negatable: true,
+    id: "fda-compounded", family: "FDA status", match: APPROVED, negatable: true, note: APPROVED_NOTE,
     when: "compound\\w*|semaglutide|tirzepatide|glp[- ]?1",
     why: "Compounded drugs are not FDA-approved. FDA does not review them for safety, effectiveness or quality.",
     links: [GLP, term("compounding-503a", "503A compounding")],
   },
   {
-    id: "fda-device", family: "FDA status", match: APPROVED, negatable: true,
+    id: "fda-device", family: "FDA status", match: APPROVED, negatable: true, note: APPROVED_NOTE,
     when: "fillers?|lasers?|devices?|microneedl\\w*|\\bipl\\b",
     why: "FDA approved fillers for specific uses, and regulates lasers as medical devices. Check that the claim names the product and a use FDA approved.",
     links: [FDA_FILLERS, term("dermal-fillers", "Dermal fillers"), term("medical-lasers", "Medical lasers")],
   },
   {
-    id: "fda-general", family: "FDA status", match: APPROVED, negatable: true,
+    id: "fda-general", family: "FDA status", match: APPROVED, negatable: true, note: APPROVED_NOTE,
     why: "FDA approval belongs to a product, for the uses on its label. Check that the claim names the right product and use.",
     links: [FDA_NAMES, term("off-label-use", "Off-label use")],
   },
@@ -188,9 +190,9 @@ export default [
   {
     // Treats, heals or reverses a named condition. Source: the FTC line in the Advertising health claims guide (section 1):
     // claims about health benefits need competent and reliable scientific evidence. "We treat every patient" names no
-    // condition, so it is not matched.
+    // condition, so it is not matched. "Fights", "beats" and "combats" a named condition are the same claim.
     id: "treat-condition", family: "Health claim", negatable: true,
-    match: [`(treats?|treating|treated|heals?|healing|reverses?|reversing|relieves?|relieving|eliminates?)\\s+${NEAR(2)}${CONDITIONS}`],
+    match: [`(treats?|treating|treated|heals?|healing|reverses?|reversing|relieves?|relieving|eliminates?|fights?|fighting|beats?|beating|combats?|combating)\\s+${NEAR(2)}${CONDITIONS}`],
     why: "A claim that a treatment treats or heals a condition is a health benefit claim. It needs competent and reliable scientific evidence first.",
     links: [ADS, SUBST],
     more: [{ when: "\\bivs?\\b|drips?|infusions?", links: [IV] }],
@@ -253,7 +255,7 @@ export default [
   },
   {
     id: "weight-number", family: "Results claim", negatable: true,
-    match: ["(lose|lost|losing|drop|dropped|shed|shedding|melt|melted)\\s+(up to\\s+|over\\s+|more than\\s+)?\\d+(\\.\\d+)?\\s*\\+?\\s*(lbs?|pounds|kgs?|kilos|sizes?|dress sizes?|inches)", "\\d+\\s*(lbs?|pounds)\\s+(down|gone|lost|in\\s+\\d+\\s+(days|weeks|months))"],
+    match: ["(lose|lost|losing|drop|dropped|shed|shedding|melt|melted)\\s+(up to\\s+|over\\s+|more than\\s+|as much as\\s+)?\\d+(\\.\\d+)?\\s*\\+?\\s*(lbs?|pounds|kgs?|kilos|sizes?|dress sizes?|inches|%|percent|per cent)", "\\d+\\s*(lbs?|pounds)\\s+(down|gone|lost|in\\s+\\d+\\s+(days|weeks|months))"],
     why: "A weight-loss number reads as the result customers can expect. It needs evidence, and if it is one patient's result, show what customers generally get.",
     links: [ADS_TYPICAL, sheet("semaglutide-wegovy", "Wegovy sheet", "what-it-is")],
   },

@@ -23,9 +23,9 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=7f6fc846">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=47017847">
+<link rel="stylesheet" href="/style.css?v=9cb0866c">
 <script>document.documentElement.classList.add("js");try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
-<script src="/telemetry.js?v=10cc6a2b" defer></script>
+<script src="/telemetry.js?v=9ffc0a5e" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Pay plan calculator","item":"https://clinichandbook.com/tools/pay-plan/"}]}</script>
 </head>
 <body class="">
@@ -74,19 +74,19 @@
 
     <section class="tool-out" aria-live="polite">
       <h2>Result</h2>
-      <p class="big" id="best">Plan A</p>
+      <p class="big" id="best">Plan C</p>
       <p class="big-label" id="best-label">pays the provider most this month</p>
       <div class="table-wrap" style="margin-top:18px"><table class="data">
         <thead><tr><th>Plan</th><th class="num">Provider pay</th><th class="num">Per hour</th><th class="num">Left for the clinic</th></tr></thead>
         <tbody>
-          <tr><td>A. Hourly</td><td class="num" id="pa">$0</td><td class="num" id="ha">$0</td><td class="num" id="ca">$0</td></tr>
-          <tr><td>B. Commission</td><td class="num" id="pb">$0</td><td class="num" id="hb">$0</td><td class="num" id="cb">$0</td></tr>
-          <tr><td>C. Base plus</td><td class="num" id="pc">$0</td><td class="num" id="hc">$0</td><td class="num" id="cc">$0</td></tr>
+          <tr><td>A. Hourly</td><td class="num" id="pa">$7,700</td><td class="num" id="ha">$55.00</td><td class="num" id="ca">$22,576</td></tr>
+          <tr><td>B. Commission</td><td class="num" id="pb">$8,640</td><td class="num" id="hb">$61.71</td><td class="num" id="cb">$21,523</td></tr>
+          <tr><td>C. Base plus</td><td class="num" id="pc">$8,740</td><td class="num" id="hc">$62.43</td><td class="num" id="cc">$21,411</td></tr>
         </tbody>
       </table></div>
       <dl class="lines">
-        <div><dt>Revenue after product and supplies</dt><dd id="net">$0</dd></div>
-        <div><dt>Revenue where A and B pay the same</dt><dd id="cross">$0</dd></div>
+        <div><dt>Revenue after product and supplies</dt><dd id="net">$31,200</dd></div>
+        <div><dt>Revenue where A and B pay the same</dt><dd id="cross">$42,778</dd></div>
       </dl>
       <p class="tool-note">"Left for the clinic" is revenue, less product and supplies, less pay with payroll taxes and benefits. Rent and other overhead still come out of it.</p>
     </section>
@@ -106,7 +106,7 @@
   <p class="related nav-rel">Other calculators: <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/treatment-price/">Treatment price calculator</a>, <a href="/tools/capacity/">Capacity calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/startup-budget/">Startup budget planner</a>.</p></article>
 </main>
 <script type="module">
-import { calc, usd } from "/calc.js?v=0e022c4d";
+import { calc, usd } from "/calc.js?v=db2f9e8b";
 calc((v) => {
   const net = v.rev * (1 - v.cogs / 100), load = 1 + v.load / 100, basis = v.basis === "net" ? net : v.rev;
   const a = v.hours * v.rate, b = basis * (v.comm / 100), c = v.hours * v.base + basis * (v.comm2 / 100);
@@ -114,7 +114,7 @@ calc((v) => {
   const share = (v.comm / 100) * (v.basis === "net" ? 1 - v.cogs / 100 : 1), cross = share > 0 ? a / share : Infinity;
   const plans = [["Plan A", a], ["Plan B", b], ["Plan C", c]].sort((x, y) => y[1] - x[1]);
   return { best: plans[0][0], "best-label": plans[0][1] === plans[1][1] ? "ties for the highest provider pay" : "pays the provider most this month",
-    pa: usd(a), pb: usd(b), pc: usd(c), ha: per(a), hb: per(b), hc: per(c), ca: left(a), cb: left(b), cc: left(c), net: usd(net), cross: usd(cross) };
+    pa: usd(a), pb: usd(b), pc: usd(c), ha: per(a), hb: per(b), hc: per(c), ca: left(a), cb: left(b), cc: left(c), net: usd(net), cross: a > 0 ? usd(cross) : "n/a" };
 });
 </script>
 
@@ -122,11 +122,11 @@ calc((v) => {
   <div class="wrap foot-in">
     <div>
       <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
-      <p>Free rules, training and tools for clinics. Every fact shows its source. Not legal or medical advice.</p>
+      <p>Free rules, training and tools for clinics. Rules and labels are quoted from their sources. Not legal or medical advice.</p>
     </div>
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=a540e8a8"></script>
+<script type="module" src="/site.js?v=069ad3e5"></script>
 </body>
 </html>

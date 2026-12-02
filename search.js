@@ -116,11 +116,19 @@ export function search(X, raw) {
       if (subs.includes(subj) && (toks.length > 1 || who)) sc = Math.max(sc, 600) + 300;
       else if (subj === "who-may-inject" && who && !subs.length) sc = Math.max(sc, 500) + 200;
     }
+    // A bare state name ("texas"): after the state page come the by-subject pages that have a line for it (each state
+    // with a line is a heading there), before any page that only mentions the state in passing.
+    if (p.s === 1 && /^\/rules\/[a-z-]+\/$/.test(p.u) && X.states?.has(q) && q.split(" ").every((w) => p.hw.has(w))) sc = Math.max(sc, 600);
     // Course modules and the "More" pages yield to the main page on the same subject.
     if (sc) res.push({ p, sc: sc * (p.s === 3 && /course\)$/.test(p.t) ? 0.8 : p.s === X.S.length - 1 ? 0.9 : 1) });
   }
   res.sort((a, b) => b.sc - a.sc || a.p.t.length - b.p.t.length);
-  const top = res.slice(0, 12).map((r) => r.p);
+  // Results show grouped by section, so a weak match (a word in the body only) would sit beside the best answer of its
+  // section ("botox": a glossary entry that mentions it, next to the toxin products entry). When three or more pages
+  // match strongly, the weak ones are left out.
+  const strong = res.filter((r) => r.sc >= 500).length;
+  const kept = strong >= 3 ? res.filter((r) => r.sc >= 100) : res;
+  const top = kept.slice(0, 12).map((r) => r.p);
   // Modules of one course keep their course order (1, 2, 3), in the places the ranking gave that course.
   const course = (p) => p.u.match(/^\/training\/tracks\/([^/]+)\/[^/]+\/$/)?.[1];
   const byCourse = {};
