@@ -35,7 +35,7 @@ if (mapBox) later(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=6d33e764");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=11ceca2f");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -100,11 +100,23 @@ if (toggle && menu) {
     else if (!e.target.closest(".nav-links")) setMenu(false, { restore: false });
   });
   matchMedia("(min-width: 761px)").addEventListener?.("change", (m) => { if (m.matches) setMenu(false, { restore: false }); });
+  // Large text: when the "Menu" word does not fit beside the logo, the button shows its icon only (the word stays for
+  // screen readers). Measured, so it holds at any text size or zoom.
+  const word = nav.querySelector(".word");
+  const fit = () => {
+    toggle.classList.remove("icon-only");
+    if (getComputedStyle(toggle).display === "none") return;
+    const t = toggle.getBoundingClientRect(), w = word ? word.getBoundingClientRect() : { right: 0 };
+    if (toggle.scrollWidth > toggle.clientWidth + 1 || t.right > innerWidth || t.left < w.right + 8) toggle.classList.add("icon-only");
+  };
+  fit();
+  addEventListener("resize", fit, { passive: true });
+  document.fonts?.ready.then(fit);
 }
 
 // Site search: the panel and its index load on first use. "/" opens it on a keyboard; the 404 page searches the missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=d274205e"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=21ee6eba"));
 const openSearch = (from, q = "") => loadSearch().then((m) => m.open({ q, from, openLayer, closeLayer, lockScroll, trapTab }));
 for (const b of document.querySelectorAll("[data-search-open]")) {
   b.addEventListener("click", () => { setMenu(false, { restore: false }); openSearch(b); });
@@ -115,7 +127,7 @@ addEventListener("keydown", (e) => {
   const t = e.target;
   if (t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
   e.preventDefault();
-  openSearch(document.querySelector(".nav-search"));
+  openSearch([...document.querySelectorAll(".nav-search")].find((b) => b.getClientRects().length) || toggle);
 });
 const inlineSearch = document.querySelector("[data-search-inline]");
 if (inlineSearch) {

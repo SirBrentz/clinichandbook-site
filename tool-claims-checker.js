@@ -1,5 +1,5 @@
 // Claims checker. Runs only in this browser: no network call, nothing saved.
-import RULES from "/tool-claims-rules.js?v=cdff9ba8";
+import RULES, { CONTEXT } from "/tool-claims-rules.js?v=9785d326";
 
 // Sample texts, written for this site. The clinics are made up.
 const SAMPLES = [
@@ -20,6 +20,7 @@ const compiled = RULES.map((r) => ({
   unlessRe: r.unless ? new RegExp(r.unless, "i") : null,
   more: (r.more || []).map((m) => ({ re: new RegExp(m.when, "i"), links: m.links })),
 }));
+const contexts = CONTEXT.map((c) => ({ re: new RegExp(c.when, "i"), links: c.links }));
 
 export function check(text) {
   const hits = [];
@@ -48,8 +49,9 @@ export function check(text) {
     if (!g.phrases.some((p) => p.toLowerCase() === h.phrase.toLowerCase())) g.phrases.push(h.phrase);
     h.n = groups.indexOf(g) + 1;
   }
+  const ctx = contexts.find((c) => c.re.test(text))?.links || [];
   for (const g of groups) {
-    const extra = g.rule.more.filter((m) => m.re.test(text)).flatMap((m) => m.links);
+    const extra = [...(g.rule.ctx ? ctx : []), ...g.rule.more.filter((m) => m.re.test(text)).flatMap((m) => m.links)];
     const seen = new Set();
     g.links = [...g.rule.links, ...extra].filter(([, href]) => (seen.has(href) ? false : seen.add(href)));
   }
@@ -61,7 +63,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const box = $("claims-text");
 $("claims-form")?.addEventListener("submit", (e) => e.preventDefault());
 if (box) {
-  const out = $("flags"), status = $("claims-status"), big = $("flag-n"), bigLabel = $("flag-label"), preview = $("preview"), previewWrap = $("preview-wrap"), clean = $("clean"), hint = $("flags-hint"), cut = $("cut");
+  const out = $("flags"), chip = $("flag-chip"), status = $("claims-status"), big = $("flag-n"), bigLabel = $("flag-label"), preview = $("preview"), previewWrap = $("preview-wrap"), clean = $("clean"), hint = $("flags-hint"), cut = $("cut");
 
   let seenFlags = new Set(), seenMarks = new Set();
   const run = () => {
@@ -110,6 +112,9 @@ if (box) {
     bigLabel.textContent = groups.length === 1 ? "flag to review" : "flags to review";
     clean.hidden = !(has && !groups.length);
     hint.hidden = !groups.length;
+    chip.hidden = !has;
+    chip.textContent = groups.length ? `${groups.length} ${groups.length === 1 ? "flag" : "flags"}, see below` : "No flags";
+    chip.classList.toggle("is-clear", !groups.length);
     status.textContent = !has ? "Paste text or load a sample." : groups.length ? `${groups.length} ${groups.length === 1 ? "flag" : "flags"} to review.` : "Checked. No flags.";
     card.classList.remove("is-checking");
   };
@@ -121,6 +126,7 @@ if (box) {
   let timer;
   box.addEventListener("input", (e) => { clearTimeout(timer); card.classList.add("is-checking"); const pasted = e.inputType === "insertFromPaste"; timer = setTimeout(() => { run(); if (pasted) reveal(); }, pasted ? 60 : 280); });
   for (const b of document.querySelectorAll("[data-sample]")) b.addEventListener("click", () => { box.value = SAMPLES[+b.dataset.sample]; run(); reveal(); });
+  chip.addEventListener("click", (e) => { e.preventDefault(); card.querySelector("h2").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); $("flags-h").focus({ preventScroll: true }); });
   $("claims-clear").addEventListener("click", () => { box.value = ""; run(); box.focus(); });
   run();
 }

@@ -1,6 +1,6 @@
 // Clinic launch planner. Every task links to the page of this site that states the fact and its source.
 // Tasks only restate lines that are already on those pages. Answers and ticks stay in this browser.
-import DATA from "/tool-launch-data.js?v=0be7a921";
+import DATA from "/tool-launch-data.js?v=179e5479";
 
 const SITE = "https://clinichandbook.com";
 const G = {
@@ -186,6 +186,11 @@ const detail = (kind, a) => {
 };
 
 let current = [], ans = null, shown = new Set(), lastOwner = null;
+// On a phone the list folds: "Do first" stays open, later phases show their heading and count until tapped.
+// Which phases are open is kept in this browser. Copy and Print always give every task.
+const NARROW = matchMedia("(max-width: 640px)");
+const OPEN_KEY = KEY + ":open";
+let openPh = (() => { try { const v = JSON.parse(localStorage.getItem(OPEN_KEY)); return new Set(Array.isArray(v) ? v : [0]); } catch (e) { return new Set([0]); } })();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ form: readForm(), done })); } catch (e) {} };
 
 const render = () => {
@@ -195,7 +200,9 @@ const render = () => {
   list.innerHTML = PHASES.map((ph, i) => {
     const ts = current.filter((t) => t.p === i);
     if (!ts.length) return "";
-    return `<section class="phase${i === 0 ? " phase--first" : ""}" data-phase="${i}"><h3><span class="ph-n"><b>${i + 1}</b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span>${esc(ph)}${i === 0 ? `<span class="ph-first">Do first</span>` : ""}<small class="ph-count"></small></h3><ul class="tasks">${ts.map((t) => {
+    const fold = NARROW.matches, shut = fold && !openPh.has(i);
+    const head = `<span class="ph-n"><b>${i + 1}</b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="ph-name">${esc(ph)}</span>${i === 0 ? `<span class="ph-first">Do first</span>` : ""}<small class="ph-count"></small>`;
+    return `<section class="phase${i === 0 ? " phase--first" : ""}${shut ? " is-shut" : ""}" data-phase="${i}"><h3>${fold ? `<button type="button" class="ph-toggle" aria-expanded="${!shut}" aria-controls="ph-${i}">${head}<span class="ph-chev" aria-hidden="true"></span></button>` : head}</h3><ul class="tasks" id="ph-${i}">${ts.map((t) => {
       const links = t.lw ? t.lw(ans) : t.l;
       return `<li class="task${done[t.id] ? " is-done" : ""}${shown.has(t.id) ? "" : " is-new"}${t.id === "own" && NON_MD(ans) ? " is-key" : ""}" data-id="${t.id}"><label><input type="checkbox" ${done[t.id] ? "checked" : ""}><span class="box" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="tt"><span class="tx">${esc(t.t(ans))}</span></span></label>${links.length ? `<p class="task-links">${links.map(link).join("")}</p>` : ""}${detail(t.d, ans)}</li>`;
     }).join("")}</ul></section>`;
@@ -252,6 +259,15 @@ const progress = () => {
   $("summary").textContent = `${a.name || "No state picked"}. Owner: ${OWNER[a.owner] || "not decided"}. Treats: ${who.length ? who.join(", ") : "not picked"}. ${svc.length ? svc.join(", ").replace(/^./, (c) => c.toUpperCase()) : "No services picked"}.`;
 };
 
+list.addEventListener("click", (e) => {
+  const b = e.target.closest(".ph-toggle");
+  if (!b) return;
+  const sec = b.closest(".phase"), i = +sec.dataset.phase, open = sec.classList.toggle("is-shut") === false;
+  b.setAttribute("aria-expanded", String(open));
+  if (open) openPh.add(i); else openPh.delete(i);
+  try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openPh])); } catch (err) {}
+});
+NARROW.addEventListener?.("change", () => render());
 list.addEventListener("change", (e) => {
   const box = e.target.closest(".task input[type=checkbox]");
   if (!box) return;
@@ -264,7 +280,7 @@ list.addEventListener("change", (e) => {
   const k = current.filter((t) => done[t.id]).length;
   $("status").textContent = k === current.length ? "Every task ticked." : !was && sec.classList.contains("is-complete") ? `${PHASES[+sec.dataset.phase]}: done.` : `${k} of ${current.length} done.`;
 });
-form.addEventListener("change", () => { render(); save(); $("status").textContent = `Your list has ${current.length} tasks.`; });
+form.addEventListener("change", () => { render(); save(); });
 form.addEventListener("submit", (e) => e.preventDefault());
 
 $("clear-ticks").addEventListener("click", () => {

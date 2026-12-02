@@ -186,7 +186,7 @@ if (course && form) {
       showScore();
     }
   });
-  form.addEventListener("reset", () => { clear(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
+  form.addEventListener("reset", () => { clear(); window.chShuffle?.(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
 }
 
 /* ---------- course page ---------- */

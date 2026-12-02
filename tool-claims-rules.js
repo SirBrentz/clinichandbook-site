@@ -12,6 +12,8 @@
 //   why       one plain sentence. It must restate a line that is already on the linked page.
 //   links     [label, path] pairs to the pages that hold the sourced line.
 //   more      optional extra links that show only when the text matches `when`.
+//   ctx       true to add the related pages that fit the text (see CONTEXT at the end): a weight-loss text gets the
+//             compounded GLP-1 guide and the Wegovy and Zepbound sheets, a toxin or filler text gets those pages.
 //
 // Earlier rules win when two rules match the same words, so put the specific ones first.
 
@@ -167,16 +169,24 @@ export default [
     more: [{ when: "\\bivs?\\b|drips?|infusions?", links: [IV] }],
   },
   {
-    id: "guarantee", family: "Results claim", negatable: true,
+    id: "guarantee", family: "Results claim", negatable: true, ctx: true,
     match: ["guaranteed( results?)?", "guarantees? (your )?results?", "results? guaranteed", "100% results"],
     why: "A promised result is a claim. It needs competent and reliable scientific evidence first.",
-    links: [ADS, sheet("botox-cosmetic", "Botox Cosmetic sheet")],
+    links: [ADS],
   },
   {
-    id: "permanent", family: "Results claim", negatable: true, match: ["permanent(ly)?(?! make-?up)"],
+    id: "permanent", family: "Results claim", negatable: true, ctx: true, match: ["permanent(ly)?(?! make-?up)"],
     why: "A promise about how long a result lasts needs evidence.",
-    links: [ADS, sheet("botox-cosmetic", "Botox Cosmetic sheet")],
+    links: [ADS],
     more: [{ when: "latisse|lash", links: [sheet("latisse", "Latisse sheet")] }],
+  },
+  {
+    // Speed of results. Source: the Advertising health claims guide quotes the FTC: claims about the health benefits of a
+    // product need competent and reliable scientific evidence. "Painless", "natural" and "no downtime": still no sourced line.
+    id: "fast-results", family: "Results claim", negatable: true, ctx: true,
+    match: ["(instant|immediate|overnight) results?", "results? (in|after) (just |only )?(one|1|a single) (session|visit|treatment|appointment)", "(one|1|single)[- ](session|visit|treatment) results?", "results? (overnight|instantly|immediately)"],
+    why: "A claim about how fast a treatment works is a claim about its benefit. It needs competent and reliable scientific evidence first.",
+    links: [ADS, term("advertising-substantiation", "Substantiation")],
   },
   {
     id: "weight-number", family: "Results claim", negatable: true,
@@ -185,8 +195,10 @@ export default [
     links: [ADS, sheet("semaglutide-wegovy", "Wegovy sheet")],
   },
   {
-    id: "proven", family: "Evidence", negatable: true,
-    match: ["(clinically|scientifically|medically) proven", "proven results", "proven to", "(doctor|physician|dermatologist)[- ]recommended", "most effective", "safest"],
+    // "Doctor approved" and the like: a claim made through an endorser needs the same evidence as one the clinic makes
+    // (16 CFR 255, quoted in the Advertising health claims guide).
+    id: "proven", family: "Evidence", negatable: true, ctx: true,
+    match: ["(clinically|scientifically|medically) proven", "proven results", "proven to", "(doctor|physician|dermatologist|nurse|expert)[- ](recommended|approved|endorsed|tested)", "(recommended|approved|endorsed) by (doctors|physicians|dermatologists|experts)", "most effective", "safest"],
     why: "A claim like this needs competent and reliable scientific evidence before you make it, including when an endorser makes it.",
     links: [ADS, term("advertising-substantiation", "Substantiation")],
   },
@@ -224,4 +236,10 @@ export default [
     why: "Botulinum toxins are prescription only, and your state sets the exam needed before treatment.",
     links: [FDA, ["Exam before treatment, by state", "/rules/good-faith-exam/"], term("prescription-drug", "Prescription drug")],
   },
+];
+
+// Related pages chosen by what the text is about, for rules marked ctx. The first match wins.
+export const CONTEXT = [
+  { when: "glp[- ]?1|semaglutide|tirzepatide|liraglutide|ozempic|wegovy|mounjaro|zepbound|saxenda|weight[- ]?loss|lose weight|losing weight|lbs\\b|pounds", links: [GLP, sheet("semaglutide-wegovy", "Wegovy sheet"), sheet("tirzepatide-zepbound", "Zepbound sheet")] },
+  { when: "botox|dysport|xeomin|jeuveau|daxxify|neurotoxin|toxin|\\btox\\b|fillers?|juvederm|restylane|kybella", links: [sheet("botox-cosmetic", "Botox Cosmetic sheet"), FDA] },
 ];

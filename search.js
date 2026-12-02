@@ -8,14 +8,18 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 let idx = null;
 const load = () => (idx ||= fetch("/search.json", { cache: "no-cache" }).then((r) => r.json()).then((d) => {
-  const pages = d.p.map(([t, s, desc, u, k]) => {
-    const nt = norm(t), nk = k ? k.split("|").map(norm) : [];
-    return { t, s, d: desc, u, nt, nk, nd: norm(desc), words: [...new Set((nt + " " + nk.join(" ")).split(" ").filter(Boolean))] };
+  const pages = d.p.map(([t, s, desc, u, k, h, w]) => {
+    const nt = norm(t), nk = k ? k.split("|").map(norm) : [], nh = h ? h.split("|").map(norm) : [];
+    return { t, s, d: desc, u, nt, nk, nd: norm(desc), words: [...new Set((nt + " " + nk.join(" ")).split(" ").filter(Boolean))], hw: new Set(nh.join(" ").split(" ").filter(Boolean)), bw: new Set((w || "").split(" ").filter(Boolean)) };
   });
   const alias = {};
   for (const [k, urls] of Object.entries(d.a)) alias[norm(k)] = urls;
   return { S: d.s, pages, alias };
 }));
+
+// Words that carry no meaning in a question ("can a medical assistant inject"). Dropped unless the query is only these.
+const STOP = new Set(["can", "a", "an", "the", "is", "are", "who", "what", "do", "does", "i", "my"]);
+const terms = (raw) => { const all = norm(raw).split(" ").filter(Boolean); const kept = all.filter((t) => !STOP.has(t)); return kept.length ? kept : all; };
 
 // True when a and b differ by at most one letter (added, dropped, changed, or two neighbours swapped).
 const edit1 = (a, b) => {
@@ -34,12 +38,23 @@ const edit1 = (a, b) => {
 };
 
 export function search(X, raw) {
-  const q = norm(raw);
-  if (!q) return [];
-  const toks = q.split(" ");
-  let alias = X.alias[q];
+  const full = norm(raw);
+  if (!full) return [];
+  const toks = terms(raw);
+  const q = toks.join(" ");
+  let alias = X.alias[full] || X.alias[q];
   let fuzzy = false;
   if (!alias && q.length >= 4) { const k = Object.keys(X.alias).find((a) => a.length >= 4 && edit1(a, q)); if (k) { alias = X.alias[k]; fuzzy = true; } }
+  // No alias for the whole query: aliases for its parts ("medical assistant" + "inject"), longest first, not overlapping.
+  const parts = [];
+  if (!alias && toks.length > 1) {
+    const used = new Array(toks.length).fill(false);
+    for (let n = toks.length - 1; n >= 1; n--) for (let i = 0; i + n <= toks.length; i++) {
+      if (used.slice(i, i + n).some(Boolean)) continue;
+      const urls = X.alias[toks.slice(i, i + n).join(" ")];
+      if (urls) { parts.push({ urls, from: i, to: i + n }); used.fill(true, i, i + n); }
+    }
+  }
   const res = [];
   for (const p of X.pages) {
     let sc = 0;
@@ -49,19 +64,25 @@ export function search(X, raw) {
     else if (q.length > 2 && p.nt.startsWith(q)) sc = Math.max(sc, 700);
     else if (q.length > 2 && p.nk.some((k) => k.startsWith(q))) sc = Math.max(sc, 650);
     if (!sc) {
-      let tot = 0;
-      for (const t of toks) {
+      // Each word must be found: in the title or keywords first (worth most), then headings, then body words.
+      let part = 0;
+      const covered = new Set();
+      for (const x of parts) { const k = x.urls.indexOf(p.u); if (k >= 0) { part += 400 - k * 10; for (let i = x.from; i < x.to; i++) covered.add(i); } }
+      let tot = 0, ok = true;
+      toks.forEach((t, i) => {
         let s = 0;
         if (p.words.includes(t)) s = 120;
         else if (t.length > 2 && p.words.some((w) => w.startsWith(t))) s = 90;
         else if (t.length > 2 && p.nt.includes(t)) s = 60;
         else if (t.length > 2 && p.nk.some((k) => k.includes(t))) s = 50;
+        else if (p.hw.has(t) || (t.length > 3 && [...p.hw].some((w) => w.startsWith(t)))) s = 35;
+        else if (p.bw.has(t)) s = 25;
         else if (t.length > 3 && p.nd.includes(t)) s = 20;
         else if (t.length > 3 && p.words.some((w) => w.length > 3 && edit1(w, t))) s = 40;
-        if (!s) { tot = 0; break; }
+        if (!s && !covered.has(i)) ok = false;
         tot += s;
-      }
-      sc = tot;
+      });
+      sc = part + (ok ? tot : 0);
     }
     // Course modules and the "More" pages yield to the main page on the same subject.
     if (sc) res.push({ p, sc: sc * (p.s === 3 && /course\)$/.test(p.t) ? 0.8 : p.s === X.S.length - 1 ? 0.9 : 1) });
@@ -71,7 +92,7 @@ export function search(X, raw) {
 }
 
 const mark = (text, raw) => {
-  const toks = norm(raw).split(" ").filter((t) => t.length > 1).sort((a, b) => b.length - a.length);
+  const toks = terms(raw).filter((t) => t.length > 1).sort((a, b) => b.length - a.length);
   if (!toks.length) return esc(text);
   const re = new RegExp(`\\b(${toks.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
   return esc(text).replace(re, "<mark>$1</mark>");
@@ -173,7 +194,9 @@ export function open({ q = "", from, openLayer, closeLayer, lockScroll, trapTab 
       if (!silent) closeLayer(leaving);
       const done = () => { if (!panel.classList.contains("is-open")) panel.hidden = true; };
       if (calm()) done(); else setTimeout(done, 260);
-      if (!leaving) state.from?.focus?.({ preventScroll: true });
+      // Focus goes back to the button that opened search, or, if that one is hidden now (the phone menu closed), to the
+      // search button or menu button that is on screen.
+      if (!leaving) [state.from, ...document.querySelectorAll(".nav-search"), document.querySelector(".nav-toggle")].find((el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")?.focus({ preventScroll: true });
     };
     state.close = close;
     panel.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(false); });
