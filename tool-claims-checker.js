@@ -1,5 +1,6 @@
 // Claims checker. Runs only in this browser: no network call, nothing saved.
 import RULES, { CONTEXT } from "/tool-claims-rules.js?v=89b680e8";
+import { roll, plain } from "/motion.js?v=5291460d";
 
 // Sample texts, written for this site. The clinics are made up.
 const SAMPLES = [
@@ -116,9 +117,9 @@ if (box) {
     if (pos < text.length) preview.append(document.createTextNode(text.slice(pos)));
     seenMarks = marks;
     previewWrap.hidden = !hits.length;
-    const was = +big.textContent || 0;
+    const was = plain(big);
     big.textContent = String(groups.length);
-    if (groups.length !== was && !matchMedia("(prefers-reduced-motion: reduce)").matches) { big.classList.remove("roll-up", "roll-down"); void big.offsetWidth; big.classList.add(groups.length > was ? "roll-up" : "roll-down"); }
+    roll(big, was);
     bigLabel.textContent = groups.length === 1 ? "flag to review" : "flags to review";
     clean.hidden = !(has && !groups.length);
     hint.hidden = !groups.length;

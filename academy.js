@@ -2,6 +2,8 @@
 // One key per course, "ch:course:<slug>", holding { v: course version, m: { <module>: { s, d } }, done }.
 // A stored version that differs from the page's version is ignored, so a changed course starts fresh.
 
+import { roll, swapButton } from "/motion.js?v=5291460d";
+
 const PASS = 0.8;
 const store = {
   get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -52,15 +54,18 @@ function paintTrack(state, fresh = {}) {
   }
 }
 
-// The test result: the figure counts up while the meter fills to the same point, past or short of the pass mark.
-const resultTop = (pct) => `<span class="qs-top" aria-hidden="true"><span class="qs-big">0%</span><span class="qs-meter" style="--p:${pct / 100}"><i></i><b></b><small>Pass 80%</small></span></span>`;
-function countUp(el, to) {
+// The test result: the figure rolls to the score while a row of twenty square dots fills to the same point, a dot at a
+// time, past or short of the pass mark (between dot 16 and 17). At 100% the last dot becomes a check square.
+const DOTS = 20;
+const resultTop = (pct) => {
+  const on = Math.round((pct / 100) * DOTS);
+  const cells = Array.from({ length: DOTS }, (_, k) => `<span class="qd-c${k < on ? " on" : ""}${pct === 100 && k === DOTS - 1 ? " is-check" : ""}" style="--k:${k}"></span>`).join("");
+  return `<span class="qs-top" aria-hidden="true"><span class="qs-big">${pct}%</span><span class="qs-meter qs-dots" style="--p:${pct / 100}">${cells}<b></b><small>Pass 80%</small></span></span>`;
+};
+function countUp(el) {
   const meter = el.parentElement.querySelector(".qs-meter");
   if (meter) requestAnimationFrame(() => requestAnimationFrame(() => meter.classList.add("is-on")));
-  if (reduced()) { el.textContent = to + "%"; return; }
-  const t0 = performance.now(), ms = 400;
-  const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + "%"; if (p < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
+  roll(el, el.textContent.replace(/\d/g, "0"));
 }
 
 // A saved record from another course version is replaced at once by an empty one marked "cleared", so old passes never
@@ -104,6 +109,10 @@ if (course && form) {
   const scoreEl = document.getElementById("quiz-score");
   const nextEl = document.getElementById("m-next");
   const passedEl = document.getElementById("m-passed");
+  // "Check my answers" becomes the result for a moment ("4 of 5 correct", a check square for a pass), sized for the
+  // longest result from the start. The score card under it shows at once and is what the page announces.
+  const checkBtn = form.querySelector("button[type=submit]");
+  const swap = checkBtn ? swapButton(checkBtn, { reserve: [`${qs.length} of ${qs.length} correct`] }) : null;
 
   const paint = (fresh) => {
     const seen = opened(course.slug, slug);
@@ -175,6 +184,7 @@ if (course && form) {
     }
     const pct = Math.round((right / qs.length) * 100);
     const pass = right / qs.length >= PASS;
+    swap?.show(`${right} of ${qs.length} correct`, { mark: pass, working: true, hold: 2400 });
     if (pass) {
       const { state } = load(course.slug, course.version);
       const prev = state.m[slug];
@@ -205,7 +215,7 @@ if (course && form) {
       showScore();
     }
   });
-  form.addEventListener("reset", () => { clear(); window.chShuffle?.(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
+  form.addEventListener("reset", () => { swap?.back(); clear(); window.chShuffle?.(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
 }
 
 /* ---------- course page ---------- */
@@ -332,7 +342,7 @@ if (course && courseEl) {
     zoom.setAttribute("aria-label", open ? "Show the sample certificate smaller" : "Show the sample certificate larger");
     const b = frame.getBoundingClientRect();
     if (reduced() || !frame.animate || !b.width) return;
-    frame.animate([{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 420, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" });
+    frame.animate([{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 400, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" });
   });
 
   document.getElementById("reset").addEventListener("click", () => {

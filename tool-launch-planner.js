@@ -1,6 +1,7 @@
 // Clinic launch planner. Every task links to the page of this site that states the fact and its source.
 // Tasks only restate lines that are already on those pages. Answers and ticks stay in this browser.
 import DATA from "/tool-launch-data.js?v=f0ebe0ea";
+import { roll, swapButton } from "/motion.js?v=5291460d";
 
 const SITE = "https://clinichandbook.com";
 const G = {
@@ -218,24 +219,14 @@ const render = () => {
   progress();
 };
 
-// The count moves like the test score: a single tick rolls the digit, a bigger change counts.
-const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-let shownK = null, countRaf = 0;
+// The count rolls digit by digit to its new figure, like the other figures on the site (motion.js).
+let shownK = null;
 const setCount = (k) => {
   const el = $("done-n");
-  cancelAnimationFrame(countRaf);
-  const from = shownK ?? 0;
+  const from = shownK === null ? String(k) : String(shownK);
   shownK = k;
-  if (still() || from === k) { el.textContent = String(k); return; }
-  if (Math.abs(k - from) === 1) {
-    el.textContent = String(k);
-    el.classList.remove("roll-up", "roll-down"); void el.offsetWidth;
-    el.classList.add(k > from ? "roll-up" : "roll-down");
-    return;
-  }
-  const t0 = performance.now(), ms = 600;
-  const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = String(Math.round(from + (k - from) * (1 - Math.pow(1 - p, 3)))); if (p < 1) countRaf = requestAnimationFrame(step); };
-  countRaf = requestAnimationFrame(step);
+  el.textContent = String(k);
+  roll(el, from);
 };
 let barReady = false, barW = "0%";
 const progress = () => {
@@ -256,6 +247,8 @@ const progress = () => {
     const k2 = ids.filter((id) => done[id]).length, full = k2 === ids.length;
     sec.classList.toggle("is-complete", full);
     sec.querySelector(".ph-count").textContent = full ? "Done" : `${k2} of ${ids.length}`;
+    // The phase head's hairline fills in brand to the share ticked (transform only, CSS).
+    sec.querySelector("h3").style.setProperty("--pf", ids.length ? String(k2 / ids.length) : "0");
   }
   const a = ans, svc = [a.inj && "injectables", a.wl && "weight-loss medication", a.iv && "IV therapy", a.laser && "lasers or devices", a.skin && "skin care only", a.lab && "lab tests", a.cs && "controlled substances", a.sharp && "other sharps"].filter(Boolean);
   const who = [...a.treat].map((x) => TREAT[x]).filter(Boolean);
@@ -311,10 +304,10 @@ const asText = () => {
   });
   return out.join("\n");
 };
-// Copy confirms in place: the label lifts out, "Copied" with a drawn tick takes its place, then the label returns.
+// Copy becomes its result for a moment (motion.js): the label lifts out, "Copied" with a check square takes its place, then
+// the label returns. The status line under the buttons says it too, for screen readers.
 const copyBtn = $("copy");
-copyBtn.innerHTML = `<span class="cp-l">${copyBtn.textContent.trim()}</span><span class="cp-ok" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Copied</span>`;
-let copyT = 0;
+const copySwap = swapButton(copyBtn, { lClass: "cp-l", rClass: "cp-ok", doneClass: "is-copied", reserve: ["Copied"] });
 $("copy").addEventListener("click", async () => {
   const text = asText();
   let ok = false;
@@ -324,9 +317,7 @@ $("copy").addEventListener("click", async () => {
     ta.remove();
   }
   $("status").textContent = ok ? "Copied as text." : "Copy did not work in this browser. Use Print instead.";
-  // Only the label on show is in the accessibility tree: "Copy as text", or "Copied" for a moment.
-  const say = (done) => { const l = copyBtn.querySelector(".cp-l"), k = copyBtn.querySelector(".cp-ok"); (done ? l : k).setAttribute("aria-hidden", "true"); (done ? k : l).removeAttribute("aria-hidden"); };
-  if (ok) { clearTimeout(copyT); copyBtn.classList.remove("is-copied"); void copyBtn.offsetWidth; copyBtn.classList.add("is-copied"); say(true); copyT = setTimeout(() => { copyBtn.classList.remove("is-copied"); say(false); }, 1600); }
+  if (ok) copySwap.show("Copied");
 });
 $("print").addEventListener("click", () => print());
 let wasOpen = [];

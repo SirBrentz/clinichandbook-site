@@ -27,14 +27,14 @@ if (box) {
   geo.setAttribute("aRec", new THREE.BufferAttribute(rec, 1));
   // The drawn-ahead map (map-still.svg) is already on screen, so the live dots start in place, in ink, and the states on
   // record resolve to blue once the canvas has faded in over it.
-  const uniforms = { uPx: { value: 4 }, uSel: { value: -1 }, uPrev: { value: -1 }, uK: { value: 0 }, uIn: { value: 1 }, uRes: { value: reduce ? 1 : 0 }, uTime: { value: 0 }, uInk: { value: css("--ink") }, uHot: { value: css("--brand") }, uDeep: { value: css("--deep") } };
+  const uniforms = { uPx: { value: 4 }, uSel: { value: -1 }, uPrev: { value: -1 }, uK: { value: 0 }, uIn: { value: 1 }, uRes: { value: reduce ? 1 : 0 }, uTime: { value: 0 }, uInk: { value: css("--ink") }, uHot: { value: css("--brand") }, uDeep: { value: css("--deep") }, uPtr: { value: new THREE.Vector2(9, 9) }, uPtrK: { value: 0 }, uAsp: { value: 1 } };
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
     vertexShader: /* glsl */ `
-      attribute float aState, aRnd, aRec; uniform float uPx, uSel, uPrev, uK, uIn, uRes, uTime; varying float vS; varying float vA; varying float vR;
+      attribute float aState, aRnd, aRec; uniform float uPx, uSel, uPrev, uK, uIn, uRes, uTime, uPtrK, uAsp; uniform vec2 uPtr; varying float vS; varying float vA; varying float vR;
       void main(){
-        float a = (1.0 - step(0.5, abs(aState - uSel))) * uK;
-        float b = (1.0 - step(0.5, abs(aState - uPrev))) * (1.0 - uK);
+        float a = (1.0 - step(0.5, abs(aState - uSel))) * clamp(uK*1.4 - aRnd*0.4, 0.0, 1.0);
+        float b = (1.0 - step(0.5, abs(aState - uPrev))) * clamp((1.0 - uK)*1.4 - aRnd*0.4, 0.0, 1.0);
         float sel = max(a, b) * uRes;
         float t = clamp(uIn*1.5 - aRnd*0.5, 0.0, 1.0); t = t*t*(3.0-2.0*t);
         vec3 p = position;
@@ -44,7 +44,9 @@ if (box) {
         gl_Position = projectionMatrix * mv;
         gl_PointSize = uPx * (1.0 + sel*0.75) * (5.4 / -mv.z);
         float r = aRec * clamp(uRes * 1.6 - aRnd * 0.6, 0.0, 1.0);
-        vS = sel; vR = r; vA = t * (0.34 + aRnd*0.3 + r*0.3 + sel);
+        vec2 nd = gl_Position.xy / gl_Position.w; float pd = length((nd - uPtr) * vec2(uAsp, 1.0));
+        float lift = uPtrK * (0.5*step(pd, 0.1) + 0.5*step(pd, 0.2));
+        vS = sel; vR = r; vA = t * (0.34 + aRnd*0.3 + r*0.3 + sel + lift*0.24);
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uInk, uHot, uDeep; varying float vS; varying float vA; varying float vR;
@@ -68,6 +70,7 @@ if (box) {
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    uniforms.uAsp.value = camera.aspect;
     camera.updateProjectionMatrix();
     const visH = 2 * 5.4 * Math.tan((30 * Math.PI) / 360);
     // 4.45 x 2.62 units: the map with a margin, so Alaska, Hawaii and the Florida keys never touch the box edge
@@ -94,9 +97,12 @@ if (box) {
     label.innerHTML = `${name}${pages[name] ? ` <small>${pages[name].r ? "Rules on record" : "Boards only so far"}</small>` : ""}`;
   };
 
-  let seen = false, live = 0, sel = -1, k = 0, shown = -2, ry = 0, rx = -0.5, last = performance.now(), t0 = last;
-  new IntersectionObserver((es) => { seen = es[0].isIntersecting; }, { threshold: 0.2 }).observe(box);
-  const frame = (now) => {
+  let raf = 0, seen = false, live = 0, sel = -1, k = 0, shown = -2, ry = 0, rx = -0.5, last = performance.now(), t0 = last;
+  const kick = () => { if (!raf && seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } };
+  new IntersectionObserver((es) => { seen = es[es.length - 1].isIntersecting; kick(); }, { threshold: 0.2 }).observe(box);
+  document.addEventListener("visibilitychange", kick);
+  function frame(now) {
+    raf = 0;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (seen) {
       const time = (now - t0) / 1000;
@@ -111,11 +117,13 @@ if (box) {
       if (want !== sel) { uniforms.uPrev.value = k > 0.5 ? sel : uniforms.uPrev.value; sel = want; uniforms.uSel.value = want; k = 1 - k > 0.5 ? 0 : 1 - k; }
       k += (1 - k) * Math.min(1, dt * (ptr.on ? 6 : 3));
       uniforms.uK.value = k;
+      // The pointer lift: on while the pointer is over the map, easing back over about 600 ms after it leaves.
+      if (!reduce) { uniforms.uPtr.value.set(ptr.x, ptr.y); uniforms.uPtrK.value = ptr.on ? Math.min(1, uniforms.uPtrK.value + dt * 8) : Math.max(0, uniforms.uPtrK.value - dt / 0.6); }
       box.style.cursor = ptr.on && sel >= 0 && pages[data.states[sel]] ? "pointer" : "default";
       if (sel !== shown) { shown = sel; show(sel); }
       renderer.render(scene, camera);
     }
-    requestAnimationFrame(frame);
-  };
-  requestAnimationFrame(frame);
+    if (seen && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  kick();
 }

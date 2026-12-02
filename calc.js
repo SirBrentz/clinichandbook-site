@@ -7,7 +7,6 @@ export const clampNum = (n, min, max) => Math.min(max ?? Infinity, Math.max(min 
 export const months = (s) => `${s} ${s === "1" ? "month" : "months"}`;
 
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const figure = (s) => { const m = String(s).replace(/,/g, "").match(/-?\d+(\.\d+)?/); return m ? +m[0] : null; };
 
 export function calc(compute) {
   const form = document.querySelector("[data-calc]");
@@ -43,19 +42,19 @@ export function calc(compute) {
   const mark = () => { card?.classList.toggle("is-example", !mine); tag.hidden = mine; if (peek) { peek.classList.toggle("is-example", !mine); peek.querySelector(".cp-k").textContent = mine ? "Result" : "Example"; name(); } };
   mark();
 
-  // The headline figure rolls a short step toward its new value: up when it grows, down when it shrinks.
+  // The headline figure rolls digit by digit to its new value (motion.js): the real text changes at once, an aria-hidden
+  // layer of the same characters rolls over it, so nothing shifts and nothing wrong is ever read out.
   let first = true;
+  const motion = typeof window !== "undefined" && big ? import("/motion.js?v=5291460d") : null;
+  const own = (el) => [...el.childNodes].filter((n) => !(n.classList && n.classList.contains("rd"))).map((n) => n.textContent).join("");
   const roll = (before) => {
-    if (first || !big || calm() || big.textContent === before) return;
-    const a = figure(before), b = figure(big.textContent);
-    big.classList.remove("roll-up", "roll-down");
-    void big.offsetWidth;
-    big.classList.add(a !== null && b !== null && b < a ? "roll-down" : "roll-up");
+    if (first || !big || calm() || own(big) === before) return;
+    motion?.then((m) => m.roll(big, before));
   };
   const run = () => {
     const v = {};
     for (const el of form.elements) if (el.name) v[el.name] = el.type === "number" ? clampNum(parseFloat(el.value) || 0, el.min === "" ? null : +el.min, el.max === "" ? null : +el.max) : el.value;
-    const before = big?.textContent;
+    const before = big ? own(big) : "";
     const out = compute(v);
     for (const [id, val] of Object.entries(out)) {
       const node = document.getElementById(id);
@@ -66,7 +65,7 @@ export function calc(compute) {
     roll(before);
     first = false;
     if (peek) {
-      peek.querySelector(".cp-v").textContent = big.textContent;
+      peek.querySelector(".cp-v").textContent = own(big);
       peek.querySelector(".cp-l").textContent = bigLabel?.textContent || "";
       peek.classList.toggle("neg", big.classList.contains("neg"));
       name();

@@ -70,7 +70,7 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=baca4e77"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=80467da7"));
 const mapBox = document.getElementById("map");
 // The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
 // Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is
@@ -89,11 +89,11 @@ const stillPainted = (box) => new Promise((res) => {
   setTimeout(() => { po.disconnect(); go(); }, 2500);
 });
 if (mapBox) later(() => stillPainted(mapBox).then(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=5f6e87a4"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=5f6e87a4"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=f227e212"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=f227e212"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=9ebdc5a9");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=b4256a7c");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -252,7 +252,7 @@ const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const unfold = (el) => { if (!calm()) el.classList.add("is-in"); };
 const fold = (el) => {
   if (calm() || !el.animate) { el.remove(); return; }
-  el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 180, easing: "ease-out", fill: "forwards" }).onfinish = () => el.remove();
+  el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 120, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)", fill: "forwards" }).onfinish = () => el.remove();
 };
 document.addEventListener("click", (e) => {
   const a = e.target.closest(".cite a[href^='#s']");
@@ -334,24 +334,22 @@ if (tocLinks.length) {
   pick();
 }
 
-// Figures settle once, the first time they come into view. The built page holds the final number, and that is what shows
-// without JavaScript and under reduced motion. The roll starts from most of the final value, never from 0, so a glance
-// never reads "0 Guides"; it is over in under a second.
+// Figures roll into place once, the first time they come into view (motion.js). The built page holds the final number,
+// and it stays the element's text throughout, so a screen reader or a copy never meets a passing value; the digits that
+// roll are an aria-hidden layer over it. Without JavaScript and under reduced motion the number simply shows.
 const counts = [...document.querySelectorAll("[data-count]")];
-if (counts.length && !calm() && "IntersectionObserver" in window) {
-  const fmt = (n) => n.toLocaleString("en-US");
-  const run = (el) => {
-    const to = +el.dataset.count, from = Math.max(1, Math.round(to * 0.7)), t0 = performance.now(), ms = 700;
-    if (to - from < 2) return;
-    el.style.minWidth = el.offsetWidth + "px";
-    el.style.display = "inline-block";
-    const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(step); };
-    el.textContent = fmt(from);
-    requestAnimationFrame(step);
-  };
-  const co = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { co.unobserve(e.target); run(e.target); } }, { threshold: 0.9 });
-  counts.forEach((el) => co.observe(el));
-}
+if (counts.length && !calm() && "IntersectionObserver" in window) import("/motion.js?v=5291460d").then((m) => m.rollIn(counts));
+
+// Section markers: the three pixels beside a section heading step in the first time the heading is in view (CSS does the
+// stepping; this only says when). The method page's four-step row draws the same way, once.
+const once = (els, cls, opts) => {
+  if (!els.length) return;
+  if (calm() || !("IntersectionObserver" in window)) { els.forEach((el) => el.classList.add(cls)); return; }
+  const o = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add(cls); o.unobserve(e.target); } }, opts);
+  els.forEach((el) => o.observe(el));
+};
+once([...document.querySelectorAll(".prose > h2, .prose > section > h2")], "mk-in", { rootMargin: "0px 0px -6% 0px" });
+once([...document.querySelectorAll(".m-steps")], "is-drawn", { threshold: 0.6 });
 
 // Sheets on a phone: secondary sections fold to their heading; a tap opens one. Find in page, a link to the section or to
 // anything in it, and printing open it too. Wider screens never fold.
