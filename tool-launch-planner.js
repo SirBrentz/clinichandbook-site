@@ -201,12 +201,33 @@ const render = () => {
   progress();
 };
 
+// The count moves like the test score: a single tick rolls the digit, a bigger change counts.
+const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let shownK = null, countRaf = 0;
+const setCount = (k) => {
+  const el = $("done-n");
+  cancelAnimationFrame(countRaf);
+  const from = shownK ?? 0;
+  shownK = k;
+  if (still() || from === k) { el.textContent = String(k); return; }
+  if (Math.abs(k - from) === 1) {
+    el.textContent = String(k);
+    el.classList.remove("roll-up", "roll-down"); void el.offsetWidth;
+    el.classList.add(k > from ? "roll-up" : "roll-down");
+    return;
+  }
+  const t0 = performance.now(), ms = 600;
+  const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = String(Math.round(from + (k - from) * (1 - Math.pow(1 - p, 3)))); if (p < 1) countRaf = requestAnimationFrame(step); };
+  countRaf = requestAnimationFrame(step);
+};
+let barReady = false, barW = "0%";
 const progress = () => {
   const n = current.length, k = current.filter((t) => done[t.id]).length;
-  $("done-n").textContent = String(k);
+  setCount(k);
   $("total-n").textContent = String(n);
-  const bar = $("bar");
-  bar.style.width = (n ? (k / n) * 100 : 0) + "%";
+  const bar = $("bar"), w = (n ? (k / n) * 100 : 0) + "%";
+  barW = w;
+  if (barReady) bar.style.width = w; else { barReady = true; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = barW; })); }
   const pb = $("progress");
   pb.setAttribute("aria-valuenow", String(k)); pb.setAttribute("aria-valuemax", String(n));
   $("plan-out").classList.toggle("is-complete", n > 0 && k === n);

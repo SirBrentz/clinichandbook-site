@@ -46,6 +46,23 @@ if (toggle) {
 }
 
 // A citation marker opens its quote under the sentence, instead of jumping to the list at the bottom.
+// The quote grows open from nothing, so the text below slides down instead of jumping.
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const POP_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
+const shut = { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px", opacity: 0 };
+const unfold = (el) => {
+  if (calm() || !el.animate) return;
+  const cs = getComputedStyle(el);
+  const full = { height: el.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 };
+  el.style.overflow = "hidden"; el.style.boxSizing = "content-box";
+  el.animate([shut, { ...full, opacity: 0.6, offset: 0.55 }, full], { duration: 420, easing: POP_EASE }).onfinish = () => { el.style.overflow = ""; el.style.boxSizing = ""; };
+};
+const fold = (el) => {
+  if (calm() || !el.animate) { el.remove(); return; }
+  const cs = getComputedStyle(el);
+  el.style.overflow = "hidden"; el.style.boxSizing = "content-box";
+  el.animate([{ height: el.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 }, shut], { duration: 300, easing: POP_EASE }).onfinish = () => el.remove();
+};
 document.addEventListener("click", (e) => {
   const a = e.target.closest(".cite a[href^='#s']");
   if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
@@ -55,7 +72,7 @@ document.addEventListener("click", (e) => {
   const host = a.closest("li, p, dd, td") || a.parentElement;
   const open = host.querySelector(":scope > .cite-pop") || (host.nextElementSibling?.classList.contains("cite-pop") ? host.nextElementSibling : null);
   const same = open && open.dataset.for === li.id;
-  if (open) { document.querySelector(`.cite a[aria-expanded="true"][data-pop="${open.id}"]`)?.setAttribute("aria-expanded", "false"); open.remove(); }
+  if (open) { document.querySelector(`.cite a[aria-expanded="true"][data-pop="${open.id}"]`)?.setAttribute("aria-expanded", "false"); fold(open); }
   if (same) return;
   const link = li.querySelector(".src-name a");
   const name = (link.querySelector(".vh") || link).innerHTML;
@@ -67,21 +84,52 @@ document.addEventListener("click", (e) => {
   pop.innerHTML = `<span class="cp-name"><a href="${link.getAttribute("href")}" rel="noopener nofollow">${name}</a></span><q></q><span class="cp-foot"><span>${date}</span><a href="#${li.id}">Source ${li.id.slice(1)} in the list</a></span>`;
   pop.querySelector("q").textContent = li.querySelector("blockquote").textContent;
   if (host.matches("li, dd, td")) host.append(pop); else host.after(pop);
+  unfold(pop);
   a.setAttribute("aria-expanded", "true");
   a.dataset.pop = pop.id;
 });
 
-// On this page: mark the section in view.
+// Find your state: a select that goes straight to the state page.
+for (const sel of document.querySelectorAll("select[data-go]")) sel.addEventListener("change", () => { if (sel.value) location.href = sel.value; });
+
+// On this page, on a phone: a quiet bar under the nav, built from the desktop table of contents.
+const toc = document.querySelector(".with-toc > .toc");
+let otpCur = null;
+if (toc) {
+  const otp = document.createElement("div");
+  otp.className = "otp";
+  otp.innerHTML = `<button type="button" class="otp-btn" aria-expanded="false" aria-controls="otp-list"><span class="otp-k">On this page</span><span class="otp-cur"></span><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol class="otp-list" id="otp-list"></ol>`;
+  const list = otp.querySelector("ol");
+  for (const a of toc.querySelectorAll("a[href^='#']")) { const li = document.createElement("li"); li.append(a.cloneNode(true)); list.append(li); }
+  const btn = otp.querySelector("button");
+  otpCur = otp.querySelector(".otp-cur");
+  otpCur.textContent = list.querySelector("a")?.textContent || "";
+  const set = (open) => { otp.classList.toggle("is-open", open); btn.setAttribute("aria-expanded", String(open)); };
+  btn.addEventListener("click", () => set(!otp.classList.contains("is-open")));
+  list.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
+  document.addEventListener("click", (e) => { if (!otp.contains(e.target)) set(false); });
+  addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
+  toc.parentElement.prepend(otp);
+  document.documentElement.classList.add("has-otp");
+}
+
+// On this page: mark the section in view (the last heading above the upper third of the screen).
 const tocLinks = [...document.querySelectorAll(".toc a[href^='#']")];
-if (tocLinks.length && "IntersectionObserver" in window) {
-  const map = new Map(tocLinks.map((l) => [document.getElementById(l.getAttribute("href").slice(1)), l]).filter(([t]) => t));
-  const vis = new Set();
+if (tocLinks.length) {
+  const otpLinks = [...document.querySelectorAll(".otp-list a")];
+  const pairs = tocLinks.map((l, i) => [document.getElementById(l.getAttribute("href").slice(1)), l, otpLinks[i]]).filter(([t]) => t);
+  let last = null, queued = false;
   const pick = () => {
-    let best = null;
-    for (const t of map.keys()) if (vis.has(t) && (!best || t.getBoundingClientRect().top < best.getBoundingClientRect().top)) best = t;
-    if (!best) return;
-    for (const l of tocLinks) l.classList.toggle("is-active", l === map.get(best));
+    queued = false;
+    const line = innerHeight * 0.3;
+    let best = pairs[0];
+    for (const pr of pairs) if (pr[0].getBoundingClientRect().top < line) best = pr;
+    if (best === last) return;
+    last = best;
+    for (const pr of pairs) { pr[1].classList.toggle("is-active", pr === best); pr[2]?.classList.toggle("is-active", pr === best); }
+    if (otpCur) otpCur.textContent = best[1].textContent;
   };
-  const tio = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); pick(); }, { rootMargin: "-80px 0px -55% 0px" });
-  map.forEach((l, t) => tio.observe(t));
+  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(pick); } }, { passive: true });
+  addEventListener("resize", pick);
+  pick();
 }

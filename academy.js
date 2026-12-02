@@ -91,6 +91,9 @@ if (course && form) {
     const r = state.m[slug];
     paintSegs(state, course.slug, false);
     passedEl.hidden = !r;
+    if (r && !nextEl.classList.contains("is-go")) { nextEl.classList.add("is-go", "is-still"); requestAnimationFrame(() => requestAnimationFrame(() => nextEl.classList.remove("is-still"))); }
+    const certLink = nextEl.querySelector("[data-cert-link]");
+    if (certLink && state.done) certLink.textContent = "Get your certificate";
     if (r) passedEl.textContent = `Passed on ${longDate(r.d)} with ${r.s.replace("/", " of ")}. You can take it again.`;
   };
   paint();
@@ -104,7 +107,7 @@ if (course && form) {
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const open = qs.filter((q) => !q.querySelector("input:checked"));
-    nextEl.hidden = true;
+    nextEl.classList.remove("is-go");
     if (open.length) {
       clear();
       scoreEl.className = "quiz-score qs-plain";
@@ -136,7 +139,8 @@ if (course && form) {
       countUp(scoreEl.querySelector(".qs-big"), pct);
       const certLink = nextEl.querySelector("[data-cert-link]");
       if (certLink) certLink.textContent = all ? "Get your certificate" : "Back to the course";
-      nextEl.hidden = false;
+      nextEl.classList.remove("is-still");
+      nextEl.classList.add("is-go");
       paint();
     } else {
       scoreEl.className = "quiz-score";
@@ -146,7 +150,7 @@ if (course && form) {
       if (firstWrong) firstWrong.scrollIntoView({ behavior: smooth(), block: "center" });
     }
   });
-  form.addEventListener("reset", () => { clear(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.hidden = true; });
+  form.addEventListener("reset", () => { clear(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
 }
 
 /* ---------- course page ---------- */
@@ -232,13 +236,15 @@ if (course && courseEl) {
   });
 }
 
-/* ---------- training index: progress on each course tile ---------- */
+/* ---------- training index: progress on each course row ---------- */
 for (const tile of document.querySelectorAll("[data-course-tile]")) {
   const { state } = load(tile.dataset.courseTile, tile.dataset.version);
-  const passed = Object.keys(state.m).length;
+  const segs = [...tile.querySelectorAll("[data-seg]")];
+  for (const li of segs) li.classList.toggle("is-done", !!state.m[li.dataset.seg]);
+  const passed = segs.filter((li) => state.m[li.dataset.seg]).length;
   if (!passed) continue;
   const total = +tile.dataset.total;
   const tag = tile.querySelector("[data-progress]");
-  tag.textContent = passed >= total ? "Complete. Certificate ready" : `${passed} of ${total} modules passed`;
+  if (tag) tag.textContent = passed >= total ? "Complete, certificate ready" : `${passed} of ${total} passed`;
   tile.classList.add("has-progress");
 }
