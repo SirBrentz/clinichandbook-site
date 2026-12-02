@@ -1,4 +1,4 @@
-import * as THREE from "/three.module.min.js?v=2888db3d";
+import * as THREE from "/three.module.min.js?v=2992ecd7";
 
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const css = (n) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(n).trim()).convertLinearToSRGB();

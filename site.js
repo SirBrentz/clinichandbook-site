@@ -6,9 +6,21 @@ try {
   if (!v.includes(p)) { v.push(p); localStorage.setItem(k, JSON.stringify(v.slice(-400))); }
 } catch (e) {}
 
+// The nav: white glass once scrolled. On the home hero it stays white-on-blue (deep glass) while the blue is under it,
+// and turns white where the field has faded, so its colours never pass through a pale, low-contrast middle.
 const nav = document.getElementById("nav");
-const onScroll = () => nav.classList.toggle("scrolled", scrollY > 24);
+const hero = document.querySelector(".home .hero");
+let heroEdge = 0;
+const measure = () => { heroEdge = hero ? hero.offsetHeight * 0.7 - nav.offsetHeight : 0; };
+const onScroll = () => {
+  const y = scrollY;
+  if (!hero) { nav.classList.toggle("scrolled", y > 24); return; }
+  nav.classList.toggle("over-hero", y > 24 && y < heroEdge);
+  nav.classList.toggle("scrolled", y >= heroEdge);
+};
+measure();
 addEventListener("scroll", onScroll, { passive: true });
+addEventListener("resize", () => { measure(); onScroll(); }, { passive: true });
 onScroll();
 
 const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }, { threshold: 0.12 });
@@ -28,14 +40,14 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=a01715f3"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=5d9a2f4e"));
 const mapBox = document.getElementById("map");
 if (mapBox) later(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=0813269f"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=0813269f"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=16511f15"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=11ceca2f");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=158d50fa");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {

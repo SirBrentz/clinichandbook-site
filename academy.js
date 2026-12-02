@@ -101,11 +101,17 @@ if (course && form) {
 
   const paint = (fresh) => {
     const seen = visited();
-    for (const li of document.querySelectorAll(".reading [data-href]")) {
+    const rows = [...document.querySelectorAll(".reading [data-href]")];
+    for (const li of rows) {
       const on = seen.has(li.dataset.href);
       li.classList.toggle("is-read", on);
       li.querySelector(".seen").hidden = !on;
     }
+    // The reading squares: one per page, filled once opened, so three pages read as three short steps.
+    const nRead = rows.filter((li) => li.classList.contains("is-read")).length;
+    document.querySelectorAll(".rd-sq i").forEach((i, k) => i.classList.toggle("is-on", k < nRead));
+    const readN = document.getElementById("read-n");
+    if (readN) readN.textContent = nRead === rows.length ? `All ${rows.length} opened. Next, the test.` : `${nRead} of ${rows.length} opened`;
     const { state } = load(course.slug, course.version);
     const r = state.m[slug];
     paintSegs(state, course.slug, false);
@@ -207,7 +213,9 @@ if (course && courseEl) {
     document.getElementById("cert-date").textContent = longDate(done);
     const id = name ? await certificateId(name, course.slug, course.version, done) : "";
     if (nameInput.value.trim() !== name) return;
-    document.getElementById("cert-id").textContent = id || "Appears when you type your name";
+    const idEl = document.getElementById("cert-id");
+    idEl.textContent = id || "Appears when you type your name";
+    idEl.classList.toggle("is-empty", !id);
     current = { id, done };
     printBtn.disabled = !name;
     hint.hidden = !!name;
@@ -217,6 +225,7 @@ if (course && courseEl) {
     const { state, stale } = load(course.slug, course.version);
     const seen = visited();
     let passed = 0;
+    const firstOpen = course.modules.find((m) => !state.m[m.slug]);
     for (const m of course.modules) {
       const li = courseEl.querySelector(`.modules [data-module="${m.slug}"]`);
       const tag = li.querySelector(".m-state");
@@ -225,10 +234,16 @@ if (course && courseEl) {
       if (state.m[m.slug]) { st = "passed"; text = "Passed"; passed++; }
       else if (read === m.steps.length) { st = "read"; text = "Read"; }
       else if (read > 0) { st = "reading"; text = `${read} of ${m.steps.length} read`; }
+      else if (m === firstOpen) { st = "next"; text = "Up next"; }
+      li.classList.toggle("is-next", m === firstOpen);
       tag.dataset.state = st;
       tag.textContent = text;
     }
     document.getElementById("progress-text").textContent = passed === total ? `All ${total} modules passed.` : `${passed} of ${total} modules passed.`;
+    // Time left: the reading time of the modules not yet passed.
+    const left = course.modules.filter((m) => !state.m[m.slug]).reduce((a, m) => a + (+m.min || 0), 0);
+    const leftEl = document.getElementById("progress-left");
+    if (leftEl) { leftEl.hidden = !left; leftEl.textContent = passed ? `About ${left} minutes left.` : `About ${left} minutes in all.`; }
     paintTrack(state, paintSegs(state, course.slug, true));
     const nextBtn = document.getElementById("course-next");
     const open = course.modules.findIndex((m) => !state.m[m.slug]);
@@ -262,6 +277,14 @@ if (course && courseEl) {
   paint();
   addEventListener("pageshow", paint);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
+
+  // "Get your certificate": the certificate comes into view with the name field ready to type in.
+  document.getElementById("course-next").addEventListener("click", (e) => {
+    if (e.currentTarget.getAttribute("href") !== "#certificate" || nameInput.value.trim()) return;
+    e.preventDefault();
+    document.getElementById("certificate").scrollIntoView({ behavior: smooth(), block: "start" });
+    nameInput.focus({ preventScroll: true });
+  });
 
   nameInput.addEventListener("input", () => {
     store.set("ch:name", nameInput.value);
