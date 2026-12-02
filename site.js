@@ -56,7 +56,7 @@ if (mapBox) later(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=801bbc0d");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=7f0f7ee8");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -280,6 +280,8 @@ if (tocLinks.length) {
     let best = pairs[0];
     // At the top of the page the first item is current, on every page of a kind (a short state page is not "Sources").
     if (scrollY > 8) for (const pr of pairs) if (pr[0].getBoundingClientRect().top < line) best = pr;
+    // At the foot of the page a short last section can never reach that line: the last heading in view is current.
+    if (scrollY > 8 && scrollY + innerHeight >= document.documentElement.scrollHeight - 4) for (const pr of pairs) { const t = pr[0].getBoundingClientRect().top; if (t >= 0 && t < innerHeight * 0.8) best = pr; }
     if (best === last) return;
     last = best;
     for (const pr of pairs) { pr[1].classList.toggle("is-active", pr === best); pr[2]?.classList.toggle("is-active", pr === best); }

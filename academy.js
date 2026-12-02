@@ -63,13 +63,19 @@ function countUp(el, to) {
   requestAnimationFrame(step);
 }
 
+// A saved record from another course version is replaced at once by an empty one marked "cleared", so old passes never
+// show; the mark stays until the learner passes a module of the new version, and the course page says so in one line.
 function load(slug, version) {
   let raw = null;
   try { raw = JSON.parse(store.get("ch:course:" + slug) || "null"); } catch (e) {}
-  if (raw && raw.v === version) return { state: { v: version, m: raw.m || {}, done: raw.done || null }, stale: false };
-  return { state: { v: version, m: {}, done: null }, stale: !!raw };
+  if (raw && raw.v === version) return { state: { v: version, m: raw.m || {}, done: raw.done || null, ...(raw.cleared ? { cleared: true } : {}) }, stale: !!raw.cleared && !Object.keys(raw.m || {}).length };
+  if (!raw) return { state: { v: version, m: {}, done: null }, stale: false };
+  const state = { v: version, m: {}, done: null, cleared: true };
+  save(slug, state);
+  return { state, stale: true };
 }
 const save = (slug, state) => store.set("ch:course:" + slug, JSON.stringify(state));
+const clearedLine = (c) => `This course was updated${c && c.updated ? ` on ${longDate(c.updated)}` : ""}. Your earlier passes were cleared.`;
 
 // Inert hook: nothing sets window.CH_API, so this sends nothing. A lookup, if ever built, must be labelled as showing only that a code was produced, never who took the course.
 export async function registerCertificate(payload) {
@@ -112,11 +118,13 @@ if (course && form) {
     document.querySelectorAll(".rd-sq i").forEach((i, k) => i.classList.toggle("is-on", k < nRead));
     const readN = document.getElementById("read-n");
     if (readN) readN.textContent = nRead === rows.length ? `All ${rows.length} opened. Next, the test.` : `${nRead} of ${rows.length} opened`;
-    const { state } = load(course.slug, course.version);
+    const { state, stale } = load(course.slug, course.version);
     const r = state.m[slug];
     paintSegs(state, course.slug, false);
     paintTrack(state, fresh && typeof fresh === "object" && !fresh.type ? fresh : {});
-    passedEl.hidden = !r;
+    passedEl.hidden = !r && !stale;
+    passedEl.classList.toggle("is-cleared", !r && stale);
+    if (!r && stale) passedEl.textContent = clearedLine(course);
     if (r && !nextEl.classList.contains("is-go")) { nextEl.classList.add("is-go", "is-still"); requestAnimationFrame(() => requestAnimationFrame(() => nextEl.classList.remove("is-still"))); }
     const certLink = nextEl.querySelector("[data-cert-link]");
     if (certLink && state.done) certLink.textContent = "Get your certificate";
@@ -167,6 +175,7 @@ if (course && form) {
       const { state } = load(course.slug, course.version);
       const prev = state.m[slug];
       if (!prev || +prev.s.split("/")[0] < right) state.m[slug] = { s: `${right}/${qs.length}`, d: prev ? prev.d : todayIso() };
+      delete state.cleared;
       const all = course.modules.every((m) => state.m[m.slug]);
       if (all && !state.done) state.done = todayIso();
       save(course.slug, state);
@@ -252,7 +261,7 @@ if (course && courseEl) {
     nextBtn.querySelector("span").textContent = open < 0 ? "Get your certificate" : started ? `Continue with module ${open + 1}` : "Start module 1";
     const note = document.getElementById("progress-note");
     note.hidden = !stale;
-    if (stale) note.textContent = "This course was updated. Earlier passes were cleared.";
+    if (stale) note.textContent = clearedLine(course);
     const ready = passed === total && state.done;
     document.getElementById("cert-locked").hidden = !!ready;
     const box = document.getElementById("cert-ready");
