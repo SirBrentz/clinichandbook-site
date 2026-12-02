@@ -185,6 +185,7 @@ a { color: inherit; }
 .table-note { margin-top: 12px; font-size: 0.86rem; color: var(--muted); }
 .pill { display: inline-block; font-size: 0.78rem; font-weight: 500; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
 .pill--full { background: rgba(13, 138, 99, 0.13); color: var(--ok); } .pill--reduced { background: rgba(178, 106, 0, 0.13); color: var(--warn); } .pill--restricted { background: rgba(179, 38, 30, 0.11); color: var(--stop); }
+.map-box { position: relative; height: min(56vw, 480px); border: 1px solid var(--line); border-radius: var(--r); background: var(--card); margin-bottom: 24px; overflow: hidden; }
 .legend { margin-bottom: 18px; display: flex; gap: 8px; flex-wrap: wrap; }
 .state-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
 .state-item a { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); text-decoration: none; transition: border-color 0.35s ease, background-color 0.35s ease, transform var(--slow) var(--ease); }

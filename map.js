@@ -66,8 +66,9 @@ if (box) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const visH = 2 * 5.4 * Math.tan((30 * Math.PI) / 360);
-    group.scale.setScalar(Math.min((visH * camera.aspect) / 4.3, visH / 2.5));
-    uniforms.uPx.value = Math.max(1.5, (w / 640) * 4.4) * dpr;
+    const sc = Math.min((visH * camera.aspect) / 4.3, visH / 2.5);
+    group.scale.setScalar(sc);
+    uniforms.uPx.value = Math.max(1.5, sc * (h / 330) * 3.0) * dpr;
   };
   new ResizeObserver(resize).observe(box);
   resize();
