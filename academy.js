@@ -1,0 +1,203 @@
+// Courses, module tests and the certificate. Everything is kept in this browser (localStorage).
+// One key per course, "ch:course:<slug>", holding { v: course version, m: { <module>: { s, d } }, done }.
+// A stored version that differs from the page's version is ignored, so a changed course starts fresh.
+
+const PASS = 0.8;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const longDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+const visited = () => { try { return new Set(JSON.parse(store.get("ch:visited") || "[]")); } catch (e) { return new Set(); } };
+const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+function load(slug, version) {
+  let raw = null;
+  try { raw = JSON.parse(store.get("ch:course:" + slug) || "null"); } catch (e) {}
+  if (raw && raw.v === version) return { state: { v: version, m: raw.m || {}, done: raw.done || null }, stale: false };
+  return { state: { v: version, m: {}, done: null }, stale: !!raw };
+}
+const save = (slug, state) => store.set("ch:course:" + slug, JSON.stringify(state));
+
+// HOOK, Academy phase B (public verification). A later backend sets window.CH_API to its base URL, and this
+// sends the certificate so it can be checked at /verify/. The endpoint path must match that backend.
+// Until window.CH_API is set it does nothing.
+export async function registerCertificate(payload) {
+  if (!window.CH_API) return;
+  try {
+    await fetch(String(window.CH_API).replace(/\/$/, "") + "/certificate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload), keepalive: true });
+  } catch (e) {}
+}
+
+async function certificateId(name, course, version, date) {
+  if (!(window.crypto && crypto.subtle)) return "";
+  const bytes = new TextEncoder().encode([name.trim(), course, version, date].join("|"));
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes));
+  return "CH-" + [...hash].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 10).toUpperCase();
+}
+
+const dataEl = document.getElementById("course-data");
+const course = dataEl ? JSON.parse(dataEl.textContent) : null;
+
+/* ---------- module page ---------- */
+const form = document.querySelector("[data-module-test]");
+if (course && form) {
+  const slug = form.dataset.moduleTest;
+  const mod = course.modules.find((m) => m.slug === slug);
+  const qs = [...form.querySelectorAll(".q")];
+  const scoreEl = document.getElementById("quiz-score");
+  const nextEl = document.getElementById("m-next");
+  const passedEl = document.getElementById("m-passed");
+
+  const paint = () => {
+    const seen = visited();
+    for (const li of document.querySelectorAll(".reading [data-href]")) {
+      const on = seen.has(li.dataset.href);
+      li.classList.toggle("is-read", on);
+      li.querySelector(".seen").hidden = !on;
+    }
+    const { state } = load(course.slug, course.version);
+    const r = state.m[slug];
+    passedEl.hidden = !r;
+    if (r) passedEl.textContent = `Passed on ${longDate(r.d)} with ${r.s.replace("/", " of ")}. You can take it again.`;
+  };
+  paint();
+  addEventListener("pageshow", paint);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
+
+  const clear = () => {
+    for (const q of qs) { q.classList.remove("is-right", "is-wrong"); q.querySelector(".q-why").hidden = true; for (const l of q.querySelectorAll("label")) l.classList.remove("is-answer"); }
+  };
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const open = qs.filter((q) => !q.querySelector("input:checked"));
+    nextEl.hidden = true;
+    if (open.length) {
+      clear();
+      scoreEl.textContent = `Answer all ${qs.length} questions first. ${open.length} left.`;
+      open[0].scrollIntoView({ behavior: smooth(), block: "center" });
+      open[0].querySelector("input").focus({ preventScroll: true });
+      return;
+    }
+    let right = 0;
+    for (const q of qs) {
+      const ok = q.querySelector("input:checked").value === q.dataset.a;
+      if (ok) right++;
+      q.classList.toggle("is-right", ok);
+      q.classList.toggle("is-wrong", !ok);
+      q.querySelector(".q-why").hidden = false;
+      for (const l of q.querySelectorAll("label")) l.classList.toggle("is-answer", l.querySelector("input").value === q.dataset.a);
+    }
+    const pct = Math.round((right / qs.length) * 100);
+    const pass = right / qs.length >= PASS;
+    if (pass) {
+      const { state } = load(course.slug, course.version);
+      const prev = state.m[slug];
+      if (!prev || +prev.s.split("/")[0] < right) state.m[slug] = { s: `${right}/${qs.length}`, d: prev ? prev.d : todayIso() };
+      const all = course.modules.every((m) => state.m[m.slug]);
+      if (all && !state.done) state.done = todayIso();
+      save(course.slug, state);
+      scoreEl.textContent = `${right} of ${qs.length} correct (${pct}%). Passed.${all ? " Every module is passed. Your certificate is ready on the course page." : ""}`;
+      const certLink = nextEl.querySelector("[data-cert-link]");
+      if (certLink) certLink.textContent = all ? "Get your certificate" : "Back to the course";
+      nextEl.hidden = false;
+      paint();
+    } else {
+      scoreEl.textContent = `${right} of ${qs.length} correct (${pct}%). You need 80% to pass. Read the note under each question you missed, then try again.`;
+      const firstWrong = qs.find((q) => q.classList.contains("is-wrong"));
+      if (firstWrong) firstWrong.scrollIntoView({ behavior: smooth(), block: "center" });
+    }
+  });
+  form.addEventListener("reset", () => { clear(); scoreEl.textContent = ""; nextEl.hidden = true; });
+}
+
+/* ---------- course page ---------- */
+const courseEl = document.querySelector("[data-course]");
+if (course && courseEl) {
+  const total = course.modules.length;
+  const nameInput = document.getElementById("cert-name");
+  const printBtn = document.getElementById("cert-print");
+  const hint = document.getElementById("cert-hint");
+  let current = { id: "", done: null };
+  nameInput.value = store.get("ch:name") || "";
+
+  const renderCert = async (done) => {
+    const name = nameInput.value.trim();
+    const out = document.getElementById("cert-name-out");
+    out.textContent = name || "Your name";
+    out.classList.toggle("is-empty", !name);
+    document.getElementById("cert-date").textContent = longDate(done);
+    const id = name ? await certificateId(name, course.slug, course.version, done) : "";
+    if (nameInput.value.trim() !== name) return;
+    document.getElementById("cert-id").textContent = id || "Appears when you type your name";
+    current = { id, done };
+    printBtn.disabled = !name;
+    hint.hidden = !!name;
+  };
+
+  const paint = () => {
+    const { state, stale } = load(course.slug, course.version);
+    const seen = visited();
+    let passed = 0;
+    for (const m of course.modules) {
+      const li = courseEl.querySelector(`.modules [data-module="${m.slug}"]`);
+      const tag = li.querySelector(".m-state");
+      const read = m.steps.filter((h) => seen.has(h)).length;
+      let st = "new", text = "Not started";
+      if (state.m[m.slug]) { st = "passed"; text = "Passed"; passed++; }
+      else if (read === m.steps.length) { st = "read"; text = "Read"; }
+      else if (read > 0) { st = "reading"; text = `${read} of ${m.steps.length} read`; }
+      tag.dataset.state = st;
+      tag.textContent = text;
+    }
+    document.getElementById("progress-text").textContent = passed === total ? `All ${total} modules passed.` : `${passed} of ${total} modules passed.`;
+    document.getElementById("progress-bar").style.width = `${(passed / total) * 100}%`;
+    const note = document.getElementById("progress-note");
+    note.hidden = !stale;
+    if (stale) note.textContent = "This course was updated. Earlier passes were cleared.";
+    const ready = passed === total && state.done;
+    document.getElementById("cert-locked").hidden = !!ready;
+    const box = document.getElementById("cert-ready");
+    if (ready && box.hidden) { box.hidden = false; box.classList.add("is-new"); }
+    if (!ready) box.hidden = true;
+    if (ready) renderCert(state.done);
+  };
+  paint();
+  addEventListener("pageshow", paint);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
+
+  nameInput.addEventListener("input", () => {
+    store.set("ch:name", nameInput.value);
+    const { state } = load(course.slug, course.version);
+    if (state.done) renderCert(state.done);
+  });
+
+  printBtn.addEventListener("click", () => {
+    const name = nameInput.value.trim();
+    if (!name || !current.id) return;
+    registerCertificate({ id: current.id, name, course: course.slug, title: course.title, version: course.version, completed: current.done });
+    document.body.classList.add("print-certificate");
+    print();
+    setTimeout(() => document.body.classList.remove("print-certificate"), 500);
+  });
+
+  document.getElementById("reset").addEventListener("click", () => {
+    if (!confirm("Reset your progress in this course? Passed modules and the certificate will be cleared.")) return;
+    store.del("ch:course:" + course.slug);
+    paint();
+  });
+}
+
+/* ---------- training index: progress on each course tile ---------- */
+for (const tile of document.querySelectorAll("[data-course-tile]")) {
+  const { state } = load(tile.dataset.courseTile, tile.dataset.version);
+  const passed = Object.keys(state.m).length;
+  if (!passed) continue;
+  const total = +tile.dataset.total;
+  const tag = tile.querySelector("[data-progress]");
+  tag.textContent = passed >= total ? "Complete. Certificate ready" : `${passed} of ${total} modules passed`;
+  tile.classList.add("has-progress");
+}

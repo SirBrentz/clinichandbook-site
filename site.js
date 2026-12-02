@@ -1,3 +1,11 @@
+// Pages opened, kept in this browser only, so a course can show which of its pages you have read.
+try {
+  const k = "ch:visited";
+  const p = location.pathname.replace(/index\.html$/, "");
+  const v = JSON.parse(localStorage.getItem(k) || "[]");
+  if (!v.includes(p)) { v.push(p); localStorage.setItem(k, JSON.stringify(v.slice(-400))); }
+} catch (e) {}
+
 const nav = document.getElementById("nav");
 const onScroll = () => nav.classList.toggle("scrolled", scrollY > 24);
 addEventListener("scroll", onScroll, { passive: true });
@@ -19,7 +27,7 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 
 if (document.querySelector("canvas.field")) import("/field.js");
 if (document.getElementById("map")) import("/map.js");
-if (document.querySelector("[data-quiz]")) import("/quiz.js");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js");
 
 for (const b of document.querySelectorAll("[data-print]")) b.addEventListener("click", () => {
   const cls = b.dataset.print ? "print-" + b.dataset.print : "";
