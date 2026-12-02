@@ -25,7 +25,7 @@
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css?v=71f7b08f">
 <script>document.documentElement.classList.add("js");</script>
-<script src="/telemetry.js?v=10cc6a2b" defer></script>
+<script src="/telemetry.js?v=833e5954" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Treatment price calculator","item":"https://clinichandbook.com/tools/treatment-price/"}]}</script>
 </head>
 <body class="">
@@ -103,7 +103,7 @@
   <p class="related nav-rel">Other calculators: <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/capacity/">Capacity calculator</a>, <a href="/tools/pay-plan/">Pay plan calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/startup-budget/">Startup budget planner</a>.</p></article>
 </main>
 <script type="module">
-import { calc, usd, pct } from "/calc.js?v=80fa989b";
+import { calc, usd, pct } from "/calc.js?v=b2fd3a3d";
 calc((v) => {
   const cogs = v.units * v.unitcost + v.supplies, labor = (v.mins / 60) * v.rate, over = (v.mins / 60) * v.room;
   const base = cogs + labor + over, f = v.fee / 100, t = Math.min(0.95, v.target / 100);
@@ -128,6 +128,6 @@ calc((v) => {
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=4204f888"></script>
+<script type="module" src="/site.js?v=95b2442f"></script>
 </body>
 </html>

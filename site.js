@@ -28,11 +28,11 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=5d9a2f4e"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=a01715f3"));
 const mapBox = document.getElementById("map");
 if (mapBox) later(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=16511f15"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=0813269f"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=0813269f"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
 if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=11ceca2f");
