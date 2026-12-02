@@ -8,7 +8,10 @@ const SAMPLES = [
   "Hi from Cedar Wellness! Our IV drips detox your body and boost your immune system. B12 shots boost your energy and help you lose weight. Our TRT program reverses aging and is clinically proven. No prescription needed.",
 ];
 const MAX = 100000;
-const NEG = /(^|[^a-z'])(not|no|never|cannot|can't|won't|isn't|aren't|don't|doesn't|didn't|wasn't|without|nor)((\s+(?!and\b|or\b|but\b|plus\b)[a-z0-9'-]+){0,2})?\s+$/i;
+// A negator in the same clause, up to six words before the phrase ("We never say our semaglutide is the same as Ozempic").
+// Punctuation ends a clause, and so do "and", "or", "but", "plus", "yet", "so". "Not only", "no more", "no need" and the
+// like are not denials, so they never clear a phrase.
+const NEG = /(^|[^a-z'])(not|no|never|cannot|can't|won't|isn't|aren't|don't|doesn't|didn't|wasn't|weren't|without|nor)(?!\s+(?:only|just|more|wonder|doubt|longer|need|needed|matter|been|wait|miss|hesitate|delay|forget|settle|worry)\b)((\s+(?!and\b|or\b|but\b|plus\b|yet\b|so\b)[a-z0-9'-]+){0,6})?\s+$/i;
 
 const compiled = RULES.map((r) => ({
   ...r,
@@ -30,7 +33,7 @@ export function check(text) {
     while ((m = r.re.exec(text))) {
       const start = m.index + m[1].length, end = start + m[2].length;
       if (m[2].length === 0) { r.re.lastIndex++; continue; }
-      if (r.negatable && NEG.test(text.slice(Math.max(0, start - 60), start).replace(/’/g, "'"))) continue;
+      if (r.negatable && NEG.test(text.slice(Math.max(0, start - 90), start).replace(/’/g, "'"))) continue;
       if (overlaps(start, end)) continue;
       taken.push([start, end]);
       hits.push({ rule: r, start, end, phrase: text.slice(start, end) });
@@ -59,7 +62,6 @@ const box = $("claims-text");
 $("claims-form")?.addEventListener("submit", (e) => e.preventDefault());
 if (box) {
   const out = $("flags"), status = $("claims-status"), big = $("flag-n"), bigLabel = $("flag-label"), preview = $("preview"), previewWrap = $("preview-wrap"), clean = $("clean"), hint = $("flags-hint"), cut = $("cut");
-  const CLEAN = "No flags from this list. That is not approval: this tool checks a short list of phrases and cannot read meaning, images or context.";
 
   let seenFlags = new Set(), seenMarks = new Set();
   const run = () => {
@@ -108,12 +110,17 @@ if (box) {
     bigLabel.textContent = groups.length === 1 ? "flag to review" : "flags to review";
     clean.hidden = !(has && !groups.length);
     hint.hidden = !groups.length;
-    status.textContent = !has ? "Paste text or load a sample." : groups.length ? `${groups.length} ${groups.length === 1 ? "flag" : "flags"} to review.` : CLEAN;
+    status.textContent = !has ? "Paste text or load a sample." : groups.length ? `${groups.length} ${groups.length === 1 ? "flag" : "flags"} to review.` : "Checked. No flags.";
+    card.classList.remove("is-checking");
   };
+  // On a phone the result sits below the text box: after a paste or a sample, bring the count into view.
+  const card = big.closest(".tool-out");
+  const narrow = () => matchMedia("(max-width: 899px)").matches;
+  const reveal = () => { if (narrow()) card.querySelector("h2").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); };
 
   let timer;
-  box.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(run, 280); });
-  for (const b of document.querySelectorAll("[data-sample]")) b.addEventListener("click", () => { box.value = SAMPLES[+b.dataset.sample]; run(); });
+  box.addEventListener("input", (e) => { clearTimeout(timer); card.classList.add("is-checking"); const pasted = e.inputType === "insertFromPaste"; timer = setTimeout(() => { run(); if (pasted) reveal(); }, pasted ? 60 : 280); });
+  for (const b of document.querySelectorAll("[data-sample]")) b.addEventListener("click", () => { box.value = SAMPLES[+b.dataset.sample]; run(); reveal(); });
   $("claims-clear").addEventListener("click", () => { box.value = ""; run(); box.focus(); });
   run();
 }

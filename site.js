@@ -31,26 +31,147 @@ const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requ
 if (document.querySelector("canvas.field")) later(() => import("/field.js?v=5d9a2f4e"));
 const mapBox = document.getElementById("map");
 if (mapBox) later(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=7cf9b595"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=7cf9b595"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=bf80bc34"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=bf80bc34"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=20176c17");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=1e382f76");
 
-for (const b of document.querySelectorAll("[data-print]")) b.addEventListener("click", () => {
+// Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-print]");
+  if (!b) return;
   const cls = b.dataset.print ? "print-" + b.dataset.print : "";
-  if (cls) document.body.classList.add(cls);
+  if (cls) { document.body.classList.add(cls); addEventListener("afterprint", () => document.body.classList.remove(cls), { once: true }); }
   print();
-  if (cls) setTimeout(() => document.body.classList.remove(cls), 500);
 });
 
+// Layers (the phone menu, the search panel): one history entry while open, so the phone's back button closes the layer
+// instead of leaving the page. close(silent) shuts the layer without touching history.
+const layer = { close: null, pushed: false };
+const openLayer = (close) => {
+  if (layer.close && layer.close !== close) { const prev = layer.close; layer.close = null; prev(true); }
+  layer.close = close;
+  if (!layer.pushed) { try { history.pushState({ ...(history.state || {}), chLayer: 1 }, ""); layer.pushed = true; } catch (e) {} }
+};
+const closeLayer = (leaving) => {
+  layer.close = null;
+  if (layer.pushed && !leaving) { layer.pushed = false; history.back(); }
+};
+addEventListener("popstate", () => { layer.pushed = false; const f = layer.close; layer.close = null; if (f) f(true); });
+const lockScroll = (on) => document.documentElement.classList.toggle("is-locked", on);
+const trapTab = (e, box, extra = []) => {
+  if (e.key !== "Tab") return;
+  const f = [...extra, ...box.querySelectorAll("a[href], button:not([disabled]), input, select, textarea")].filter((el) => el.offsetParent !== null || el === document.activeElement);
+  if (!f.length) return;
+  const i = f.indexOf(document.activeElement);
+  if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1).focus(); } else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
+};
+
 const toggle = document.querySelector(".nav-toggle");
-if (toggle) {
+const menu = document.getElementById("nav-links");
+let setMenu = () => {};
+if (toggle && menu) {
   const label = toggle.querySelector("span");
-  const set = (open) => { nav.classList.toggle("menu-open", open); toggle.setAttribute("aria-expanded", String(open)); label.textContent = open ? "Close" : "Menu"; };
-  toggle.addEventListener("click", () => set(!nav.classList.contains("menu-open")));
-  addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
-  document.addEventListener("click", (e) => { if (!toggle.contains(e.target) && (!e.target.closest(".nav-links") || e.target.closest("a"))) set(false); });
+  let open = false;
+  const shut = (silent, leaving) => {
+    if (!open) return;
+    open = false;
+    nav.classList.remove("menu-open"); toggle.setAttribute("aria-expanded", "false"); label.textContent = "Menu"; lockScroll(false);
+    if (!silent) closeLayer(leaving);
+  };
+  setMenu = (want, { restore = true, leaving = false } = {}) => {
+    if (want === open) return;
+    if (want) {
+      open = true;
+      nav.classList.add("menu-open"); toggle.setAttribute("aria-expanded", "true"); label.textContent = "Close"; lockScroll(true);
+      openLayer((silent) => shut(silent));
+    } else { shut(false, leaving); if (restore) toggle.focus({ preventScroll: true }); }
+  };
+  toggle.addEventListener("click", () => setMenu(!open));
+  addEventListener("keydown", (e) => {
+    if (!open) return;
+    if (e.key === "Escape") setMenu(false);
+    else trapTab(e, menu, [toggle]);
+  });
+  document.addEventListener("click", (e) => {
+    if (!open || toggle.contains(e.target)) return;
+    if (e.target.closest(".nav-links a")) setMenu(false, { restore: false, leaving: true });
+    else if (!e.target.closest(".nav-links")) setMenu(false, { restore: false });
+  });
+  matchMedia("(min-width: 761px)").addEventListener?.("change", (m) => { if (m.matches) setMenu(false, { restore: false }); });
+}
+
+// Site search: the panel and its index load on first use. "/" opens it on a keyboard; the 404 page searches the missing address.
+let searchMod = null;
+const loadSearch = () => (searchMod ||= import("/search.js?v=d274205e"));
+const openSearch = (from, q = "") => loadSearch().then((m) => m.open({ q, from, openLayer, closeLayer, lockScroll, trapTab }));
+for (const b of document.querySelectorAll("[data-search-open]")) {
+  b.addEventListener("click", () => { setMenu(false, { restore: false }); openSearch(b); });
+  b.addEventListener("pointerenter", loadSearch, { once: true });
+}
+addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey) return;
+  const t = e.target;
+  if (t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
+  e.preventDefault();
+  openSearch(document.querySelector(".nav-search"));
+});
+const inlineSearch = document.querySelector("[data-search-inline]");
+if (inlineSearch) {
+  const miss = decodeURIComponent(location.pathname).replace(/\.html?$/, "").split("/").filter(Boolean).pop() || "";
+  loadSearch().then((m) => m.inline(inlineSearch, miss.replace(/[-_+]+/g, " ")));
+}
+
+// Arriving from a course module (?from=<course>/<module>): a slim bar back to that module's test. The address bar is put
+// back to the clean page address, and the module is kept in this history entry, so a reload or Back keeps the bar.
+{
+  const qs = new URLSearchParams(location.search);
+  let from = qs.get("from");
+  if (from && /^[a-z0-9-]+\/[a-z0-9-]+$/.test(from)) {
+    qs.delete("from");
+    try { history.replaceState({ ...(history.state || {}), chFrom: from }, "", location.pathname + (qs.toString() ? "?" + qs : "") + location.hash); } catch (e) {}
+  } else from = history.state && history.state.chFrom;
+  if (from) fetch("/modules.json").then((r) => (r.ok ? r.json() : null)).then((mods) => {
+    const m = mods && mods[from];
+    if (!m) return;
+    const [course, n, total, title] = m;
+    const bar = document.createElement("div");
+    bar.className = "from-bar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Your course module");
+    bar.innerHTML = `<div class="wrap from-in"><span class="fb-k"></span><span class="fb-t"></span><a class="fb-go" href="/training/tracks/${from}/#test">Back to the test <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div>`;
+    bar.querySelector(".fb-k").textContent = `${course}, module ${n} of ${total}`;
+    bar.querySelector(".fb-t").textContent = title;
+    document.body.append(bar);
+    document.documentElement.classList.add("has-from-bar");
+    requestAnimationFrame(() => requestAnimationFrame(() => bar.classList.add("is-in")));
+  }).catch(() => {});
+}
+
+// "Your state's page": once the launch planner knows the state, links that say so go straight to it.
+try {
+  const st = JSON.parse(localStorage.getItem("ch:/tools/launch-planner/") || "{}").form?.state;
+  if (st && /^[a-z-]+$/.test(st)) for (const a of document.querySelectorAll('main a[href="/rules/"]')) if (/your state/i.test(a.textContent)) a.href = `/rules/${st}/`;
+} catch (e) {}
+
+// Training: the group chips filter the sheet list (press again, or "All", to show every group).
+const chipNav = document.querySelector(".list-tools .jump");
+if (chipNav && chipNav.querySelector('a[href^="#g-"]')) {
+  const chips = [...chipNav.querySelectorAll('a[href^="#g-"]')];
+  const groups = chips.map((a) => document.getElementById(a.getAttribute("href").slice(1)));
+  chipNav.setAttribute("role", "group");
+  for (const a of chips) a.setAttribute("aria-pressed", "false");
+  document.querySelector('[data-filter=".sheet-item"]')?.addEventListener("input", () => chips.forEach((c) => c.setAttribute("aria-pressed", "false")));
+  chipNav.addEventListener("click", (e) => {
+    const a = e.target.closest('a[href^="#g-"]');
+    if (!a) return;
+    e.preventDefault();
+    const on = a.getAttribute("aria-pressed") !== "true";
+    const f = document.querySelector('[data-filter=".sheet-item"]');
+    if (f && f.value) { f.value = ""; f.dispatchEvent(new Event("input")); }
+    chips.forEach((c, i) => { const me = c === a && on; c.setAttribute("aria-pressed", String(me)); if (groups[i]) groups[i].hidden = on && c !== a; });
+  });
 }
 
 // A citation marker opens its quote under the sentence, instead of jumping to the list at the bottom.
@@ -83,13 +204,15 @@ document.addEventListener("click", (e) => {
   if (open) { document.querySelector(`.cite a[aria-expanded="true"][data-pop="${open.id}"]`)?.setAttribute("aria-expanded", "false"); fold(open); }
   if (same) return;
   const link = li.querySelector(".src-name a");
-  const name = (link.querySelector(".vh") || link).innerHTML;
+  const nameEl = link.cloneNode(true);
+  nameEl.querySelectorAll(".vh").forEach((v) => v.remove());
+  const name = nameEl.innerHTML;
   const date = li.querySelector(".src-date")?.textContent || "Checked " + (li.dataset.checked || "");
   const pop = document.createElement(host.matches("li, dd, td") ? "span" : "div");
   pop.className = "cite-pop";
   pop.id = "pop-" + li.id + "-" + Math.random().toString(36).slice(2, 7);
   pop.dataset.for = li.id;
-  pop.innerHTML = `<span class="cp-name"><a href="${link.getAttribute("href")}" rel="noopener nofollow">${name}</a></span><q></q><span class="cp-foot"><span>${date}</span><a href="#${li.id}">Source ${li.id.slice(1)} in the list</a></span>`;
+  pop.innerHTML = `<span class="cp-name"><a href="${link.getAttribute("href")}" target="_blank" rel="noopener nofollow">${name}<span class="vh"> (opens in a new tab)</span></a></span><q></q><span class="cp-foot"><span>${date}</span><a href="#${li.id}">Source ${li.id.slice(1)} in the list</a></span>`;
   pop.querySelector("q").textContent = li.querySelector("blockquote").textContent;
   if (host.matches("li, dd, td")) host.append(pop); else host.after(pop);
   unfold(pop);

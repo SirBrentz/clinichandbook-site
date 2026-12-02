@@ -100,6 +100,16 @@ if (course && form) {
   addEventListener("pageshow", paint);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) paint(); });
 
+  // Pages opened from here carry the module, so they can show a bar back to this test. The page's own address stays clean.
+  for (const a of document.querySelectorAll(".reading a[href^='/'], .q-why a[href^='/']")) {
+    const u = new URL(a.getAttribute("href"), location.origin);
+    u.searchParams.set("from", `${course.slug}/${slug}`);
+    a.setAttribute("href", u.pathname + u.search + u.hash);
+  }
+
+  // After a check: the score comes into view first and counts up; the reasons stay where they are, one link away.
+  const showScore = () => scoreEl.scrollIntoView({ behavior: smooth(), block: "center" });
+
   const clear = () => {
     for (const q of qs) { q.classList.remove("is-right", "is-wrong"); q.querySelector(".q-why").hidden = true; for (const l of q.querySelectorAll("label")) l.classList.remove("is-answer"); }
   };
@@ -142,12 +152,18 @@ if (course && form) {
       nextEl.classList.remove("is-still");
       nextEl.classList.add("is-go");
       paint();
+      showScore();
     } else {
+      const missed = qs.filter((q) => q.classList.contains("is-wrong"));
       scoreEl.className = "quiz-score";
-      scoreEl.innerHTML = `<span class="qs-big" aria-hidden="true">0%</span><span class="qs-text"><strong>${right} of ${qs.length} correct. Not passed yet.</strong>You need 80%. Read the note under each question you missed, then try again.</span>`;
+      scoreEl.innerHTML = `<span class="qs-big" aria-hidden="true">0%</span><span class="qs-text"><strong>${right} of ${qs.length} correct. Not passed yet.</strong>You need 80%. Read the note under each question you missed, then try again. <a href="#" class="qs-go">Go to the first missed question</a> <span class="qs-missed">(${missed.map((q) => "Q" + (qs.indexOf(q) + 1)).join(", ")})</span></span>`;
       countUp(scoreEl.querySelector(".qs-big"), pct);
-      const firstWrong = qs.find((q) => q.classList.contains("is-wrong"));
-      if (firstWrong) firstWrong.scrollIntoView({ behavior: smooth(), block: "center" });
+      scoreEl.querySelector(".qs-go").addEventListener("click", (e) => {
+        e.preventDefault();
+        missed[0].scrollIntoView({ behavior: smooth(), block: "start" });
+        missed[0].querySelector("input:checked, input")?.focus({ preventScroll: true });
+      });
+      showScore();
     }
   });
   form.addEventListener("reset", () => { clear(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
@@ -219,6 +235,9 @@ if (course && courseEl) {
     }
     if (!ready) box.hidden = true;
     if (ready) renderCert(state.done);
+    // Once earned, printing this page (from the button or the browser) prints the certificate only.
+    document.body.classList.toggle("print-certificate", !!ready);
+    document.getElementById("cert-idnote").hidden = !ready;
   };
   paint();
   addEventListener("pageshow", paint);
@@ -234,9 +253,25 @@ if (course && courseEl) {
     const name = nameInput.value.trim();
     if (!name || !current.id) return;
     registerCertificate({ id: current.id, name, course: course.slug, title: course.title, version: course.version, completed: current.done });
+    const had = document.body.classList.contains("print-certificate");
     document.body.classList.add("print-certificate");
+    if (!had) addEventListener("afterprint", () => document.body.classList.remove("print-certificate"), { once: true });
     print();
-    setTimeout(() => document.body.classList.remove("print-certificate"), 500);
+  });
+
+  // Check a certificate: recompute the record ID from the details typed in. It proves only that they belong together.
+  const cc = document.getElementById("cert-check");
+  if (cc) cc.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const out = document.getElementById("cc-out");
+    const v = (id) => document.getElementById(id).value.trim();
+    const name = v("cc-name"), date = v("cc-date"), version = v("cc-version"), id = v("cc-id").toUpperCase().replace(/\s+/g, "");
+    if (!name || !date || !version || !id) { out.className = "cc-out"; out.textContent = "Fill in all four fields first."; return; }
+    const want = await certificateId(name, course.slug, version, date);
+    if (!want) { out.className = "cc-out"; out.textContent = "This browser cannot run the check."; return; }
+    const ok = want === id;
+    out.className = "cc-out " + (ok ? "is-match" : "is-miss");
+    out.textContent = ok ? "Match. These details and this record ID belong together." : "No match. Check the spelling of the name, the date and the version, exactly as printed.";
   });
 
   document.getElementById("reset").addEventListener("click", () => {

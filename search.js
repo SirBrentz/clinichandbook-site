@@ -1,0 +1,199 @@
+// Site search. Loaded on first use; the index (/search.json, written by the build) is fetched once, when first needed.
+// Ranking: an alias or title that matches the whole query first, then prefix matches, then words found anywhere.
+// A one-letter typo in a word of four letters or more still matches. Nothing typed here leaves the browser.
+
+const norm = (s) => String(s).toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+let idx = null;
+const load = () => (idx ||= fetch("/search.json", { cache: "no-cache" }).then((r) => r.json()).then((d) => {
+  const pages = d.p.map(([t, s, desc, u, k]) => {
+    const nt = norm(t), nk = k ? k.split("|").map(norm) : [];
+    return { t, s, d: desc, u, nt, nk, nd: norm(desc), words: [...new Set((nt + " " + nk.join(" ")).split(" ").filter(Boolean))] };
+  });
+  const alias = {};
+  for (const [k, urls] of Object.entries(d.a)) alias[norm(k)] = urls;
+  return { S: d.s, pages, alias };
+}));
+
+// True when a and b differ by at most one letter (added, dropped, changed, or two neighbours swapped).
+const edit1 = (a, b) => {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  if (la === lb) {
+    const d = [];
+    for (let i = 0; i < la && d.length < 3; i++) if (a[i] !== b[i]) d.push(i);
+    return d.length === 1 || (d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]]);
+  }
+  const [s, l] = la < lb ? [a, b] : [b, a];
+  let i = 0;
+  while (i < s.length && s[i] === l[i]) i++;
+  return s.slice(i) === l.slice(i + 1);
+};
+
+export function search(X, raw) {
+  const q = norm(raw);
+  if (!q) return [];
+  const toks = q.split(" ");
+  let alias = X.alias[q];
+  let fuzzy = false;
+  if (!alias && q.length >= 4) { const k = Object.keys(X.alias).find((a) => a.length >= 4 && edit1(a, q)); if (k) { alias = X.alias[k]; fuzzy = true; } }
+  const res = [];
+  for (const p of X.pages) {
+    let sc = 0;
+    if (alias) { const k = alias.indexOf(p.u); if (k >= 0) sc = (fuzzy ? 800 : 1000) - k * 10; }
+    if (p.nt === q) sc = Math.max(sc, 950);
+    else if (p.nk.includes(q)) sc = Math.max(sc, 900);
+    else if (q.length > 2 && p.nt.startsWith(q)) sc = Math.max(sc, 700);
+    else if (q.length > 2 && p.nk.some((k) => k.startsWith(q))) sc = Math.max(sc, 650);
+    if (!sc) {
+      let tot = 0;
+      for (const t of toks) {
+        let s = 0;
+        if (p.words.includes(t)) s = 120;
+        else if (t.length > 2 && p.words.some((w) => w.startsWith(t))) s = 90;
+        else if (t.length > 2 && p.nt.includes(t)) s = 60;
+        else if (t.length > 2 && p.nk.some((k) => k.includes(t))) s = 50;
+        else if (t.length > 3 && p.nd.includes(t)) s = 20;
+        else if (t.length > 3 && p.words.some((w) => w.length > 3 && edit1(w, t))) s = 40;
+        if (!s) { tot = 0; break; }
+        tot += s;
+      }
+      sc = tot;
+    }
+    // Course modules and the "More" pages yield to the main page on the same subject.
+    if (sc) res.push({ p, sc: sc * (p.s === 3 && /course\)$/.test(p.t) ? 0.8 : p.s === X.S.length - 1 ? 0.9 : 1) });
+  }
+  res.sort((a, b) => b.sc - a.sc || a.p.t.length - b.p.t.length);
+  return res.slice(0, 12).map((r) => r.p);
+}
+
+const mark = (text, raw) => {
+  const toks = norm(raw).split(" ").filter((t) => t.length > 1).sort((a, b) => b.length - a.length);
+  if (!toks.length) return esc(text);
+  const re = new RegExp(`\\b(${toks.map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})`, "gi");
+  return esc(text).replace(re, "<mark>$1</mark>");
+};
+
+const SUGGEST = ["Ozempic", "Botox", "Texas", "Good faith exam", "Who may inject", "HIPAA"];
+const SECTIONS = [["/rules/", "Rules by state"], ["/training/", "Training"], ["/guides/", "Guides"], ["/glossary/", "Glossary"], ["/tools/", "Tools"], ["/careers/", "Careers"]];
+
+// One search box: an input and a results list. Used by the panel and by the 404 page.
+function wire(input, list, hl, empty, onGo) {
+  let active = -1, opts = [], seq = 0;
+  const setActive = (i, scroll = true) => {
+    opts.forEach((o) => o.setAttribute("aria-selected", "false"));
+    active = opts.length ? (i + opts.length) % opts.length : -1;
+    if (active < 0) { input.removeAttribute("aria-activedescendant"); hl.classList.remove("is-on"); return; }
+    const o = opts[active];
+    o.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", o.id);
+    hl.style.transform = `translateY(${o.offsetTop}px)`;
+    hl.style.height = o.offsetHeight + "px";
+    if (!hl.classList.contains("is-on")) { hl.style.transition = "none"; void hl.offsetWidth; hl.style.transition = ""; hl.classList.add("is-on"); }
+    if (scroll) o.scrollIntoView({ block: "nearest" });
+  };
+  const render = async () => {
+    const me = ++seq, raw = input.value;
+    const X = await load();
+    if (me !== seq) return;
+    const rs = search(X, raw);
+    list.replaceChildren();
+    opts = [];
+    hl.classList.remove("is-on");
+    if (!norm(raw)) {
+      empty.hidden = false;
+      empty.innerHTML = `<span class="sr-k">Try</span>${SUGGEST.map((s) => `<button type="button" class="sr-try">${esc(s)}</button>`).join("")}`;
+      input.removeAttribute("aria-activedescendant");
+      return;
+    }
+    if (!rs.length) {
+      empty.hidden = false;
+      empty.innerHTML = `<span class="sr-none">Nothing found for “${esc(raw.trim())}”. Try a section:</span>${SECTIONS.map(([h, l]) => `<a class="sr-try" href="${h}">${l}</a>`).join("")}`;
+      input.removeAttribute("aria-activedescendant");
+      return;
+    }
+    empty.hidden = true;
+    const groups = [];
+    for (const p of rs) { let g = groups.find((x) => x.s === p.s); if (!g) groups.push((g = { s: p.s, ps: [] })); g.ps.push(p); }
+    let n = 0;
+    for (const g of groups) {
+      const h = document.createElement("li");
+      h.className = "sr-h";
+      h.setAttribute("role", "presentation");
+      h.textContent = X.S[g.s];
+      list.append(h);
+      for (const p of g.ps) {
+        const li = document.createElement("li");
+        li.className = "sr-o";
+        li.id = `${list.id}-${n}`;
+        li.setAttribute("role", "option");
+        li.setAttribute("aria-selected", "false");
+        li.style.setProperty("--n", String(Math.min(n, 9)));
+        li.innerHTML = `<a href="${esc(p.u)}" tabindex="-1"><span class="sr-t">${mark(p.t, raw)}</span><span class="sr-d">${esc(p.d)}</span></a>`;
+        list.append(li);
+        opts.push(li);
+        n++;
+      }
+    }
+    list.classList.remove("is-in"); void list.offsetWidth; list.classList.add("is-in");
+    setActive(0, false);
+  };
+  input.addEventListener("input", render);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (opts.length) { e.preventDefault(); setActive(active + (e.key === "ArrowDown" ? 1 : -1)); } }
+    else if (e.key === "Enter") { e.preventDefault(); const a = opts[active]?.querySelector("a"); if (a) { onGo?.(); location.href = a.href; } }
+  });
+  list.addEventListener("pointermove", (e) => { const o = e.target.closest(".sr-o"); if (o && opts.indexOf(o) !== active) setActive(opts.indexOf(o), false); });
+  list.addEventListener("click", (e) => { if (e.target.closest("a")) onGo?.(); });
+  empty.addEventListener("click", (e) => { const b = e.target.closest("button.sr-try"); if (b) { input.value = b.textContent; render(); input.focus(); } });
+  return render;
+}
+
+const ICON = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="7" cy="7" r="4.6" stroke="currentColor" stroke-width="1.6"/><path d="M10.4 10.4L14 14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const box = (id) => `<div class="srch-bar">${ICON}<input type="search" id="${id}-q" role="combobox" aria-expanded="true" aria-controls="${id}-list" aria-autocomplete="list" aria-label="Search the site" placeholder="Search rules, training, terms" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div>
+<div class="srch-body"><span class="sr-hl" aria-hidden="true"></span><ul class="sr-list" id="${id}-list" role="listbox" aria-label="Results"></ul><p class="sr-empty"></p></div>`;
+
+let panel = null, state = null;
+export function open({ q = "", from, openLayer, closeLayer, lockScroll, trapTab }) {
+  if (!panel) {
+    panel = document.createElement("div");
+    panel.className = "srch";
+    panel.hidden = true;
+    panel.innerHTML = `<div class="srch-back" data-close></div><div class="srch-panel" role="dialog" aria-modal="true" aria-label="Search the site">${box("srch")}<p class="srch-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span><button type="button" class="srch-x" data-close>Close</button></p></div>`;
+    document.body.append(panel);
+    const input = panel.querySelector("input");
+    state = { input, render: wire(input, panel.querySelector(".sr-list"), panel.querySelector(".sr-hl"), panel.querySelector(".sr-empty"), () => close(true, true)) };
+    const close = (silent, leaving) => {
+      if (panel.hidden || !panel.classList.contains("is-open")) return;
+      panel.classList.remove("is-open");
+      lockScroll(false);
+      if (!silent) closeLayer(leaving);
+      const done = () => { if (!panel.classList.contains("is-open")) panel.hidden = true; };
+      if (calm()) done(); else setTimeout(done, 260);
+      if (!leaving) state.from?.focus?.({ preventScroll: true });
+    };
+    state.close = close;
+    panel.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(false); });
+    panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); close(false); } else trapTab(e, panel.querySelector(".srch-panel")); });
+  }
+  state.from = from;
+  if (q) state.input.value = q;
+  panel.hidden = false;
+  void panel.offsetWidth;
+  panel.classList.add("is-open");
+  lockScroll(true);
+  openLayer((silent) => state.close(true, silent));
+  state.input.focus({ preventScroll: true });
+  state.input.select();
+  state.render();
+}
+
+export function inline(host, q) {
+  host.innerHTML = `<div class="srch-inline">${box("srch404")}</div>`;
+  const input = host.querySelector("input");
+  input.value = q;
+  wire(input, host.querySelector(".sr-list"), host.querySelector(".sr-hl"), host.querySelector(".sr-empty"))();
+}

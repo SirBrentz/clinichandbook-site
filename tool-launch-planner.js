@@ -26,6 +26,10 @@ const G = {
   tele: ["Telehealth exam, by state", "/rules/telehealth-exam/"],
 };
 const T = (slug, label) => [label, `/glossary/${slug}/`];
+const OWNER = { md: "a physician", np: "an NP", pa: "a PA", rn: "an RN", lay: "not a clinician" };
+const OWNER_AS = { np: "an NP", pa: "a PA", rn: "an RN", lay: "an owner who is not a clinician" };
+const NON_MD = (a) => a.owner in OWNER_AS;
+const TREAT = { md: "physicians", np: "NPs", pa: "PAs", rn: "RNs", lpn: "LPNs or LVNs", est: "estheticians", ma: "medical assistants" };
 const C = (slug, label) => [label, `/training/tracks/${slug}/`];
 const S = (slug, label) => [label, `/training/${slug}/`];
 
@@ -34,7 +38,7 @@ const PHASES = ["Before you sign a lease", "Structure and oversight", "Licenses 
 // when(a) decides if a task is on your list. detail adds the lines on record for your state.
 const TASKS = [
   // Before you sign a lease
-  { id: "own", p: 0, t: (a) => `Find out who may own a clinic in ${a.name || "your state"}.`, l: [G.own], d: "ownership" },
+  { id: "own", p: 0, t: (a) => (NON_MD(a) ? `First: find out if ${a.name || "your state"} lets ${OWNER_AS[a.owner]} own a clinic that offers medical treatments.` : `Find out who may own a clinic in ${a.name || "your state"}.`), l: [G.own, T("corporate-practice-of-medicine", "Corporate practice of medicine")], d: "ownership" },
   { id: "cpom", p: 0, t: () => "Learn what corporate practice of medicine means before you set up the company.", l: [T("corporate-practice-of-medicine", "Corporate practice of medicine")] },
   { id: "mso", p: 0, w: (a) => ["np", "pa", "rn", "lay", ""].includes(a.owner), t: () => "If a company will run the business side, read what a management services organization may and may not do.", l: [T("management-services-organization", "Management services organization")] },
   { id: "sites", p: 0, w: (a) => a.lab || a.cs, t: (a) => `Plan for each site: ${a.lab && a.cs ? "CLIA and DEA each need a separate certificate or registration" : a.lab ? "CLIA needs a separate certificate" : "DEA needs a separate registration"} for every location.`, l: [G.clia, G.dea], lw: (a) => [a.lab && G.clia, a.cs && G.dea].filter(Boolean) },
@@ -155,7 +159,7 @@ const link = ([label, href]) => `<a href="${esc(href)}" data-url="${esc(SITE + h
 const boardLinks = (st) => st.b.map(([n, u]) => `<a href="${esc(u)}" rel="noopener">${esc(n)}</a>`).join("");
 const stateLink = (st) => `<a href="/rules/${esc(st.s)}/" data-url="${esc(SITE)}/rules/${esc(st.s)}/">Sources on the ${esc(st.n)} page</a>`;
 const linesBox = (st, lines, note) => `<details class="rec"><summary>On record for ${esc(st.n)}: ${lines.length} ${lines.length === 1 ? "line" : "lines"}</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${note ? `<p class="rec-note">${esc(note)}</p>` : ""}<p class="rec-src">${stateLink(st)}</p></details>`;
-const none = (st, what) => `<div class="rec rec--none"><p>No ${what} on record here yet for ${esc(st.n)}. Ask your board:</p><p class="rec-boards">${boardLinks(st)}</p></div>`;
+const none = (st, what) => `<div class="rec rec--none"><p>Not on record yet for ${esc(st.n)}: ${what}. Ask the board:</p><p class="rec-boards">${boardLinks(st)}</p></div>`;
 const pickState = `<p class="rec rec--none">Pick your state above to see what is on record.</p>`;
 
 const detail = (kind, a) => {
@@ -169,19 +173,19 @@ const detail = (kind, a) => {
   }
   if (kind === "laser") {
     const lines = ["who_may_inject", "supervision", "exam"].flatMap((k) => (st.r[k] ? st.r[k].l : [])).filter((x) => /laser|IPL|light based/i.test(x));
-    return lines.length ? linesBox(st, lines, "") : none(st, "laser rule");
+    return lines.length ? linesBox(st, lines, "") : none(st, "laser lines");
   }
   const rec = st.r[kind];
   if (kind === "exam") {
     const lines = [...(rec ? rec.l : []), ...(st.r.telehealth_exam ? st.r.telehealth_exam.l : [])];
     const note = [rec && rec.n, st.r.telehealth_exam && st.r.telehealth_exam.n].filter(Boolean)[0] || "";
-    return lines.length ? linesBox(st, lines, note) : none(st, "exam rule");
+    return lines.length ? linesBox(st, lines, note) : none(st, "the exam before treatment");
   }
-  const what = { ownership: "ownership rule", who_may_inject: "rule on who may inject", supervision: "supervision rule" }[kind];
+  const what = { ownership: "who may own a clinic", who_may_inject: "who may inject", supervision: "supervision" }[kind];
   return rec ? linesBox(st, rec.l, rec.n) : none(st, what);
 };
 
-let current = [], ans = null, shown = new Set();
+let current = [], ans = null, shown = new Set(), lastOwner = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ form: readForm(), done })); } catch (e) {} };
 
 const render = () => {
@@ -191,13 +195,16 @@ const render = () => {
   list.innerHTML = PHASES.map((ph, i) => {
     const ts = current.filter((t) => t.p === i);
     if (!ts.length) return "";
-    return `<section class="phase" data-phase="${i}"><h3><span class="ph-n"><b>${i + 1}</b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span>${esc(ph)}<small class="ph-count"></small></h3><ul class="tasks">${ts.map((t) => {
+    return `<section class="phase${i === 0 ? " phase--first" : ""}" data-phase="${i}"><h3><span class="ph-n"><b>${i + 1}</b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span>${esc(ph)}${i === 0 ? `<span class="ph-first">Do first</span>` : ""}<small class="ph-count"></small></h3><ul class="tasks">${ts.map((t) => {
       const links = t.lw ? t.lw(ans) : t.l;
-      return `<li class="task${done[t.id] ? " is-done" : ""}${shown.has(t.id) ? "" : " is-new"}" data-id="${t.id}"><label><input type="checkbox" ${done[t.id] ? "checked" : ""}><span class="box" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="tt"><span class="tx">${esc(t.t(ans))}</span></span></label>${links.length ? `<p class="task-links">${links.map(link).join("")}</p>` : ""}${detail(t.d, ans)}</li>`;
+      return `<li class="task${done[t.id] ? " is-done" : ""}${shown.has(t.id) ? "" : " is-new"}${t.id === "own" && NON_MD(ans) ? " is-key" : ""}" data-id="${t.id}"><label><input type="checkbox" ${done[t.id] ? "checked" : ""}><span class="box" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="tt"><span class="tx">${esc(t.t(ans))}</span></span></label>${links.length ? `<p class="task-links">${links.map(link).join("")}</p>` : ""}${detail(t.d, ans)}</li>`;
     }).join("")}</ul></section>`;
   }).join("");
   shown = new Set(current.map((t) => t.id));
   for (const id of openDetails) { const d = list.querySelector(`[data-id="${id}"] details`); if (d) d.open = true; }
+  // An owner who is not a physician sees the ownership lines open: it is the question that decides the rest.
+  if (NON_MD(ans) && ans.owner !== lastOwner) { const d = list.querySelector('[data-id="own"] details'); if (d) d.open = true; }
+  lastOwner = ans.owner;
   progress();
 };
 
@@ -231,6 +238,7 @@ const progress = () => {
   const pb = $("progress");
   pb.setAttribute("aria-valuenow", String(k)); pb.setAttribute("aria-valuemax", String(n));
   $("plan-out").classList.toggle("is-complete", n > 0 && k === n);
+  $("plan-fin").hidden = !(n > 0 && k === n);
   for (const sec of list.querySelectorAll(".phase")) {
     const ids = [...sec.querySelectorAll("[data-id]")].map((li) => li.dataset.id);
     const k2 = ids.filter((id) => done[id]).length, full = k2 === ids.length;
@@ -238,7 +246,8 @@ const progress = () => {
     sec.querySelector(".ph-count").textContent = full ? "Done" : `${k2} of ${ids.length}`;
   }
   const a = ans, svc = [a.inj && "injectables", a.wl && "weight-loss medication", a.iv && "IV therapy", a.laser && "lasers or devices", a.skin && "skin care only", a.lab && "lab tests", a.cs && "controlled substances", a.sharp && "other sharps"].filter(Boolean);
-  $("summary").textContent = `${a.name || "No state picked"}. ${svc.length ? svc.join(", ").replace(/^./, (c) => c.toUpperCase()) : "No services picked"}.`;
+  const who = [...a.treat].map((x) => TREAT[x]).filter(Boolean);
+  $("summary").textContent = `${a.name || "No state picked"}. Owner: ${OWNER[a.owner] || "not decided"}. Treats: ${who.length ? who.join(", ") : "not picked"}. ${svc.length ? svc.join(", ").replace(/^./, (c) => c.toUpperCase()) : "No services picked"}.`;
 };
 
 list.addEventListener("change", (e) => {

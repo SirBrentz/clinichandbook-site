@@ -11,11 +11,11 @@ if (box) {
   let pages = {};
   try { const r = await fetch("/states.json"); if (r.ok) pages = await r.json(); } catch (e) {}
   const N = data.p.length / 3, S = data.states.length;
-  const pos = new Float32Array(N * 3), st = new Float32Array(N), rnd = new Float32Array(N);
+  const pos = new Float32Array(N * 3), st = new Float32Array(N), rnd = new Float32Array(N), rec = new Float32Array(N);
   const cen = Array.from({ length: S }, () => [0, 0, 0]);
   for (let i = 0; i < N; i++) {
     const x = (data.p[i * 3] / 1000) * 2, y = (data.p[i * 3 + 1] / 1000) * 2, s = data.p[i * 3 + 2];
-    pos[i * 3] = x; pos[i * 3 + 1] = y; st[i] = s; rnd[i] = Math.random();
+    pos[i * 3] = x; pos[i * 3 + 1] = y; st[i] = s; rnd[i] = Math.random(); rec[i] = pages[data.states[s]]?.r ? 1 : 0;
     cen[s][0] += x; cen[s][1] += y; cen[s][2]++;
   }
   for (const c of cen) { c[0] /= c[2] || 1; c[1] /= c[2] || 1; }
@@ -24,11 +24,12 @@ if (box) {
   geo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
   geo.setAttribute("aState", new THREE.BufferAttribute(st, 1));
   geo.setAttribute("aRnd", new THREE.BufferAttribute(rnd, 1));
-  const uniforms = { uPx: { value: 4 }, uSel: { value: -1 }, uPrev: { value: -1 }, uK: { value: 0 }, uIn: { value: reduce ? 1 : 0 }, uTime: { value: 0 }, uInk: { value: css("--ink") }, uHot: { value: css("--brand") } };
+  geo.setAttribute("aRec", new THREE.BufferAttribute(rec, 1));
+  const uniforms = { uPx: { value: 4 }, uSel: { value: -1 }, uPrev: { value: -1 }, uK: { value: 0 }, uIn: { value: reduce ? 1 : 0 }, uTime: { value: 0 }, uInk: { value: css("--ink") }, uHot: { value: css("--brand") }, uDeep: { value: css("--deep") } };
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
     vertexShader: /* glsl */ `
-      attribute float aState, aRnd; uniform float uPx, uSel, uPrev, uK, uIn, uTime; varying float vS; varying float vA;
+      attribute float aState, aRnd, aRec; uniform float uPx, uSel, uPrev, uK, uIn, uTime; varying float vS; varying float vA; varying float vR;
       void main(){
         float a = (1.0 - step(0.5, abs(aState - uSel))) * uK;
         float b = (1.0 - step(0.5, abs(aState - uPrev))) * (1.0 - uK);
@@ -40,11 +41,11 @@ if (box) {
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = uPx * (1.0 + sel*0.75) * (5.4 / -mv.z);
-        vS = sel; vA = t * (0.34 + aRnd*0.3 + sel);
+        vS = sel; vR = aRec; vA = t * (0.34 + aRnd*0.3 + aRec*0.3 + sel);
       }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uInk, uHot; varying float vS; varying float vA;
-      void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.38, d); if (a < 0.01) discard; gl_FragColor = vec4(mix(uInk, uHot, vS), a*min(1.0, vA)); }`,
+      uniform vec3 uInk, uHot, uDeep; varying float vS; varying float vA; varying float vR;
+      void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.38, d); if (a < 0.01) discard; vec3 base = mix(uInk, uHot, vR); vec3 hot = mix(uInk, uDeep, vR); gl_FragColor = vec4(mix(base, hot, vS), a*min(1.0, vA)); }`,
   }));
   const group = new THREE.Group();
   group.add(pts);
@@ -80,12 +81,13 @@ if (box) {
   box.addEventListener("pointermove", (e) => { at(e); ptr.on = true; }, { passive: true });
   box.addEventListener("pointerleave", () => { ptr.on = false; });
   box.addEventListener("click", (e) => { at(e); group.updateMatrixWorld(); const s = pick(); const page = s >= 0 && pages[data.states[s]]; if (page) location.href = `/rules/${page.slug}/`; });
-  const TOUR = ["Texas", "Florida", "California", "New York", "Arizona", "Illinois", "Colorado", "Georgia", "Washington", "Ohio"].map((n) => data.states.indexOf(n)).filter((i) => i >= 0);
+  const onRec = data.states.map((n, i) => (pages[n]?.r ? i : -1)).filter((i) => i >= 0);
+  const TOUR = onRec.length ? onRec : ["Texas", "Florida", "California", "New York", "Arizona", "Illinois", "Colorado", "Georgia", "Washington", "Ohio"].map((n) => data.states.indexOf(n)).filter((i) => i >= 0);
 
   const show = (s) => {
     if (s < 0) { label.innerHTML = "Point at a state"; return; }
     const name = data.states[s];
-    label.innerHTML = `${name}${pages[name] ? " <small>Click to open</small>" : ""}`;
+    label.innerHTML = `${name}${pages[name] ? ` <small>${pages[name].r ? "Rules on record" : "Boards only so far"}</small>` : ""}`;
   };
 
   let seen = false, tIn = 0, sel = -1, k = 0, shown = -2, ry = 0, rx = -0.5, last = performance.now(), t0 = last;
