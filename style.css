@@ -133,7 +133,8 @@ a { color: inherit; }
 .crumbs { display: flex; flex-wrap: wrap; gap: 8px; font-size: 0.86rem; color: var(--muted); margin-bottom: 18px; }
 .crumbs a { text-decoration: none; transition: color 0.3s ease; } .crumbs a:hover { color: var(--brand); }
 .prose, .section-body { padding-block: clamp(30px, 4vw, 52px) clamp(70px, 9vw, 120px); }
-.prose { max-width: calc(46rem + var(--gutter) * 2); }
+.prose > *, .prose > section > * { max-width: 46rem; }
+.prose > .table-wrap, .prose > .stats, .prose > .notice, .prose > .sources { max-width: 52rem; }
 .with-toc { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 56px; align-items: start; }
 .with-toc .prose { padding-inline: 0; }
 .toc { position: sticky; top: calc(var(--nav-h) + 28px); padding-top: clamp(30px, 4vw, 52px); font-size: 0.9rem; }
