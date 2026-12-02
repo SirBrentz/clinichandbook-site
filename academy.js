@@ -11,7 +11,36 @@ const store = {
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const longDate = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 const visited = () => { try { return new Set(JSON.parse(store.get("ch:visited") || "[]")); } catch (e) { return new Set(); } };
-const smooth = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const smooth = () => (reduced() ? "auto" : "smooth");
+
+// The course segments: one per module, filled when passed. Segments already seen filled appear at once;
+// a newly passed one eases in, so the fill is seen once, on the course page.
+function paintSegs(state, slug, animate) {
+  const ol = document.querySelector(".segs");
+  if (!ol) return;
+  const key = "ch:shown:" + slug;
+  let shown = [];
+  try { shown = JSON.parse(store.get(key) || "[]"); } catch (e) {}
+  const lis = [...ol.querySelectorAll("[data-seg]")];
+  for (const li of lis) li.querySelector("i").style.transition = "none";
+  for (const li of lis) li.classList.toggle("is-done", !!state.m[li.dataset.seg] && (!animate || shown.includes(li.dataset.seg)));
+  void ol.offsetWidth;
+  let n = 0;
+  for (const li of lis) {
+    const i = li.querySelector("i");
+    i.style.transition = "";
+    if (animate && state.m[li.dataset.seg] && !li.classList.contains("is-done")) { i.style.transitionDelay = `${0.15 + n++ * 0.12}s`; li.classList.add("is-done"); }
+  }
+  if (animate) store.set(key, JSON.stringify(Object.keys(state.m)));
+}
+
+function countUp(el, to) {
+  if (reduced()) { el.textContent = to + "%"; return; }
+  const t0 = performance.now(), ms = 650;
+  const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + "%"; if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
 
 function load(slug, version) {
   let raw = null;
@@ -60,6 +89,7 @@ if (course && form) {
     }
     const { state } = load(course.slug, course.version);
     const r = state.m[slug];
+    paintSegs(state, course.slug, false);
     passedEl.hidden = !r;
     if (r) passedEl.textContent = `Passed on ${longDate(r.d)} with ${r.s.replace("/", " of ")}. You can take it again.`;
   };
@@ -77,6 +107,7 @@ if (course && form) {
     nextEl.hidden = true;
     if (open.length) {
       clear();
+      scoreEl.className = "quiz-score qs-plain";
       scoreEl.textContent = `Answer all ${qs.length} questions first. ${open.length} left.`;
       open[0].scrollIntoView({ behavior: smooth(), block: "center" });
       open[0].querySelector("input").focus({ preventScroll: true });
@@ -100,18 +131,22 @@ if (course && form) {
       const all = course.modules.every((m) => state.m[m.slug]);
       if (all && !state.done) state.done = todayIso();
       save(course.slug, state);
-      scoreEl.textContent = `${right} of ${qs.length} correct (${pct}%). Passed.${all ? " Every module is passed. Your certificate is ready on the course page." : ""}`;
+      scoreEl.className = "quiz-score is-pass";
+      scoreEl.innerHTML = `<span class="qs-big" aria-hidden="true">0%</span><span class="qs-text"><strong>Passed. ${right} of ${qs.length} correct.</strong>${all ? "Every module is passed. Your certificate is ready on the course page." : "Saved in this browser."}</span>`;
+      countUp(scoreEl.querySelector(".qs-big"), pct);
       const certLink = nextEl.querySelector("[data-cert-link]");
       if (certLink) certLink.textContent = all ? "Get your certificate" : "Back to the course";
       nextEl.hidden = false;
       paint();
     } else {
-      scoreEl.textContent = `${right} of ${qs.length} correct (${pct}%). You need 80% to pass. Read the note under each question you missed, then try again.`;
+      scoreEl.className = "quiz-score";
+      scoreEl.innerHTML = `<span class="qs-big" aria-hidden="true">0%</span><span class="qs-text"><strong>${right} of ${qs.length} correct. Not passed yet.</strong>You need 80%. Read the note under each question you missed, then try again.</span>`;
+      countUp(scoreEl.querySelector(".qs-big"), pct);
       const firstWrong = qs.find((q) => q.classList.contains("is-wrong"));
       if (firstWrong) firstWrong.scrollIntoView({ behavior: smooth(), block: "center" });
     }
   });
-  form.addEventListener("reset", () => { clear(); scoreEl.textContent = ""; nextEl.hidden = true; });
+  form.addEventListener("reset", () => { clear(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.hidden = true; });
 }
 
 /* ---------- course page ---------- */
@@ -154,7 +189,12 @@ if (course && courseEl) {
       tag.textContent = text;
     }
     document.getElementById("progress-text").textContent = passed === total ? `All ${total} modules passed.` : `${passed} of ${total} modules passed.`;
-    document.getElementById("progress-bar").style.width = `${(passed / total) * 100}%`;
+    paintSegs(state, course.slug, true);
+    const nextBtn = document.getElementById("course-next");
+    const open = course.modules.findIndex((m) => !state.m[m.slug]);
+    const started = open > 0 || course.modules.some((m) => m.steps.some((h) => seen.has(h)));
+    nextBtn.href = open < 0 ? "#certificate" : course.modules[open].href;
+    nextBtn.querySelector("span").textContent = open < 0 ? "Get your certificate" : started ? `Continue with module ${open + 1}` : "Start module 1";
     const note = document.getElementById("progress-note");
     note.hidden = !stale;
     if (stale) note.textContent = "This course was updated. Earlier passes were cleared.";
@@ -187,6 +227,7 @@ if (course && courseEl) {
   document.getElementById("reset").addEventListener("click", () => {
     if (!confirm("Reset your progress in this course? Passed modules and the certificate will be cleared.")) return;
     store.del("ch:course:" + course.slug);
+    store.del("ch:shown:" + course.slug);
     paint();
   });
 }

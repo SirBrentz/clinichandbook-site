@@ -44,3 +44,44 @@ if (toggle) {
   addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
   document.addEventListener("click", (e) => { if (!toggle.contains(e.target) && (!e.target.closest(".nav-links") || e.target.closest("a"))) set(false); });
 }
+
+// A citation marker opens its quote under the sentence, instead of jumping to the list at the bottom.
+document.addEventListener("click", (e) => {
+  const a = e.target.closest(".cite a[href^='#s']");
+  if (!a || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const li = document.getElementById(a.getAttribute("href").slice(1));
+  if (!li || !li.closest(".sources")) return;
+  e.preventDefault();
+  const host = a.closest("li, p, dd, td") || a.parentElement;
+  const open = host.querySelector(":scope > .cite-pop") || (host.nextElementSibling?.classList.contains("cite-pop") ? host.nextElementSibling : null);
+  const same = open && open.dataset.for === li.id;
+  if (open) { document.querySelector(`.cite a[aria-expanded="true"][data-pop="${open.id}"]`)?.setAttribute("aria-expanded", "false"); open.remove(); }
+  if (same) return;
+  const link = li.querySelector(".src-name a");
+  const name = (link.querySelector(".vh") || link).innerHTML;
+  const date = li.querySelector(".src-date")?.textContent || "Checked " + (li.dataset.checked || "");
+  const pop = document.createElement(host.matches("li, dd, td") ? "span" : "div");
+  pop.className = "cite-pop";
+  pop.id = "pop-" + li.id + "-" + Math.random().toString(36).slice(2, 7);
+  pop.dataset.for = li.id;
+  pop.innerHTML = `<span class="cp-name"><a href="${link.getAttribute("href")}" rel="noopener nofollow">${name}</a></span><q></q><span class="cp-foot"><span>${date}</span><a href="#${li.id}">Source ${li.id.slice(1)} in the list</a></span>`;
+  pop.querySelector("q").textContent = li.querySelector("blockquote").textContent;
+  if (host.matches("li, dd, td")) host.append(pop); else host.after(pop);
+  a.setAttribute("aria-expanded", "true");
+  a.dataset.pop = pop.id;
+});
+
+// On this page: mark the section in view.
+const tocLinks = [...document.querySelectorAll(".toc a[href^='#']")];
+if (tocLinks.length && "IntersectionObserver" in window) {
+  const map = new Map(tocLinks.map((l) => [document.getElementById(l.getAttribute("href").slice(1)), l]).filter(([t]) => t));
+  const vis = new Set();
+  const pick = () => {
+    let best = null;
+    for (const t of map.keys()) if (vis.has(t) && (!best || t.getBoundingClientRect().top < best.getBoundingClientRect().top)) best = t;
+    if (!best) return;
+    for (const l of tocLinks) l.classList.toggle("is-active", l === map.get(best));
+  };
+  const tio = new IntersectionObserver((es) => { for (const e of es) e.isIntersecting ? vis.add(e.target) : vis.delete(e.target); pick(); }, { rootMargin: "-80px 0px -55% 0px" });
+  map.forEach((l, t) => tio.observe(t));
+}
