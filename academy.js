@@ -205,7 +205,18 @@ if (course && courseEl) {
     const ready = passed === total && state.done;
     document.getElementById("cert-locked").hidden = !!ready;
     const box = document.getElementById("cert-ready");
-    if (ready && box.hidden) { box.hidden = false; box.classList.add("is-new"); }
+    if (ready && box.hidden) {
+      box.hidden = false;
+      box.classList.add("is-new");
+      // The first time the certificate appears, it assembles: band, lines, then a tick per module. Once only.
+      const k = "ch:cert-shown:" + course.slug;
+      const cert = document.getElementById("cert");
+      if (!reduced() && store.get(k) !== state.done && "IntersectionObserver" in window) {
+        cert.classList.add("is-waiting");
+        const io = new IntersectionObserver((es) => { if (es[0].isIntersecting) { io.disconnect(); cert.classList.replace("is-waiting", "is-assembling"); store.set(k, state.done); } }, { threshold: 0.4 });
+        io.observe(cert);
+      } else store.set(k, state.done);
+    }
     if (!ready) box.hidden = true;
     if (ready) renderCert(state.done);
   };
@@ -232,6 +243,8 @@ if (course && courseEl) {
     if (!confirm("Reset your progress in this course? Passed modules and the certificate will be cleared.")) return;
     store.del("ch:course:" + course.slug);
     store.del("ch:shown:" + course.slug);
+    store.del("ch:cert-shown:" + course.slug);
+    document.getElementById("cert").classList.remove("is-assembling", "is-waiting");
     paint();
   });
 }

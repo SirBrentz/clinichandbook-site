@@ -133,3 +133,27 @@ if (tocLinks.length) {
   addEventListener("resize", pick);
   pick();
 }
+
+// Figures count up once, the first time they come into view. The built page already holds the final number.
+const counts = [...document.querySelectorAll("[data-count]")];
+if (counts.length && !calm() && "IntersectionObserver" in window) {
+  const fmt = (n) => n.toLocaleString("en-US");
+  const run = (el) => {
+    const to = +el.dataset.count, t0 = performance.now(), ms = 900 + Math.min(500, to);
+    el.style.minWidth = el.offsetWidth + "px";
+    el.style.display = "inline-block";
+    const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = fmt(Math.round(to * (1 - Math.pow(1 - p, 4)))); if (p < 1) requestAnimationFrame(step); };
+    el.textContent = "0";
+    requestAnimationFrame(step);
+  };
+  const co = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { co.unobserve(e.target); run(e.target); } }, { threshold: 0.9 });
+  counts.forEach((el) => co.observe(el));
+}
+
+// A link to something inside a closed fold opens the fold first (sources list, more lines, older months).
+const unfoldTo = (id) => { let d = id && document.getElementById(id)?.closest("details"); while (d) { d.open = true; d = d.parentElement.closest("details"); } };
+document.addEventListener("click", (e) => { const a = e.target.closest("a[href^='#']"); if (a && !a.closest(".cite")) unfoldTo(decodeURIComponent(a.getAttribute("href").slice(1))); }, true);
+const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const t = document.getElementById(id); if (!t?.closest("details:not([open])")) return; unfoldTo(id); requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "instant" })); };
+addEventListener("hashchange", showHash);
+showHash();
+addEventListener("beforeprint", () => document.querySelectorAll(".more-lines, .src-fold, .fr-older").forEach((d) => { d.open = true; }));

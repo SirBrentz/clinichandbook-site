@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=bb270f2b">
+<link rel="stylesheet" href="/style.css?v=04e4d103">
 <script>document.documentElement.classList.add("js");</script>
 <script src="/telemetry.js?v=10cc6a2b" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"ClinicHandbook","url":"https://clinichandbook.com/"}</script>
@@ -68,74 +68,25 @@
   <section class="wrap inside" id="inside">
     <div class="row reveal">
       <div>
-        <h2>Everything in one place</h2>
+        <h2>On file today</h2>
         <p>Look up a rule, train the team, run the numbers.</p>
       </div>
     </div>
 
-    <div class="grid">
+    <div class="index">
       <article class="card c-rules reveal">
         <div class="thumb">
           <div class="map" id="map"><canvas aria-hidden="true"></canvas></div>
           <span class="map-read" id="map-state">Point at a state</span>
         </div>
         <div class="meta">
-          <span class="status status--next">51 jurisdictions</span>
           <h3><a href="/rules/">Rules by state</a></h3>
-          <p>One page per state and D.C., with the boards and every rule on record.</p>
+          <p class="lg-fig"><b data-count="51">51</b> state pages. <b data-count="18">18</b> with rules on record</p>
+          <p class="on-record" aria-label="States with rules on record"><abbr title="Arizona">AZ</abbr><abbr title="California">CA</abbr><abbr title="Colorado">CO</abbr><abbr title="Florida">FL</abbr><abbr title="Georgia">GA</abbr><abbr title="Illinois">IL</abbr><abbr title="Massachusetts">MA</abbr><abbr title="Michigan">MI</abbr><abbr title="Nevada">NV</abbr><abbr title="New Jersey">NJ</abbr><abbr title="New York">NY</abbr><abbr title="North Carolina">NC</abbr><abbr title="Ohio">OH</abbr><abbr title="Pennsylvania">PA</abbr><abbr title="Tennessee">TN</abbr><abbr title="Texas">TX</abbr><abbr title="Virginia">VA</abbr><abbr title="Washington">WA</abbr></p>
           <p class="state-go"><label for="state-go">Find your state</label><select id="state-go" data-go><option value="">Choose a state</option><option value="/rules/alabama/">Alabama</option><option value="/rules/alaska/">Alaska</option><option value="/rules/arizona/">Arizona</option><option value="/rules/arkansas/">Arkansas</option><option value="/rules/california/">California</option><option value="/rules/colorado/">Colorado</option><option value="/rules/connecticut/">Connecticut</option><option value="/rules/delaware/">Delaware</option><option value="/rules/district-of-columbia/">District of Columbia</option><option value="/rules/florida/">Florida</option><option value="/rules/georgia/">Georgia</option><option value="/rules/hawaii/">Hawaii</option><option value="/rules/idaho/">Idaho</option><option value="/rules/illinois/">Illinois</option><option value="/rules/indiana/">Indiana</option><option value="/rules/iowa/">Iowa</option><option value="/rules/kansas/">Kansas</option><option value="/rules/kentucky/">Kentucky</option><option value="/rules/louisiana/">Louisiana</option><option value="/rules/maine/">Maine</option><option value="/rules/maryland/">Maryland</option><option value="/rules/massachusetts/">Massachusetts</option><option value="/rules/michigan/">Michigan</option><option value="/rules/minnesota/">Minnesota</option><option value="/rules/mississippi/">Mississippi</option><option value="/rules/missouri/">Missouri</option><option value="/rules/montana/">Montana</option><option value="/rules/nebraska/">Nebraska</option><option value="/rules/nevada/">Nevada</option><option value="/rules/new-hampshire/">New Hampshire</option><option value="/rules/new-jersey/">New Jersey</option><option value="/rules/new-mexico/">New Mexico</option><option value="/rules/new-york/">New York</option><option value="/rules/north-carolina/">North Carolina</option><option value="/rules/north-dakota/">North Dakota</option><option value="/rules/ohio/">Ohio</option><option value="/rules/oklahoma/">Oklahoma</option><option value="/rules/oregon/">Oregon</option><option value="/rules/pennsylvania/">Pennsylvania</option><option value="/rules/rhode-island/">Rhode Island</option><option value="/rules/south-carolina/">South Carolina</option><option value="/rules/south-dakota/">South Dakota</option><option value="/rules/tennessee/">Tennessee</option><option value="/rules/texas/">Texas</option><option value="/rules/utah/">Utah</option><option value="/rules/vermont/">Vermont</option><option value="/rules/virginia/">Virginia</option><option value="/rules/washington/">Washington</option><option value="/rules/west-virginia/">West Virginia</option><option value="/rules/wisconsin/">Wisconsin</option><option value="/rules/wyoming/">Wyoming</option></select></p>
         </div>
       </article>
-
-      <a class="card reveal" data-needs="roles" style="--d:.06s" href="/careers/">
-        <span class="go" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div class="thumb"><span class="ladder" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>
-        <div class="meta">
-          <span class="status status--next">8 roles</span>
-          <h3>Careers</h3>
-          <p>Each role, its pay and the next step.</p>
-        </div>
-      </a>
-
-      <a class="card reveal" data-needs="guides" style="--d:.12s" href="/guides/">
-        <span class="go" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div class="thumb"><span class="list" aria-hidden="true"><i style="--w:62%"></i><i style="--w:44%"></i><i style="--w:54%"></i></span></div>
-        <div class="meta">
-          <span class="status status--next">9 guides</span>
-          <h3>Guides</h3>
-          <p>The federal rules every clinic meets.</p>
-        </div>
-      </a>
-
-      <a class="card reveal" data-needs="glossary" style="--d:.06s" href="/glossary/">
-        <span class="go" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div class="thumb"><span class="az" aria-hidden="true"><b>Aa</b><i>to Zz</i></span></div>
-        <div class="meta">
-          <span class="status status--next">30 terms</span>
-          <h3>Glossary</h3>
-          <p>Clinic terms, defined from the source.</p>
-        </div>
-      </a>
-
-      <a class="card reveal" style="--d:.12s" href="/tools/">
-        <span class="go" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div class="thumb"><span class="toggle" aria-hidden="true"><i></i></span></div>
-        <div class="meta">
-          <span class="status status--next">9 tools</span>
-          <h3>Tools</h3>
-          <p>Calculators, a budget planner and a rules checker.</p>
-        </div>
-      </a>
-
-      <a class="card c-wide reveal" data-needs="training" style="--d:.18s" href="/training/">
-        <span class="go" aria-hidden="true"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        <div class="thumb"><span class="sayviz" aria-hidden="true"><i>Say</i><i>Avoid</i><i>Teach</i><i>Check</i></span></div>
-        <div class="meta">
-          <span class="status status--next">26 sheets and courses</span>
-          <h3>Training</h3>
-          <p>One sheet per treatment, from the FDA label, so the whole team says the same thing. A free course for each role, with a certificate.</p>
-        </div>
-      </a>
+      <div class="reveal" style="--d:.08s"><ul class="ledger"><li><a href="/training/"><span class="lg-name">Training</span><span class="lg-fig"><b data-count="5">5</b> courses</span><span class="lg-line">One for each role, with a test per module and a certificate. Plus 21 sheets and skills.</span><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a href="/recalls/"><span class="lg-name">Recalls</span><span class="lg-fig"><b data-count="108">108</b> products</span><span class="lg-line">Last 24 months. Newest report November 25, 2026: American Regent.</span><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a href="/updates/"><span class="lg-name">What changed</span><span class="lg-fig"><b data-count="18">18</b> notices</span><span class="lg-line">Newest November 19, 2026, HHS: HIPAA Privacy Rule: Changes To Support Coordinated Care and Individual…</span><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a href="/guides/"><span class="lg-name">Guides</span><span class="lg-fig"><b data-count="9">9</b> guides</span><span class="lg-line">Opening a clinic, HIPAA basics for a clinic, Bloodborne pathogens and 6 more.</span><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a href="/careers/"><span class="lg-name">Careers</span><span class="lg-fig"><b data-count="8">8</b> roles</span><span class="lg-line">Front desk coordinator to clinic manager: pay, growth and the next step.</span><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a href="/glossary/"><span class="lg-name">Glossary</span><span class="lg-fig"><b data-count="30">30</b> terms</span><span class="lg-line">Good faith exam, medical director, scope of practice and 27 more.</span><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li><li><a href="/tools/"><span class="lg-name">Tools</span><span class="lg-fig"><b data-count="9">9</b> tools</span><span class="lg-line">2 planners, 2 checkers and 5 calculators. What you type stays in your browser.</span><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a></li></ul></div>
     </div>
   </section>
 
@@ -144,7 +95,7 @@
       <div class="reveal">
         <h2>Built to be checked.</h2>
         <p>Do not take a website's word on rules. Each fact here shows its source, in the source's own words, with the date it was read.</p>
-        <ul class="proof"><li><b>840</b>quoted sources on file</li><li><b>147</b>official board links</li><li><b>December 1, 2026</b>last full check</li></ul>
+        <ul class="proof"><li><b data-count="865">865</b>quoted sources on file</li><li><b data-count="147">147</b>official board links</li><li><b>December 1, 2026</b>last full check</li></ul>
         <a class="btn" href="/method/">Read the method <svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <p class="method-more">Straight from public records, with the date fetched: <a href="/recalls/">Recalls</a> and <a href="/updates/">What changed</a>.</p>
       </div>
@@ -176,6 +127,6 @@
     <nav class="foot-links" aria-label="Footer"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/training/">Training</a><a href="/glossary/">Glossary</a><a href="/tools/">Tools</a><a href="/recalls/">Recalls</a><a href="/updates/">What changed</a><a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=a04592ba"></script>
+<script type="module" src="/site.js?v=4a54612a"></script>
 </body>
 </html>
