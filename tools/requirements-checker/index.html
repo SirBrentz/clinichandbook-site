@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Which federal rules apply to my clinic? | ClinicHandbook</title>
-<meta name="description" content="Answer seven yes-or-no questions about your clinic and get the list of federal rules that apply, each with a link to its guide.">
+<meta name="description" content="Answer eight yes-or-no questions about your clinic and get the list of federal rules that apply, each with a link to its guide.">
 <link rel="canonical" href="https://clinichandbook.com/tools/requirements-checker/">
 <meta property="og:site_name" content="ClinicHandbook">
 <meta property="og:title" content="Which federal rules apply to my clinic? | ClinicHandbook">
-<meta property="og:description" content="Answer seven yes-or-no questions about your clinic and get the list of federal rules that apply, each with a link to its guide.">
+<meta property="og:description" content="Answer eight yes-or-no questions about your clinic and get the list of federal rules that apply, each with a link to its guide.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://clinichandbook.com/tools/requirements-checker/">
 <meta name="theme-color" content="#0f2db0">
@@ -45,6 +45,7 @@
         <label><input type="checkbox" name="billing"><span>We send claims or other standard transactions to a health plan electronically</span></label>
         <label><input type="checkbox" name="injectables"><span>We offer botulinum toxin or dermal filler treatments</span></label>
         <label><input type="checkbox" name="glp1"><span>We offer compounded semaglutide or tirzepatide</span></label>
+        <label><input type="checkbox" name="iv"><span>We prepare or give IV hydration or vitamin drips</span></label>
         <label><input type="checkbox" name="ads"><span>We advertise results, use testimonials or work with influencers</span></label>
       </fieldset>
       <button class="btn btn--line" type="reset">Clear</button>
@@ -91,6 +92,7 @@ const RULES = {
   billing: ["HIPAA", "HIPAA basics for a clinic", "/guides/hipaa-basics/", "You are very likely a covered entity: privacy, security, breach notice and business associate contracts."],
   injectables: ["FDA", "Botulinum toxin and fillers: what FDA has approved", "/guides/fda-injectables-status/", "Prescription-only drugs and medical devices, approved uses, and counterfeit warnings."],
   glp1: ["FDA", "Compounded semaglutide and tirzepatide", "/guides/compounded-glp1/", "Not FDA-approved, shortages resolved, and limits on what compounders may make."],
+  iv: ["FDA and FTC", "IV therapy: what FDA and the FTC have said", "/guides/iv-therapy/", "Adding vitamins to an IV bag is sterile compounding. Health claims need evidence."],
   ads: ["FTC", "Advertising health claims", "/guides/health-advertising/", "Evidence before claims, limits on testimonials, and disclosure of paid or gifted endorsements."],
 };
 const form = document.getElementById("checker"), hits = document.getElementById("hits");

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Provider pay plan calculator: hourly against commission | ClinicHandbook</title>
+<meta name="description" content="Compare hourly pay, commission and a mix of the two for one provider, and see what each plan leaves the clinic.">
+<link rel="canonical" href="https://clinichandbook.com/tools/pay-plan/">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="Provider pay plan calculator: hourly against commission | ClinicHandbook">
+<meta property="og:description" content="Compare hourly pay, commission and a mix of the two for one provider, and see what each plan leaves the clinic.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clinichandbook.com/tools/pay-plan/">
+<meta name="theme-color" content="#0f2db0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=c0a71155">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
+
+</head>
+<body class="">
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="word" href="/" aria-label="ClinicHandbook home"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a></nav>
+  </div>
+</header>
+<main>
+  <header class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Pay plan calculator</span></nav>
+    <h1>Pay plan calculator</h1>
+    <p class="lede">Compare hourly pay, commission and a mix of the two for one provider. See what each plan pays, and what it leaves the clinic.</p>
+  </div></header>
+
+  <div class="wrap tool">
+    <form class="tool-form" data-calc>
+      <h2>One provider, one month</h2>
+      <fieldset><legend>Work</legend>
+        <div class="f"><label for="hours">Hours worked</label><div class="inp"><input id="hours" name="hours" type="number" min="0" step="1" value="140" inputmode="decimal"></div></div>
+        <div class="f"><label for="rev">Revenue from this provider's treatments</label><div class="inp" data-pre="$"><input id="rev" name="rev" type="number" min="0" step="500" value="48000" inputmode="decimal"></div></div>
+        <div class="f"><label for="cogs">Product and supplies<small>As a share of that revenue</small></label><div class="inp" data-post="%"><input id="cogs" name="cogs" type="number" min="0" max="100" step="1" value="35" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Plan A: hourly</legend>
+        <div class="f"><label for="rate">Hourly rate</label><div class="inp" data-pre="$"><input id="rate" name="rate" type="number" min="0" step="1" value="55" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Plan B: commission</legend>
+        <div class="f"><label for="comm">Commission</label><div class="inp" data-post="%"><input id="comm" name="comm" type="number" min="0" max="100" step="0.5" value="18" inputmode="decimal"></div></div>
+        <div class="f"><label for="basis">Paid on</label><div class="inp"><select id="basis" name="basis"><option value="gross">Revenue</option><option value="net">Revenue after product</option></select></div></div>
+      </fieldset>
+      <fieldset><legend>Plan C: base plus commission</legend>
+        <div class="f"><label for="base">Base hourly rate</label><div class="inp" data-pre="$"><input id="base" name="base" type="number" min="0" step="1" value="35" inputmode="decimal"></div></div>
+        <div class="f"><label for="comm2">Commission on top</label><div class="inp" data-post="%"><input id="comm2" name="comm2" type="number" min="0" max="100" step="0.5" value="8" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>Employer costs</legend>
+        <div class="f"><label for="load">Payroll taxes and benefits<small>Added on top of pay</small></label><div class="inp" data-post="%"><input id="load" name="load" type="number" min="0" max="100" step="1" value="12" inputmode="decimal"></div></div>
+      </fieldset>
+      <button class="btn btn--line" type="reset">Reset</button>
+      <p class="tool-note">The starting numbers are placeholders, not typical pay. Your entries stay in this browser only.</p>
+    </form>
+
+    <section class="tool-out" aria-live="polite">
+      <h2>Result</h2>
+      <p class="big" id="best">Plan A</p>
+      <p class="big-label" id="best-label">pays the provider most this month</p>
+      <div class="table-wrap" style="margin-top:18px"><table class="data">
+        <thead><tr><th>Plan</th><th class="num">Provider pay</th><th class="num">Per hour</th><th class="num">Left for the clinic</th></tr></thead>
+        <tbody>
+          <tr><td>A. Hourly</td><td class="num" id="pa">$0</td><td class="num" id="ha">$0</td><td class="num" id="ca">$0</td></tr>
+          <tr><td>B. Commission</td><td class="num" id="pb">$0</td><td class="num" id="hb">$0</td><td class="num" id="cb">$0</td></tr>
+          <tr><td>C. Base plus</td><td class="num" id="pc">$0</td><td class="num" id="hc">$0</td><td class="num" id="cc">$0</td></tr>
+        </tbody>
+      </table></div>
+      <dl class="lines">
+        <div><dt>Revenue after product and supplies</dt><dd id="net">$0</dd></div>
+        <div><dt>Revenue where A and B pay the same</dt><dd id="cross">$0</dd></div>
+      </dl>
+      <p class="tool-note">"Left for the clinic" is revenue, less product and supplies, less pay with payroll taxes and benefits. Rent and other overhead still come out of it.</p>
+    </section>
+  </div>
+
+  <article class="wrap prose tool-about">
+    <h2>How to read it</h2>
+    <ul>
+      <li><strong>Hourly</strong> costs the same in a slow month and a busy one. The clinic carries the risk of empty chairs.</li>
+      <li><strong>Commission</strong> moves with revenue. The provider carries more of the risk, and earns more in a strong month.</li>
+      <li><strong>Base plus commission</strong> sits between the two.</li>
+    </ul>
+    <p>The crossover line shows the monthly revenue at which hourly pay and commission cost the same. Below it, commission is cheaper for the clinic. Above it, hourly is.</p>
+    <h2>Before you use a commission plan</h2>
+    <p>Pay rules are law, not only math. Minimum wage and overtime rules apply to employees. Some states limit how licensed clinicians may be paid, or restrict sharing fees for medical services with people who are not licensed. This calculator does not check any of that.</p>
+    <aside class="notice"><strong>A planning aid, not legal, tax or employment advice.</strong> Ask an employment attorney in your state to review a pay plan before you offer it.</aside>
+  </article>
+</main>
+<script type="module">
+import { calc, usd } from "/calc.js";
+calc((v) => {
+  const net = v.rev * (1 - v.cogs / 100), load = 1 + v.load / 100, basis = v.basis === "net" ? net : v.rev;
+  const a = v.hours * v.rate, b = basis * (v.comm / 100), c = v.hours * v.base + basis * (v.comm2 / 100);
+  const per = (p) => (v.hours > 0 ? usd(p / v.hours, 2) : "n/a"), left = (p) => { const x = net - p * load; return { text: usd(x), neg: x < 0 }; };
+  const share = (v.comm / 100) * (v.basis === "net" ? 1 - v.cogs / 100 : 1), cross = share > 0 ? a / share : Infinity;
+  const plans = [["Plan A", a], ["Plan B", b], ["Plan C", c]].sort((x, y) => y[1] - x[1]);
+  return { best: plans[0][0], "best-label": plans[0][1] === plans[1][1] ? "ties for the highest provider pay" : "pays the provider most this month",
+    pa: usd(a), pb: usd(b), pc: usd(c), ha: per(a), hb: per(b), hc: per(c), ca: left(a), cb: left(b), cc: left(c), net: usd(net), cross: usd(cross) };
+});
+</script>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+      <p>An independent reference for people who work in, manage or own a clinic. Information only. Not legal or medical advice.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">{{nav}}<a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
+  </div>
+</footer>
+<script type="module" src="/site.js?v=4816606f"></script>
+</body>
+</html>
