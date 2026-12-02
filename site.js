@@ -378,3 +378,10 @@ const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); 
 addEventListener("hashchange", showHash);
 showHash();
 addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
+
+// A long lede on a phone: about four lines, then More shows the rest. Hidden from a wide screen by the stylesheet.
+for (const b of document.querySelectorAll(".lede-more")) {
+  const l = document.getElementById(b.getAttribute("aria-controls"));
+  if (!l) continue;
+  b.addEventListener("click", () => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); l.classList.toggle("is-open", open); b.textContent = open ? "Less" : "More"; });
+}
