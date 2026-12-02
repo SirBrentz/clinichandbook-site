@@ -65,7 +65,7 @@ async function main(ui) {
   const still = W.mode === "still";
   const [THREE, M, dots, pages] = await Promise.all([
     import("/three.module.min.js?v=2992ecd7"),
-    import("/world-clinic.js?v=f114cf5a"),
+    import("/world-clinic.js?v=09421279"),
     fetch("/us-dots.json?v=02543ed1").then((r) => r.json()),
     fetch("/states.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
@@ -295,14 +295,14 @@ async function main(ui) {
     uC0: { value: new THREE.Vector3(...C0) }, uH0: { value: stepH(HOME0.s) }, uHome: { value: new THREE.Vector3(...homeAt(HOME0)) },
     uPale: { value: new THREE.Vector3(0.94, 0.955, 0.985) }, uDeep: { value: new THREE.Vector3(...col(P.deep)) }, uBrand: { value: new THREE.Vector3(...col(P.brand)) },
     uTurn: { value: new THREE.Vector2(...M.ACTS.turn) }, uRecline: { value: new THREE.Vector2(...M.ACTS.recline) }, uDoor: { value: new THREE.Vector2(...M.ACTS.door) }, uDoor2: { value: new THREE.Vector2(...M.ACTS.ajar) },
-    uPlus: { value: 1.8 }, uPlusA: { value: 0.73 }, uFront: { value: v4(0, 0, 0, 0) }, uFrontK: { value: 0 }, uAOT: { value: aoTex }, uAOR: { value: v4(...AOR) }, uSun: { value: SUN }, uSweep: { value: new THREE.Vector2(-99, 0) },
+    uWake: { value: -1 }, uCutA: { value: v4(0, 0, 0, 0) }, uCutB: { value: v4(0, 0, 0, 0) }, uCutW: { value: new THREE.Vector2(0, 0) }, uPlus: { value: 1.8 }, uPlusA: { value: 0.73 }, uFront: { value: v4(0, 0, 0, 0) }, uFrontK: { value: 0 }, uAOT: { value: aoTex }, uAOR: { value: v4(...AOR) }, uSun: { value: SUN }, uSweep: { value: new THREE.Vector2(-99, 0) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U,
     extensions: { derivatives: true },
     vertexShader: /* glsl */ `
       attribute vec3 aP, aS, aTop, aSide, aAlt; attribute vec4 aM, aN, aX, aO;
-      uniform float uBuild, uFocusA, uFocusB, uFocusK, uFade, uShrink, uMap, uCS, uMapY, uMU, uH0;
+      uniform float uBuild, uFocusA, uFocusB, uFocusK, uFade, uShrink, uMap, uCS, uMapY, uMU, uH0, uWake;
       uniform vec4 uLiftA, uLiftO, uLiftS, uLife, uFront; uniform vec2 uPress; uniform float uFrontK, uPlus, uPlusA; uniform vec3 uC0, uHome, uPale, uDeep, uBrand; uniform vec2 uTurn, uRecline, uDoor, uDoor2;
       varying vec3 vTop, vSide, vN, vL, vW; varying float vAO, vK, vFade, vTiles, vY, vNb, vHov, vAway, vMode;
       float ease(float x){ x = clamp(x, 0.0, 1.0); return 1.0 - (1.0 - x)*(1.0 - x)*(1.0 - x); }
@@ -373,6 +373,13 @@ async function main(ui) {
               float a = ease((k - aX.x*0.5)/0.5);
               s *= a; p.y += (1.0 - a)*0.25;
             }
+            // Waking up from the still: room by room, in the order the clinic was furnished, each thing rises one voxel
+            // and settles back; the people last.
+            if (uWake > 0.0 && uWake < 1.0) {
+              float d = clamp((aM.y - 0.46)/0.43, 0.0, 1.0);
+              float q = (uWake - 0.08 - d*0.5)/0.36;
+              if (q > 0.0 && q < 1.0) p.y += (q < 0.32 ? ease(q/0.32) : 1.0 - smoothstep(0.32, 1.0, q))*(aN.x > 3.5 ? 0.55 : 0.45);
+            }
             vAO = aN.z;
             float act = aN.w;
             if (act > 0.5 && act < 1.5) { float q = ease(uLife.x); ry = q*1.5708; p.xz = uTurn + rot(p.xz - uTurn, ry); }
@@ -403,14 +410,15 @@ async function main(ui) {
             float f = pow(fEnd, uShrink);
             p = uC0 + (p - uC0)*f; s *= f;
             float mg = smoothstep(0.8, 1.0, uShrink);
-            // 50 places make a small building with the mark on its roof; two more make the stem it stands on, like a pin.
+            // 50 places make a small building with the mark on its roof, held up off the map; two more make the stem it
+            // stands on, like a pin, and its shadow falls clear of it onto the state.
             float sl = aX.z; float j = mod(sl, 2.0); float i = mod(floor(sl/2.0), 5.0); float kk = floor(sl/10.0);
             bool stem = sl > 49.5;
-            vec3 home = stem ? uHome + vec3(0.0, (sl - 50.0 + 0.5)*uMU, 0.0) : uHome + vec3((i - 2.0)*uMU, (j + 2.5)*uMU, (kk - 2.0)*uMU);
+            vec3 home = stem ? uHome + vec3(0.0, ((sl - 50.0)*1.5 + 0.75)*uMU, 0.0) : uHome + vec3((i - 2.0)*uMU, (j + 3.5)*uMU, (kk - 2.0)*uMU);
             bool plus = j > 0.5 && ((i > 0.5 && i < 3.5 && abs(kk - 2.0) < 0.5) || (kk > 0.5 && kk < 3.5 && abs(i - 2.0) < 0.5));
             vec3 ht = stem ? uDeep : j > 0.5 ? (plus ? vec3(1.0) : uBrand) : uBrand;
             vec3 hs = stem ? uDeep : j > 0.5 ? uBrand : uDeep;
-            p = mix(p, home, mg); s = mix(s, stem ? vec3(uMU*0.4, uMU, uMU*0.4) : vec3(uMU), mg); ry *= 1.0 - mg; rz *= 1.0 - mg;
+            p = mix(p, home, mg); s = mix(s, stem ? vec3(uMU*0.9, uMU*1.5, uMU*0.9) : vec3(uMU), mg); ry *= 1.0 - mg; rz *= 1.0 - mg;
             top = mix(top, ht, mg); side = mix(side, hs, mg); vAO *= 1.0 - mg; vFade *= 1.0 - mg; vTiles *= 1.0 - mg; vAway *= 1.0 - mg; vHov *= 1.0 - mg;
             if (mg > 0.0) { vK = 1.0; vNb = 63.0; vMode = -1.0; }
           }
@@ -444,7 +452,7 @@ async function main(ui) {
         gl_Position = cull > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uLight; uniform sampler2D uAOT; uniform vec4 uAOR; uniform vec3 uBrand, uSun; uniform vec2 uSweep;
+      uniform float uLight; uniform sampler2D uAOT; uniform vec4 uAOR, uCutA, uCutB; uniform vec3 uBrand, uSun, uPale; uniform vec2 uSweep, uCutW;
       varying vec3 vTop, vSide, vN, vL, vW; varying float vAO, vK, vFade, vTiles, vY, vNb, vHov, vAway, vMode;
       float has(float m, float b){ return mod(floor(m/exp2(b) + 0.01), 2.0); }
       float edgeLine(float u, float fw, float bp, float bn){
@@ -498,6 +506,13 @@ async function main(ui) {
         if (vTiles > 0.5 && up) {
           vec2 g = vW.xz + 0.5; vec2 gd = abs(fract(g + 0.5) - 0.5)/max(fwidth(g), vec2(1e-4));
           c *= 1.0 - 0.045*(1.0 - clamp(min(gd.x, gd.y) - 0.3, 0.0, 1.0))*(1.0 - vFade);
+        }
+        // A room in focus is cut out of the plan: its own walls, the slab and the trims are drawn full only inside its
+        // bounds and go pale past them, so nothing dark runs off the edge of the frame.
+        if (vK < 0.5 && uCutW.x + uCutW.y > 0.0) {
+          vec2 oa = max(uCutA.xy - vW.xz, vW.xz - uCutA.zw), ob = max(uCutB.xy - vW.xz, vW.xz - uCutB.zw);
+          float cut = clamp(smoothstep(0.0, 0.08, max(oa.x, oa.y))*uCutW.x + smoothstep(0.0, 0.08, max(ob.x, ob.y))*uCutW.y, 0.0, 1.0);
+          c = mix(c, mix(c, uPale, 0.88), cut);
         }
         // One soft sweep of light across the model as it completes.
         if (uSweep.y > 0.0 && (up || vN.x > 0.5)) c = mix(c, vec3(1.0, 0.996, 0.984), 0.42*uSweep.y*exp(-pow((vW.x - vW.z - uSweep.x)/4.0, 2.0)));
@@ -579,19 +594,26 @@ async function main(ui) {
     for (const p of pts) { const r = p[0] * B.right.x + p[1] * B.right.y + p[2] * B.right.z, u = p[0] * B.up.x + p[1] * B.up.y + p[2] * B.up.z; if (r < r0) r0 = r; if (r > r1) r1 = r; if (u < u0) u0 = u; if (u > u1) u1 = u; }
     return { r0, r1, u0, u1 };
   };
+  // A room's pins hang above its objects: the frame makes room for them, so none is pushed onto the model or clipped.
+  for (const r of M.ROOMS) for (const d of model.pins) if (d.room === r.id) PTS[r.key].push([d.at[0], d.at[1] + 1.4, d.at[2]]);
   const PAD = { clinic: 0.05, "your-state": 0.04 };
   const fitPts = (name, az, el) => {
     const B = basis(az, el), S = span(PTS[name], B);
-    // Rooms get more air on wide stages, so each sits whole in its frame rather than cropped by the edges.
-    const pad = Math.max(12, Math.min(SW, SH) * (PAD[name] || (SW >= 560 ? 0.13 : 0.07)));
-    const H = Math.max(((S.u1 - S.u0) * SH) / (SH - 2 * pad), ((S.r1 - S.r0) * SH) / (SW - 2 * pad));
-    const t = B.right.clone().multiplyScalar((S.r0 + S.r1) / 2).add(B.up.clone().multiplyScalar((S.u0 + S.u1) / 2));
+    // Rooms get more air, so each sits whole in its frame rather than cropped by the edges; on a narrow stage the
+    // bottom keeps clear of the "Drag to turn" hint, so no pin ever lands under it.
+    const room = !PAD[name], narrow = SW < 560;
+    const pad = Math.max(12, Math.min(SW, SH) * (PAD[name] || (narrow ? 0.1 : 0.09)));
+    const pt = pad, pb = room && narrow ? pad + 30 : pad;
+    const H = Math.max(((S.u1 - S.u0) * SH) / (SH - pt - pb), ((S.r1 - S.r0) * SH) / (SW - 2 * pad));
+    const k = SH / H;
+    const t = B.right.clone().multiplyScalar((S.r0 + S.r1) / 2).add(B.up.clone().multiplyScalar((S.u0 + S.u1) / 2 + (pt - pb) / (2 * k)));
     return { t: [t.x, t.y, t.z], H, az, el };
   };
   const ROOM_ID = { "front-desk": 1, "treatment-room": 2, "medication-room": 3, office: 4 };
   const viewOf = (name) => {
-    // A squarer stage looks a little more from above, so the model fills it rather than floating in a band.
-    const lift = clamp((SH / SW - 0.62) / 0.5) * 16;
+    // A squarer stage looks a little more from above, so the model fills it rather than floating in a band. Every
+    // stage wider than 5:4 keeps the same angles, so the poster (one still per layout) matches the live first frame.
+    const lift = clamp((SH / SW - 0.8) / 0.18) * 16;
     if (name === "your-state") return fitPts(name, MAP_AZ, Math.min(72, MAP_EL + lift * 1.1));
     const r = M.ROOMS.find((x) => x.key === name);
     const v = r ? M.VIEWS[r.id] : M.VIEWS.clinic;
@@ -618,7 +640,7 @@ async function main(ui) {
   const lerpView = (a, b, k) => ({ t: [mix(a.t[0], b.t[0], k), mix(a.t[1], b.t[1], k), mix(a.t[2], b.t[2], k)], H: Math.exp(mix(Math.log(a.H), Math.log(b.H), k)), az: mix(a.az, b.az, k), el: mix(a.el, b.el, k) });
   const drag = { az: 0, v: 0, on: false, used: false };
   const placeCamera = (v) => {
-    const az = (v.az + drag.az) * D2R, el = Math.min(89.9, v.el) * D2R;
+    const az = (v.az + drag.az + wakeAz) * D2R, el = Math.min(89.9, v.el) * D2R;
     const d = 400;
     camera.position.set(v.t[0] + d * Math.cos(el) * Math.sin(az), v.t[1] + d * Math.sin(el), v.t[2] + d * Math.cos(el) * Math.cos(az));
     camera.up.set(0, 1, 0);
@@ -630,21 +652,22 @@ async function main(ui) {
 
   // ---------- state, all of it driven by time, never by scroll ----------
   let simT = 0;
-  const MORPH = 1200;
+  const MORPH = 1200, WAKE = 1100, WAKE_AZ = 9;
+  let wakeAz = 0;
   const now = () => (W.frozen ? simT : performance.now());
   const T = still ? 0 : 1; // durations scale: nothing animates in still mode
   const st = {
     view: "clinic", cam: null, camFrom: null, camT0: 0, camDur: 700,
     focus: { a: 0, b: 0, k: 1, t0: 0, fade0: 0, fade1: 0 },
     morph: { v: 0, from: 0, to: 0, t0: 0 },
-    build0: 0, buildDur: 1800, light0: 0,
+    build0: 0, buildDur: 1800, light0: 0, wake0: -1,
   };
   st.cam = { ...views.clinic, t: views.clinic.t.slice() };
   // First visit: the clinic assembles itself. Later in the same session: it is already built, the light settles.
   let built = false;
   try { built = sessionStorage.getItem("w-built") === "1"; } catch (e) {}
   if (still) { U.uBuild.value = 1; U.uLight.value = 1; }
-  else if (W.poster) { st.buildDur = 0; st.light0 = 1; }
+  else if (W.poster) { st.buildDur = 0; st.light0 = 1; st.wake0 = Infinity; } // the wake is due; its clock starts at the swap
   else if (built) { st.buildDur = 0; st.light0 = 0.55; }
 
   const life = [null, null, null, null], lifeK = [0, 0, 0, 0];
@@ -727,7 +750,7 @@ async function main(ui) {
   const pinBox = (p, x, y, phoneish) => phoneish ? { x0: x - 22, y0: y - 22, x1: x + 22, y1: y + 22 } : { x0: x - 12, y0: y - 12, x1: x - 12 + p.w, y1: y + 12 };
   const layoutPins = () => {
     const room = ROOM_ID[st.view] || 0;
-    const show = !!room && !drag.on && Math.abs(drag.az) < 0.5 && !st.camFrom && U.uBuild.value >= 1 && st.focus.k >= 0.999;
+    const show = !!room && !drag.on && Math.abs(drag.az + wakeAz) < 0.5 && !st.camFrom && U.uBuild.value >= 1 && st.focus.k >= 0.999;
     let any = false;
     for (const p of pins) { const on = show && p.room === room; if (p.el.hidden === on) p.el.hidden = !on; any = any || on; }
     pinLayer.classList.toggle("is-on", any);
@@ -740,8 +763,16 @@ async function main(ui) {
       return { p, x: (v3.x * 0.5 + 0.5) * SW, y: (-v3.y * 0.5 + 0.5) * SH - 24 };
     }).sort((a, b) => a.y - b.y);
     const M0 = phoneish ? 24 : 14;
+    // The "Drag to turn" hint, while it shows, is a no-go area at the bottom left.
+    const hn = stage.querySelector(".w-hint");
+    const hr = hn && !hn.classList.contains("is-gone") && hn.offsetWidth ? { x1: hn.offsetLeft + hn.offsetWidth + 4, y0: hn.offsetTop - 4 } : null;
     for (let pass = 0; pass < 3; pass++) {
-      for (const q of list) { const b = pinBox(q.p, q.x, q.y, phoneish); q.x += Math.max(0, 6 - b.x0) - Math.max(0, b.x1 - (SW - 6)); q.y += Math.max(0, M0 - b.y0) - Math.max(0, b.y1 - (SH - M0)); }
+      for (const q of list) {
+        const b = pinBox(q.p, q.x, q.y, phoneish);
+        q.x += Math.max(0, 6 - b.x0) - Math.max(0, b.x1 - (SW - 6));
+        const floor = hr && b.x0 < hr.x1 ? Math.min(SH - M0, hr.y0) : SH - M0;
+        q.y += Math.max(0, M0 - b.y0) - Math.max(0, b.y1 - floor);
+      }
       for (let i = 1; i < list.length; i++) for (let j = 0; j < i; j++) {
         const a = pinBox(list[j].p, list[j].x, list[j].y, phoneish), b = pinBox(list[i].p, list[i].x, list[i].y, phoneish);
         if (a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && a.y0 < b.y1 + 4 && b.y0 < a.y1 + 4) list[i].y = a.y1 + 4 + (list[i].y - b.y0);
@@ -781,16 +812,30 @@ async function main(ui) {
     }
     const sk = clamp((U.uBuild.value - 0.84) / 0.16);
     U.uSweep.value.set(mix(-30, 34, sk), st.buildDur && sk > 0 && sk < 1 ? Math.sin(Math.PI * sk) : 0);
+    // The wake: the live model takes over from the still exactly as the still shows it, then the furniture rises and
+    // settles room by room, one sweep of light crosses it, and the whole turns a few degrees and back, so it reads as
+    // something that can be turned. About a second, once.
+    if (st.wake0 >= 0 && st.wake0 < Infinity) {
+      const wk = T ? clamp((t - st.wake0) / WAKE) : 1;
+      U.uWake.value = wk < 1 ? wk : -1;
+      wakeAz = wk < 1 ? -WAKE_AZ * (1 - Math.cos(2 * Math.PI * clamp((wk - 0.1) / 0.9))) / 2 : 0;
+      const s2 = clamp((wk - 0.22) / 0.72);
+      if (s2 > 0 && s2 < 1) U.uSweep.value.set(mix(-30, 34, s2), Math.sin(Math.PI * s2));
+      if (wk < 1) moving = true;
+      else st.wake0 = -1;
+    }
     if (!still && U.uLight.value < 1) {
       U.uLight.value = st.buildDur ? sstep(0.7, 1.0, U.uBuild.value) : mix(st.light0, 1, easeOut((t - st.build0) / 300));
       moving = true;
       if (U.uLight.value >= 1) {
-        try { sessionStorage.setItem("w-built", "1"); } catch (e) {}
         // A slow device gets a lighter canvas: fall back from 2x to 1.5x pixels if the build ran under 40 fps.
         if (slow > 8 && dpr > 1.5) { dpr = 1.5; measure(); }
-        W.built = true;
-        root.classList.add("w-built");
       }
+    }
+    if (!W.built && U.uLight.value >= 1 && st.wake0 < 0) {
+      try { sessionStorage.setItem("w-built", "1"); } catch (e) {}
+      W.built = true;
+      root.classList.add("w-built");
     }
     // Focus: the room in view, the rest of the clinic sinking to a plan.
     const f = st.focus;
@@ -801,6 +846,9 @@ async function main(ui) {
     const fr = M.ROOMS.find((r) => r.id === (f.b || f.a));
     if (fr) U.uFront.value.set(fr.x0 - 0.5, fr.z0 - 0.5, fr.x1 + 0.5, fr.z1 + 0.5);
     U.uFrontK.value = fr ? (f.b ? f.k : 1 - f.k) : 0;
+    // The cutaway: the room arriving is cut out of the plan as the room being left is restored.
+    const cutOf = (id, v) => { const r = M.ROOMS.find((x) => x.id === id); if (r) v.set(r.x0 - 1.3, r.z0 - 1.3, r.x1 + 1.3, r.z1 + 1.3); return r ? 1 : 0; };
+    U.uCutW.value.set(cutOf(f.a, U.uCutA.value) * (1 - f.k), cutOf(f.b, U.uCutB.value) * f.k);
     // Clinic to map and back.
     // One clock for the camera and the zoom, eased in and out like a crane move, so the pull-back reads as one shot.
     const m = st.morph;
@@ -851,9 +899,14 @@ async function main(ui) {
     } else {
       // The landmark's short shadow on the map.
       const mu = U.uMU.value, hx = home.cur[0], hz = home.cur[2], mg = sstep(0.86, 1, shk);
-      shadow.position.set(hx, home.base[1] + 0.004, hz); shadow.scale.set(140, 140, 1); shU.uXf.value.set(0, 0, 1);
-      shU.uRect.value.set(hx - 2.5 * mu, hz - 2.5 * mu, hx + 2.5 * mu, hz + 2.5 * mu); shU.uOff.value.set(0.35 * mu, 0.5 * mu); shU.uSoft.value = mu * 1.6;
-      shU.uK.value = mg * 2.4 * (1 - 0.7 * home.hop); shU.uGrid.value = 0;
+      // The shadow lies on the state's own top (just above it, so the state never hides it).
+      shadow.position.set(hx, home.base[1] + cs * 0.05 + 0.006, hz); shadow.scale.set(140, 140, 1); shU.uXf.value.set(0, 0, 1);
+      // The block is held 3 to 5 cubes up on its stem; its shadow is laid a little down and to the right (the key light
+      // is from the north-west), so it shows clear of the block's lower edge and the gap reads as height. Crisp, and
+      // lighter as the block hops.
+      const up = 1.8 + (home.cur[1] - home.base[1]) / mu;
+      shU.uRect.value.set(hx - 2.5 * mu, hz - 2.5 * mu, hx + 2.5 * mu, hz + 2.5 * mu); shU.uOff.value.set((-SUN.x / SUN.y) * up * mu, (-SUN.z / SUN.y) * up * mu); shU.uSoft.value = mu * 0.55;
+      shU.uK.value = mg * 1.9 * (1 - 0.6 * home.hop); shU.uGrid.value = 0;
     }
     placeCamera(st.cam);
     renderer.render(scene, camera);
@@ -884,7 +937,25 @@ async function main(ui) {
     const rc = canvas.getBoundingClientRect();
     return { x: rc.left + (v3.x * 0.5 + 0.5) * rc.width, y: rc.top + (-v3.y * 0.5 + 0.5) * rc.height };
   };
-  W.state = () => ({ view: st.view, build: U.uBuild.value, light: U.uLight.value, life: lifeK.slice(), drag: drag.az, morph: st.morph.v, dpr, hover: lifts.O.cur, press: U.uPress.value.y });
+  // Test hook: a person's box on the stage, in CSS pixels (for crops of each figure).
+  W.figCount = model.figs.length;
+  W.figRect = (i) => {
+    const f = model.figs[i], b = f.box;
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const c of corners([(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3] - b[0], b[4] - b[1], b[5] - b[2]])) {
+      v3.set(...c).project(camera);
+      const x = (v3.x * 0.5 + 0.5) * SW, y = (-v3.y * 0.5 + 0.5) * SH;
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+    }
+    return { role: f.role, room: f.room, x0, y0, x1, y1, top: b[4] };
+  };
+  W.objRect = (name) => {
+    const o = model.objs.find((x) => x.name === name), b = o.box;
+    let y0 = Infinity, y1 = -Infinity;
+    for (const c of corners([(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3] - b[0], b[4] - b[1], b[5] - b[2]])) { v3.set(...c).project(camera); const y = (-v3.y * 0.5 + 0.5) * SH; y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    return { y0, y1, top: b[4] };
+  };
+  W.state = () => ({ wake: U.uWake.value, turn: wakeAz, view: st.view, build: U.uBuild.value, light: U.uLight.value, life: lifeK.slice(), drag: drag.az, morph: st.morph.v, dpr, hover: lifts.O.cur, press: U.uPress.value.y });
 
   // ---------- pointer: hover, click, drag ----------
   const ray = new THREE.Raycaster();
@@ -923,7 +994,9 @@ async function main(ui) {
     for (const r of roomBoxes) if (r.id !== room && ray.ray.intersectBox(r.b3, hit)) { const d = hit.distanceTo(ray.ray.origin); if (d < bd) { bd = d; best = { kind: "room", id: r.id, r }; } }
     return best;
   };
-  const stateTag = (s) => { const nm = dots.states[s], c = stateHome[s]; return c ? { at: [mapX(c.gx), MAP_Y + cs * (stepH(s) + 1.5) + U.uMU.value * 5, mapZ(c.gy)], text: nm + (pages[nm] ? (pages[nm].r ? ", rules on record" : ", boards only so far") : "") } : null; };
+  const stateTag = (s) => { const nm = dots.states[s], c = stateHome[s]; return c ? { at: [mapX(c.gx), MAP_Y + cs * (stepH(s) + 1.5) + U.uMU.value * 6.5, mapZ(c.gy)], text: nm + (pages[nm] ? (pages[nm].r ? ", rules on record" : ", boards only so far") : "") } : null; };
+  // Test hook: a point on a state's own cells, on screen (a cell a little off its middle, clear of the landmark).
+  W.stateAt = (nm) => { const s = dots.states.indexOf(nm), cells = stateCells[s]; if (!cells || !cells.length) return null; const c = stateHome[s], o = cells.reduce((b, q) => (Math.abs(q.gx - c.gx) + Math.abs(q.gy - c.gy) === 3 ? q : b), c); v3.set(mapX(o.gx), MAP_Y + cs * stepH(s), mapZ(o.gy)).project(camera); const rc = canvas.getBoundingClientRect(); return { x: rc.left + (v3.x * 0.5 + 0.5) * rc.width, y: rc.top + (-v3.y * 0.5 + 0.5) * rc.height }; };
   const objTag = (o) => ({ at: [o.def.at[0], o.def.at[1] + 0.5, o.def.at[2]], text: o.label });
   const point = (p) => {
     const was = pointed;
@@ -1100,8 +1173,15 @@ async function main(ui) {
   W.drawCalls = 2;
   const start = ui.current();
   if (start !== "clinic") { st.view = start; W.view = start; st.cam = { ...views[start], t: views[start].t.slice() }; const r = ROOM_ID[start]; if (r) { st.focus = { a: 0, b: r, k: 1, t0: 0, fade0: 1, fade1: 1 }; life[r - 1] = now() + 900; } if (start === "your-state") st.morph = { v: 1, from: 1, to: 1, t0: 0 }; }
+  // Test hook: hold the clock from the first live frame (set window.__worldHold before the page runs).
+  if (window.__worldHold) { W.frozen = true; simT = performance.now(); }
   st.build0 = now();
   last = now();
+  // Over the poster the live canvas is shown at once (it draws the same picture); the poster then fades off it and
+  // the model wakes. Without a poster (?build) the canvas fades in and the clinic assembles.
+  st.wake0 = W.poster && !still && start === "clinic" ? now() : -1;
+  W.replayWake = () => { st.wake0 = now(); W.built = false; kick(); };
+  if (W.poster) canvas.style.transition = "none";
   loop();
   root.classList.add("w-on");
   if (still) { W.built = true; root.classList.add("w-built"); }

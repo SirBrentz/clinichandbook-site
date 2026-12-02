@@ -303,6 +303,7 @@ if (course && courseEl) {
     const nextBtn = document.getElementById("course-next");
     const open = course.modules.findIndex((m) => !state.m[m.slug]);
     const started = open > 0 || course.modules.some((m) => { const seen = opened(course.slug, m.slug); return m.steps.some((h) => seen.has(h)); });
+    document.documentElement.classList.toggle("has-pass", passed > 0);
     const pn = document.getElementById("prog-n");
     if (pn) pn.textContent = String(passed);
     const up = document.getElementById("prog-up");
@@ -397,6 +398,19 @@ for (const tile of document.querySelectorAll("[data-course-tile]")) {
   const tag = tile.querySelector("[data-progress]");
   if (tag) tag.textContent = passed >= total ? "Complete, certificate ready" : `${passed} of ${total} passed`;
   const go = tile.querySelector("[data-go]");
-  if (go) go.textContent = passed >= total ? "Certificate" : "Continue";
+  const next = segs.findIndex((li) => !state.m[li.dataset.seg]);
+  if (go) go.textContent = passed >= total ? "Certificate" : `Continue module ${next + 1}`;
   tile.classList.add("has-progress");
+}
+
+/* ---------- training index: on a phone the sheet library shows its first groups, the rest a tap away ---------- */
+const shelf = document.getElementById("th-shelf");
+const more = document.getElementById("th-more");
+if (shelf && more) {
+  const open = () => { shelf.classList.remove("is-short"); more.hidden = true; more.querySelector("button").setAttribute("aria-expanded", "true"); };
+  more.querySelector("button").addEventListener("click", () => { open(); shelf.querySelector(".sheet-group:nth-child(3) a")?.focus({ preventScroll: true }); });
+  // Filtering or picking a group always searches every sheet.
+  document.querySelector('[data-filter=".sheet-item"]')?.addEventListener("input", open);
+  document.querySelector(".list-tools .jump")?.addEventListener("click", open, true);
+  more.dataset.ready = "1";
 }

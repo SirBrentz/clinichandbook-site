@@ -121,7 +121,7 @@ export function clinic() {
   const figs = [];
   const person = (role, room, x, z, along, face, look, pose = {}) => {
     const ff = begin("person", room, 4, { fig: figs.length + 1, act: pose.act || 0 });
-    const { top, legs, hair, shoes = P.ink, longHair = false, short = false } = look;
+    const { top, legs, hair, shoes = P.ink, longHair = false, short = false, coat = false, bun = false, shirt = 0 } = look;
     const skin = P.white, skinS = P.sky;
     const at = (a, y, b, c, s = c) => { const bb = face > 0 ? b : 2 - b; return along === "x" ? put(x + a, y, z + bb, c, s) : put(x + bb, y, z + a, c, s); };
     const at2 = (a, y, b, c, s = c) => { const bb = face > 0 ? b : 5 - b; return along === "x" ? put2(2 * x + a, y, 2 * z + bb, c, s) : put2(2 * x + bb, y, 2 * z + a, c, s); };
@@ -137,6 +137,8 @@ export function clinic() {
       shoe(0, 1);
       box(1, 1, 0, 2, 5, 1, legs); box(4, 1, 0, 5, 5, 1, legs); box(1, 6, 0, 5, 7, 1, legs);
       box(1, 8, 0, 5, 12, 2, top);
+      // A long white coat: it hangs to the knee, wider than the legs, open at the front over the scrubs.
+      if (coat) { box(1, 4, 0, 5, 7, 2, P.white); box(3, 9, 2, 3, 12, 2, coat); box(3, 4, 2, 3, 7, 2, coat); }
       yS = 12;
     } else {
       // Seated: thighs forward along the seat, shins down, feet flat on the floor.
@@ -146,6 +148,8 @@ export function clinic() {
       box(1, sit + 2, 0, 5, sit + 6, 2, top);
       yS = sit + 6;
     }
+    // A shirt showing at the front of a jacket.
+    if (shirt) box(3, yS - 3, 2, 3, yS, 2, shirt);
     // Shoulders rounded: the top corners of the top step in.
     for (const a of [1, 5]) for (const b of [0, 2]) del1(a, yS, b);
     // Arms: the sleeve from the shoulder, then the forearm (skin when the sleeves are short), then the hand.
@@ -154,8 +158,8 @@ export function clinic() {
       const a = side ? 6 : 0, out = side ? 1 : -1, h0 = side ? 12 : 0;
       const [fc, fs] = sleeve(2);
       if (kind === "down") { box(a, yS - 1, 1, a, yS, 1, top); box(a, yS - 3, 1, a, yS - 2, 1, fc, fs); box2(h0, 2 * (yS - 3) - 2, 2, h0 + 1, 2 * (yS - 3) - 1, 3, skin, skinS); }
-      else if (kind === "fwd" || kind === "lap") {
-        const yf = kind === "lap" ? sit + 2 : yS - 3;
+      else if (kind === "fwd" || kind === "lap" || kind === "read") {
+        const yf = kind === "lap" ? sit + 2 : kind === "read" ? yS - 2 : yS - 3;
         box(a, yf + 1, 1, a, yS, 1, top); box(a, yf, 1, a, yf, 3, fc, fs); box2(h0, 2 * yf, 8, h0 + 1, 2 * yf + 1, 9, skin, skinS);
       } else if (kind === "side") {
         // Reaching out to the side at waist height: the forearm points away from the body.
@@ -175,6 +179,16 @@ export function clinic() {
       }
     };
     arm(0, pose.left || "down"); arm(1, pose.right || "down");
+    if (pose.left === "read") {
+      // A magazine held open in both hands: pages toward the reader, the brand cover with a white masthead outward.
+      const y0 = 2 * (yS - 2) + 1;
+      box2(3, y0, 9, 10, y0 + 6, 9, P.white, P.sky); box2(3, y0, 10, 10, y0 + 6, 10, P.brand, P.deep); box2(4, y0 + 5, 11, 9, y0 + 5, 11, P.white, P.white);
+    }
+    if (pose.syringe) {
+      // A syringe upright in the working hand: white barrel, brand plunger.
+      const yf = 2 * (yS - 3), side = pose.right === "side", ha = side ? 19 : 12, hb = side ? 2 : 9;
+      box2(ha, yf + 2, hb, ha, yf + 6, hb, P.white, P.sky); box2(ha, yf + 7, hb, ha, yf + 7, hb, P.brand, P.brand); box2(ha, yf - 1, hb, ha, yf - 1, hb, P.steel, P.steel);
+    }
     if (pose.left === "clip" || pose.right === "clip") {
       // A clipboard held in both hands, tipped up toward the reader: white sheet, a deep clip at the far edge.
       const yc = 2 * (yS - 3) + 2;
@@ -188,7 +202,13 @@ export function clinic() {
     box2(5, h + 4, 1, 8, h + 4, 4, hair); box2(5, h + 1, 1, 8, h + 4, 1, hair); box2(5, h + 3, 2, 5, h + 4, 3, hair); box2(8, h + 3, 2, 8, h + 4, 3, hair);
     if (longHair) { box2(5, h - 3, 0, 8, h + 3, 0, hair); box2(5, h + 1, 2, 5, h + 2, 2, hair); box2(8, h + 1, 2, 8, h + 2, 2, hair); }
     for (const a of [5, 8]) for (const b of [1, 4]) for (const y of [h, h + 4]) del2(a, y, b);
-    if (pose.headset) { box2(5, h + 5, 2, 8, h + 5, 3, P.ink); box2(side2(pose.headset), h + 1, 2, side2(pose.headset), h + 3, 3, P.ink); box2(side2(pose.headset), h, 4, side2(pose.headset), h, 5, P.ink); }
+    if (bun) { box2(6, h + 2, 0, 7, h + 3, 0, hair); }
+    if (pose.headset) {
+      // A white band over the hair, a deep earpiece, and the microphone boom out to the mouth: readable from far off.
+      const e = side2(pose.headset), inward = e < 6 ? 1 : -1;
+      box2(5, h + 5, 2, 8, h + 5, 2, P.white, P.sky); box2(e, h + 2, 2, e, h + 4, 3, P.deep, P.deep);
+      box2(e, h + 1, 4, e, h + 1, 5, P.white, P.sky); box2(e + inward, h + 1, 6, e + 2 * inward, h + 1, 6, P.white, P.sky);
+    }
     const cx = along === "x" ? x + 3.5 : x + 1.5, cz = along === "x" ? z + 1.5 : z + 3.5;
     // They walk in toward the way they face.
     const step = (along === "x" ? 2 : 1) * face;
@@ -239,12 +259,14 @@ export function clinic() {
   };
   plantAt(37, 58, R1);
   begin("desk chair", R1, 3);
-  B(19, 4, 39, 23, 4, 41, P.light, P.brand); B(19, 5, 38, 23, 11, 38, P.brand, P.brand); B(20, 12, 38, 22, 12, 38, P.brand, P.brand);
-  B(21, 1, 40, 21, 3, 40, P.steel, P.steel); B(19, 0, 40, 23, 0, 40, P.deep, P.deep); B(21, 0, 38, 21, 0, 42, P.deep, P.deep);
-  // The receptionist, seated at the desk, one hand on the headset and one at the keyboard.
-  person("front-desk", R1, 18, 39, "x", 1, { top: P.light, legs: P.navy, hair: P.ink }, { sit: 5, left: "fwd", right: "ear", headset: "right" }).pin = "receptionist";
-  // A patient waiting in the middle chair.
-  person("patient", R1, 5, 48, "z", 1, { top: P.brand, legs: P.navy, hair: P.deep, longHair: true }, { sit: 5, left: "lap", right: "down" });
+  // A tall counter chair (the counter is high), so the receptionist sits up above it and is seen from the door.
+  B(19, 6, 39, 23, 6, 41, P.light, P.brand); B(19, 7, 38, 23, 11, 38, P.brand, P.brand); B(20, 12, 38, 22, 12, 38, P.brand, P.brand);
+  B(21, 1, 40, 21, 5, 40, P.steel, P.steel); B(19, 0, 40, 23, 0, 40, P.deep, P.deep); B(21, 0, 38, 21, 0, 42, P.deep, P.deep);
+  B(20, 3, 39, 22, 3, 39, P.steel, P.steel); B(20, 3, 41, 22, 3, 41, P.steel, P.steel); // the foot ring
+  // The receptionist, seated up at the counter, one hand on the headset and one at the keyboard.
+  person("front-desk", R1, 18, 39, "x", 1, { top: P.brand, legs: P.navy, hair: P.deep }, { sit: 7, left: "fwd", right: "ear", headset: "right" }).pin = "receptionist";
+  // A patient waiting in the middle chair, reading a magazine.
+  person("patient", R1, 5, 48, "z", 1, { top: P.mid, legs: P.navy, hair: P.deep }, { sit: 5, left: "read", right: "read" });
 
   // ---------------- treatment room (fine x 45..74, z 36..62) ----------------
   const R2 = 2;
@@ -289,8 +311,9 @@ export function clinic() {
   B(61, 14, 50, 61, 17, 53, P.deep, P.deep, 2); B(58, 17, 50, 60, 17, 53, P.deep, P.deep, 2); // hair
   for (const v of vox.values()) if (v.obj === sp.i) v.fig = sp.fig;
   figs.push({ id: sp.fig, role: "patient", room: R2, obj: sp.i, step: 0, head: [fb(59.5), 17 / 3 + 0.6, fb(51.5)] });
-  // The injector, standing at the chair, facing the patient, one forearm out to the tray.
-  person("injector", R2, 57, 57, "x", -1, { ...NURSE, hair: P.ink, longHair: false }, { right: "side" }).pin = "injector";
+  // The injector, in a long white coat over the scrubs, standing at the chair, facing the patient, a syringe up in the
+  // hand held out toward the tray.
+  person("injector", R2, 57, 57, "x", -1, { top: P.white, legs: P.navy, hair: P.ink, coat: P.scrub }, { right: "side", syringe: 1 }).pin = "injector";
   // The door to the medication room, left ajar into this room, with its handle.
   begin("door", R2, 3, { act: 5 });
   B(63, 0, 34, 68, 7, 34, P.white, P.sky); B(63, 8, 34, 68, 8, 34, P.sky, P.sky);
@@ -338,7 +361,7 @@ export function clinic() {
   put(52, 6, 21, P.deep, P.deep); put(52, 6, 26, P.deep, P.deep); B(52, 1, 18, 52, 1, 29, P.sky, P.sky);
   B(49, 11, 20, 50, 12, 22, P.sky, P.light); put(50, 11, 26, P.brand, P.brand); put(50, 12, 26, P.white, P.sky);
   // The nurse at the fridge, one hand on its open door.
-  person("nurse", R3, 53, 12, "x", -1, NURSE, { left: "side" });
+  person("nurse", R3, 53, 12, "x", -1, { ...NURSE, legs: P.scrub, longHair: false, bun: true }, { left: "side" });
 
   // ---------------- office (fine x 3..44, z 3..32) ----------------
   const R4 = 4;
@@ -354,7 +377,8 @@ export function clinic() {
   begin("desk chair", R4, 3);
   B(17, 0, 21, 22, 0, 21, P.deep, P.deep); B(19, 0, 20, 20, 0, 24, P.deep, P.deep); for (const [x, z] of [[17, 21], [22, 21], [19, 20], [20, 24]]) put(x, 0, z, P.ink, P.ink);
   B(19, 1, 21, 20, 3, 21, P.steel, P.steel);
-  B(17, 4, 19, 22, 4, 23, P.light, P.brand); B(17, 6, 23, 22, 9, 23, P.light, P.mid); B(18, 10, 23, 21, 10, 23, P.light, P.mid); B(19, 5, 23, 20, 5, 23, P.steel, P.steel);
+  // A low back, so the manager's shoulders and head show over it.
+  B(17, 4, 19, 22, 4, 23, P.light, P.brand); B(18, 6, 23, 21, 7, 23, P.light, P.mid); B(19, 5, 23, 20, 5, 23, P.steel, P.steel);
   begin("bookshelf", R4, 3);
   B(3, 0, 6, 6, 20, 23, P.white, P.white); del(5, 1, 7, 6, 5, 22); del(5, 7, 7, 6, 12, 22); del(5, 14, 7, 6, 19, 22);
   const books = [P.brand, P.light, P.deep, P.sky, P.mid];
@@ -375,10 +399,10 @@ export function clinic() {
   begin("chairs", R4, 3);
   B(41, 4, 19, 43, 4, 23, P.light, P.brand); B(43, 5, 19, 43, 10, 23, P.brand, P.brand);
   for (const [x, z] of [[41, 19], [41, 23], [43, 19], [43, 23]]) B(x, 0, z, x, 3, z, P.deep, P.deep);
-  plantAt(40, 28, R4);
-  // The manager at the desk, hands at the keyboard; the owner standing by the table with a clipboard.
+  plantAt(9, 28, R4);
+  // The manager at the desk, hands at the keyboard; the owner standing by the table with a clipboard, in a jacket.
   person("manager", R4, 17, 20, "x", -1, { top: P.navy, legs: P.ink, hair: P.deep }, { sit: 5, left: "fwd", right: "fwd" }).pin = "manager";
-  person("owner", R4, 31, 27, "x", 1, { top: P.mid, legs: P.navy, hair: P.ink, longHair: true }, { left: "clip", right: "clip" }).pin = "owner";
+  person("owner", R4, 31, 27, "x", 1, { top: P.mid, legs: P.navy, hair: P.ink, longHair: true, shirt: P.white }, { left: "clip", right: "clip" }).pin = "owner";
 
   // ---------------- out: hollow voxels dropped, occlusion and build layers added ----------------
   const has = (i, j, k) => vox.has(key(i, j, k));

@@ -93,7 +93,7 @@ if (mapBox) later(() => stillPainted(mapBox).then(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=f227e212"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=3887db86");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=07e83d15");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
