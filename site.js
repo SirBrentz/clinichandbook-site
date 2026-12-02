@@ -11,7 +11,9 @@ for (const input of document.querySelectorAll("[data-filter]")) {
   input.addEventListener("input", () => {
     const q = input.value.trim().toLowerCase();
     for (const it of items) it.hidden = q !== "" && !it.textContent.toLowerCase().includes(q);
-    for (const g of document.querySelectorAll(".gloss-group")) g.hidden = ![...g.querySelectorAll(".gloss-item")].some((i) => !i.hidden);
+    for (const g of document.querySelectorAll("[data-group]")) g.hidden = ![...g.querySelectorAll(input.dataset.filter)].some((i) => !i.hidden);
+    const none = document.querySelector("[data-none]");
+    if (none) none.hidden = items.some((i) => !i.hidden);
   });
 }
 
@@ -28,8 +30,9 @@ for (const b of document.querySelectorAll("[data-print]")) b.addEventListener("c
 
 const toggle = document.querySelector(".nav-toggle");
 if (toggle) {
-  const set = (open) => { nav.classList.toggle("menu-open", open); toggle.setAttribute("aria-expanded", String(open)); };
+  const label = toggle.querySelector("span");
+  const set = (open) => { nav.classList.toggle("menu-open", open); toggle.setAttribute("aria-expanded", String(open)); label.textContent = open ? "Close" : "Menu"; };
   toggle.addEventListener("click", () => set(!nav.classList.contains("menu-open")));
   addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
-  document.addEventListener("click", (e) => { if (!nav.contains(e.target)) set(false); });
+  document.addEventListener("click", (e) => { if (!toggle.contains(e.target) && (!e.target.closest(".nav-links") || e.target.closest("a"))) set(false); });
 }
