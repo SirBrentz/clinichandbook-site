@@ -1,5 +1,5 @@
 // Claims checker. Runs only in this browser: no network call, nothing saved.
-import RULES from "/tool-claims-rules.js";
+import RULES from "/tool-claims-rules.js?v=cdff9ba8";
 
 // Sample texts, written for this site. The clinics are made up.
 const SAMPLES = [
@@ -56,6 +56,7 @@ export function check(text) {
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 const box = $("claims-text");
+$("claims-form")?.addEventListener("submit", (e) => e.preventDefault());
 if (box) {
   const out = $("flags"), status = $("claims-status"), big = $("flag-n"), bigLabel = $("flag-label"), preview = $("preview"), previewWrap = $("preview-wrap"), clean = $("clean"), hint = $("flags-hint"), cut = $("cut");
   const CLEAN = "No flags from this list. That is not approval: this tool checks a short list of phrases and cannot read meaning, images or context.";

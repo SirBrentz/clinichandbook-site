@@ -25,6 +25,10 @@ const term = (slug, label) => [label, `/glossary/${slug}/`];
 
 const APPROVED = ["fda[- ]?(approved|cleared|certified|registered)", "approved by (the )?fda", "cleared by (the )?fda", "fda approval"];
 const GLP_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda)";
+const APPROVED_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda|rybelsus)";
+// Wording that presents a drug as a brand, used by the sentence rule below. SENTENCE stays inside one sentence.
+const BRAND_WORDS = "(compound(ed|ing)?|generic|our (own )?(semaglutide|tirzepatide|liraglutide|glp[- ]?1s?|formula|version|blend|shots?|injections?|medication|medicine)|same (results? |effects? |benefits? )?as)";
+const SENTENCE = "[^.!?\\n]{0,80}?";
 
 export default [
   // FDA status
@@ -71,6 +75,19 @@ export default [
     why: "A compounded drug is not FDA-approved. Do not present it as the same as a brand, or as its generic.",
     links: [GLP, sheet("semaglutide-wegovy", "Wegovy sheet"), sheet("tirzepatide-zepbound", "Zepbound sheet")],
   },
+  {
+    // An approved brand name in the same sentence as compounded, generic or "same as" wording, in either order.
+    // Source: FDA lists "the compounded drug is the same as an FDA-approved drug" as a red flag (compounded GLP-1 guide).
+    id: "glp-brand-sentence", family: "Compounded drugs", negatable: true,
+    match: [
+      `${BRAND_WORDS}${SENTENCE}\\b${APPROVED_BRANDS}`,
+      `${APPROVED_BRANDS}${SENTENCE}\\b${BRAND_WORDS}`,
+      `(just |works |work |acts |act |feels )?like ${APPROVED_BRANDS}`,
+      `(version|alternative|substitute|copy|dupe) (of|to|for) ${APPROVED_BRANDS}`,
+    ],
+    why: "FDA lists a claim that a compounded drug is the same as an FDA-approved drug as a warning sign. Compounded drugs are not FDA-approved. Check that the text does not present yours as the brand.",
+    links: [GLP, sheet("semaglutide-wegovy", "Wegovy sheet"), sheet("tirzepatide-zepbound", "Zepbound sheet"), term("ozempic", "Ozempic"), term("mounjaro", "Mounjaro")],
+  },
 
   // Brand names
   {
@@ -97,6 +114,18 @@ export default [
       { when: "phentermine", links: [sheet("phentermine", "Phentermine sheet")] },
       { when: "testosterone|\\btrt\\b", links: [sheet("testosterone-cypionate", "Testosterone sheet")] },
       { when: "\\bb[- ]?12\\b|cyanocobalamin", links: [sheet("cyanocobalamin-injection", "B12 injection sheet")] },
+    ],
+  },
+  {
+    // Plain "safe". Source: the Advertising health claims guide quotes the FTC: claims about the safety of a product need
+    // competent and reliable scientific evidence. "Natural", "painless" and "no downtime" are left out: no sourced line yet.
+    id: "safe", family: "Safety claim", negatable: true,
+    match: ["safe"],
+    why: "A claim about safety needs competent and reliable scientific evidence before you make it.",
+    links: [ADS, term("advertising-substantiation", "Substantiation")],
+    more: [
+      { when: "compound\\w*|semaglutide|tirzepatide|glp[- ]?1", links: [GLP] },
+      { when: "botox|dysport|xeomin|jeuveau|daxxify|toxin|neurotoxin|fillers?", links: [FDA] },
     ],
   },
   {

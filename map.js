@@ -1,4 +1,4 @@
-import * as THREE from "/three.module.min.js";
+import * as THREE from "/three.module.min.js?v=2992ecd7";
 
 const box = document.getElementById("map");
 if (box) {
@@ -7,7 +7,7 @@ if (box) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const css = (n) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(n).trim()).convertLinearToSRGB();
 
-  const data = await (await fetch("/us-dots.json")).json();
+  const data = await (await fetch("/us-dots.json?v=02543ed1")).json();
   let pages = {};
   try { const r = await fetch("/states.json"); if (r.ok) pages = await r.json(); } catch (e) {}
   const N = data.p.length / 3, S = data.states.length;
