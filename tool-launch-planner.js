@@ -1,6 +1,6 @@
 // Clinic launch planner. Every task links to the page of this site that states the fact and its source.
 // Tasks only restate lines that are already on those pages. Answers and ticks stay in this browser.
-import DATA from "/tool-launch-data.js?v=179e5479";
+import DATA from "/tool-launch-data.js?v=23225650";
 
 const SITE = "https://clinichandbook.com";
 const G = {
@@ -20,7 +20,7 @@ const G = {
   even: ["Break-even calculator", "/tools/break-even/"],
   claims: ["Claims checker", "/tools/claims-checker/"],
   own: ["Ownership by state", "/rules/ownership/"],
-  who: ["Who may inject, by state", "/rules/who-may-inject/"],
+  who: ["Who may inject: official lines by state", "/rules/who-may-inject/"],
   sup: ["Supervision by state", "/rules/supervision/"],
   exam: ["Exam before treatment, by state", "/rules/good-faith-exam/"],
   tele: ["Telehealth exam, by state", "/rules/telehealth-exam/"],
@@ -182,7 +182,9 @@ const detail = (kind, a) => {
     return lines.length ? linesBox(st, lines, note) : none(st, "the exam before treatment");
   }
   const what = { ownership: "who may own a clinic", who_may_inject: "who may inject", supervision: "supervision" }[kind];
-  return rec ? linesBox(st, rec.l, rec.n) : none(st, what);
+  // Who may inject: the lines travel with the same reading note as the state page, so a quoted line is never read as permission.
+  const note = kind === "who_may_inject" ? [rec && rec.n, "Being named in a line is not permission. Read each line and its source. Your board decides."].filter(Boolean).join(" ") : rec && rec.n;
+  return rec ? linesBox(st, rec.l, note) : none(st, what);
 };
 
 let current = [], ans = null, shown = new Set(), lastOwner = null;
