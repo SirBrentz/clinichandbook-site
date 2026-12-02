@@ -1,0 +1,278 @@
+// Clinic launch planner. Every task links to the page of this site that states the fact and its source.
+// Tasks only restate lines that are already on those pages. Answers and ticks stay in this browser.
+import DATA from "/tool-launch-data.js";
+
+const SITE = "https://clinichandbook.com";
+const G = {
+  open: ["Federal checklist", "/guides/opening-a-clinic/"],
+  osha: ["Bloodborne pathogens guide", "/guides/osha-bloodborne-pathogens/"],
+  clia: ["CLIA guide", "/guides/clia-waiver/"],
+  dea: ["DEA guide", "/guides/dea-and-controlled-substances/"],
+  hipaa: ["HIPAA guide", "/guides/hipaa-basics/"],
+  fda: ["Toxins and fillers guide", "/guides/fda-injectables-status/"],
+  glp: ["Compounded GLP-1 guide", "/guides/compounded-glp1/"],
+  iv: ["IV therapy guide", "/guides/iv-therapy/"],
+  ads: ["Advertising guide", "/guides/health-advertising/"],
+  inj: ["Injection safety lesson", "/training/injection-safety/"],
+  fdarep: ["Reporting to FDA lesson", "/training/reporting-to-fda/"],
+  photos: ["Patient photos lesson", "/training/patient-photos-and-authorization/"],
+  budget: ["Startup budget planner", "/tools/startup-budget/"],
+  even: ["Break-even calculator", "/tools/break-even/"],
+  claims: ["Claims checker", "/tools/claims-checker/"],
+  own: ["Ownership by state", "/rules/ownership/"],
+  who: ["Who may inject, by state", "/rules/who-may-inject/"],
+  sup: ["Supervision by state", "/rules/supervision/"],
+  exam: ["Exam before treatment, by state", "/rules/good-faith-exam/"],
+  tele: ["Telehealth exam, by state", "/rules/telehealth-exam/"],
+};
+const T = (slug, label) => [label, `/glossary/${slug}/`];
+const C = (slug, label) => [label, `/training/tracks/${slug}/`];
+const S = (slug, label) => [label, `/training/${slug}/`];
+
+const PHASES = ["Before you sign a lease", "Structure and oversight", "Licenses and registrations", "Safety and training", "Records and privacy", "Marketing", "Opening week"];
+
+// when(a) decides if a task is on your list. detail adds the lines on record for your state.
+const TASKS = [
+  // Before you sign a lease
+  { id: "own", p: 0, t: (a) => `Find out who may own a clinic in ${a.name || "your state"}.`, l: [G.own], d: "ownership" },
+  { id: "cpom", p: 0, t: () => "Learn what corporate practice of medicine means before you set up the company.", l: [T("corporate-practice-of-medicine", "Corporate practice of medicine")] },
+  { id: "mso", p: 0, w: (a) => ["np", "pa", "rn", "lay", ""].includes(a.owner), t: () => "If a company will run the business side, read what a management services organization may and may not do.", l: [T("management-services-organization", "Management services organization")] },
+  { id: "sites", p: 0, w: (a) => a.lab || a.cs, t: (a) => `Plan for each site: ${a.lab && a.cs ? "CLIA and DEA each need a separate certificate or registration" : a.lab ? "CLIA needs a separate certificate" : "DEA needs a separate registration"} for every location.`, l: [G.clia, G.dea], lw: (a) => [a.lab && G.clia, a.cs && G.dea].filter(Boolean) },
+  { id: "money", p: 0, t: () => "Price the opening, and the month the clinic pays for itself.", l: [G.budget, G.even] },
+  { id: "fed", p: 0, t: () => "Read the federal checklist once, end to end.", l: [G.open] },
+
+  // Structure and oversight
+  { id: "md", p: 1, t: () => "Read what a medical director is, and whether a non-owner physician may hold the role in your state.", l: [T("medical-director", "Medical director")] },
+  { id: "np", p: 1, w: (a) => a.owner === "np" || a.treat.has("np"), t: (a) => `Check the nurse practitioner practice environment in ${a.name || "your state"}.`, l: [T("full-practice-authority", "Full practice authority")], d: "np" },
+  { id: "cpa", p: 1, w: (a) => ["np", "pa"].includes(a.owner) || a.treat.has("np") || a.treat.has("pa"), t: () => "Find out if your NPs or PAs need a collaborative practice agreement.", l: [T("collaborative-practice-agreement", "Collaborative practice agreement")] },
+  { id: "inject", p: 1, w: (a) => a.inj || a.treat.size > 0, t: (a) => `Check who may inject in ${a.name || "your state"}.`, l: [G.who], d: "who_may_inject" },
+  { id: "sup", p: 1, w: (a) => [...a.treat].some((x) => x !== "md"), t: (a) => `Check supervision and delegation rules in ${a.name || "your state"}.`, l: [G.sup, T("delegation", "Delegation"), T("standing-order", "Standing order")], d: "supervision" },
+  { id: "exam", p: 1, w: (a) => a.rx, t: () => "Decide who does the exam before treatment, and whether it may be done by telehealth.", l: [G.exam, G.tele, T("good-faith-exam", "Good faith exam")], d: "exam" },
+  { id: "scope", p: 1, w: (a) => ["rn", "lpn", "est", "ma"].some((x) => a.treat.has(x)), t: () => "Check each person's scope of practice with the board that licenses them.", l: [T("scope-of-practice", "Scope of practice")], d: "boards" },
+  { id: "laser", p: 1, w: (a) => a.laser, t: (a) => `Read how FDA regulates medical lasers, then the laser lines on record for ${a.name || "your state"}.`, l: [T("medical-lasers", "Medical lasers")], d: "laser" },
+  { id: "esth", p: 1, w: (a) => a.skin || a.treat.has("est"), t: () => "Read what an esthetician license covers and where it stops.", l: [C("estheticians", "Estheticians course"), T("microneedling-devices", "Microneedling devices")] },
+
+  // Licenses and registrations
+  { id: "boards", p: 2, t: (a) => `Find the boards that license your staff in ${a.name || "your state"}.`, l: [], d: "boards" },
+  { id: "clia", p: 2, w: (a) => a.lab, t: () => "Apply for a CLIA certificate of waiver on Form CMS-116, through your State Agency.", l: [G.clia, T("clia-certificate-of-waiver", "CLIA certificate of waiver")] },
+  { id: "cliadir", p: 2, w: (a) => a.lab, t: () => "Name a laboratory director, and follow the maker's instructions for each test.", l: [G.clia] },
+  { id: "dea", p: 2, w: (a) => a.cs, t: () => "Register with DEA before you handle a controlled substance.", l: [G.dea, T("dea-registration", "DEA registration")] },
+  { id: "deastate", p: 2, w: (a) => a.cs, t: () => "Check your state's own controlled substance registration and monitoring program rules.", l: [G.dea, T("prescription-drug-monitoring-program", "Drug monitoring program")] },
+  { id: "ivmix", p: 2, w: (a) => a.iv, t: () => "Treat mixing an IV bag as drug compounding. Ask your state board of pharmacy what applies.", l: [G.iv] },
+  { id: "glp", p: 2, w: (a) => a.wl, t: () => "Read FDA's position on compounded semaglutide and tirzepatide, with its dates.", l: [G.glp] },
+  { id: "compsrc", p: 2, w: (a) => a.wl || (a.stock && (a.iv || a.inj)), t: () => "If you buy compounded drugs, know the source: 503A needs a prescription per patient, and 503B may supply office stock.", l: [T("compounding-503a", "503A compounding"), T("outsourcing-facility-503b", "503B outsourcing facility")] },
+
+  // Safety and training
+  { id: "ecp", p: 3, w: (a) => a.needles, t: () => "Write an Exposure Control Plan. Review it every year.", l: [G.osha] },
+  { id: "hepb", p: 3, w: (a) => a.needles, t: () => "Offer the hepatitis B vaccine within 10 working days of assignment.", l: [G.osha] },
+  { id: "bbptrain", p: 3, w: (a) => a.needles, t: () => "Train exposed staff at assignment and every year after.", l: [G.osha] },
+  { id: "sharps", p: 3, w: (a) => a.needles, t: () => "Put compliant sharps containers where sharps are used.", l: [G.osha, T("sharps", "Sharps")] },
+  { id: "afterstick", p: 3, w: (a) => a.needles, t: () => "Decide who arranges the medical evaluation after a needlestick.", l: [G.osha] },
+  { id: "onetime", p: 3, w: (a) => a.rx, t: () => "Teach the rule: one needle, one syringe, only one time.", l: [G.inj] },
+  { id: "vials", p: 3, w: (a) => a.stock && a.rx, t: () => "Date opened multi-dose vials. Never keep a single-dose vial for later.", l: [G.inj] },
+  { id: "lock", p: 3, w: (a) => a.cs, t: () => "Store controlled substances in a securely locked, substantially constructed cabinet.", l: [G.dea] },
+  { id: "source", p: 3, w: (a) => a.inj, t: () => "Buy toxins from a source you can trace. FDA has warned of counterfeit Botox.", l: [G.fda] },
+  { id: "medwatch", p: 3, w: (a) => a.rx || a.laser, t: () => "Name who decides on a MedWatch report to FDA, and a back-up.", l: [G.fdarep] },
+  { id: "sheets-inj", p: 3, w: (a) => a.inj, t: () => "Have injectors read the label sheet for each toxin you use.", l: [["Injectables sheets", "/training/#g-injectables"]] },
+  { id: "sheets-wl", p: 3, w: (a) => a.wl, t: () => "Have staff read the label sheet for each weight-loss drug you offer.", l: [["Weight management sheets", "/training/#g-weight-management"]] },
+  { id: "sheets-cs", p: 3, w: (a) => a.cs, t: () => "Have staff read the label sheets for controlled drugs, such as testosterone and phentermine.", l: [S("testosterone-cypionate", "Testosterone sheet"), S("phentermine", "Phentermine sheet")] },
+  { id: "c-mgr", p: 3, t: () => "Owner and manager: take the Managers and owners course.", l: [C("managers-and-owners", "Managers and owners")] },
+  { id: "c-rx", p: 3, w: (a) => a.owner === "md" || ["md", "np", "pa"].some((x) => a.treat.has(x)), t: () => "Prescribers and the medical director: take their course.", l: [C("prescribers-and-medical-directors", "Prescribers and medical directors")] },
+  { id: "c-rn", p: 3, w: (a) => ["np", "pa", "rn", "lpn"].some((x) => a.treat.has(x)), t: () => "Nurses and injectors: take their course.", l: [C("nurses-and-injectors", "Nurses and injectors")] },
+  { id: "c-est", p: 3, w: (a) => a.skin || a.treat.has("est"), t: () => "Estheticians: take their course.", l: [C("estheticians", "Estheticians")] },
+
+  // Records and privacy
+  { id: "hipaa", p: 4, t: (a) => (a.billing ? "You plan to bill a health plan electronically, the usual sign of a HIPAA covered entity. Confirm it." : "Find out if HIPAA covers your clinic. The test: do you send standard transactions, such as claims, electronically?"), l: [G.hipaa, T("hipaa-covered-entity", "Covered entity")] },
+  { id: "baa", p: 4, t: () => "If HIPAA covers you: sign a business associate contract before you share patient information.", l: [G.hipaa, T("business-associate", "Business associate")] },
+  { id: "npp", p: 4, t: () => "If HIPAA covers you: give each patient your privacy notice by the first visit, and post it.", l: [G.hipaa] },
+  { id: "risk", p: 4, t: () => "If HIPAA covers you: do a security risk analysis.", l: [G.hipaa] },
+  { id: "breach", p: 4, t: () => "If HIPAA covers you: write down how you would report a breach.", l: [G.hipaa] },
+  { id: "bbprec", p: 4, w: (a) => a.needles, t: () => "Keep training records 3 years, and staff exposure medical records for employment plus 30 years.", l: [G.osha] },
+  { id: "dearec", p: 4, w: (a) => a.cs, t: () => "Keep controlled substance records for at least 2 years.", l: [G.dea] },
+  { id: "photoform", p: 4, w: (a) => a.photos, t: () => "Use a separate written authorization for patient photos and stories.", l: [G.photos] },
+  { id: "photokeep", p: 4, w: (a) => a.photos, t: () => "Keep each signed authorization for six years.", l: [G.photos] },
+
+  // Marketing
+  { id: "evidence", p: 5, t: () => "Have evidence before you make a health or safety claim.", l: [G.ads, T("advertising-substantiation", "Substantiation")] },
+  { id: "checker", p: 5, t: () => "Run your ads, posts and website text through the claims checker.", l: [G.claims] },
+  { id: "endorse", p: 5, t: () => "Disclose any payment or free treatment given to someone who posts about you.", l: [G.ads] },
+  { id: "typical", p: 5, w: (a) => a.photos, t: () => "Show the result customers can generally expect. A \"results not typical\" line does not fix it.", l: [G.ads] },
+  { id: "fullface", p: 5, w: (a) => a.photos, t: () => "Treat a full-face photo as identifying, even without a name.", l: [G.photos] },
+  { id: "compclaim", p: 5, w: (a) => a.wl, t: () => "Never call a compounded drug FDA-approved, or a generic of a brand.", l: [G.glp, S("semaglutide-wegovy", "Wegovy sheet")] },
+  { id: "toxname", p: 5, w: (a) => a.inj, t: () => "Name the toxin product you use. Not every toxin is Botox.", l: [S("botox-cosmetic", "Botox Cosmetic sheet")] },
+  { id: "ivclaim", p: 5, w: (a) => a.iv, t: () => "Have evidence before you say what a drip does.", l: [G.iv] },
+
+  // Opening week
+  { id: "c-front", p: 6, t: () => "Front desk: finish the Front desk course.", l: [C("front-desk", "Front desk")] },
+  { id: "walk", p: 6, w: (a) => a.rx, t: () => "Walk each treatment room with the injection safety checklist.", l: [G.inj] },
+  { id: "mwpost", p: 6, w: (a) => a.rx || a.laser, t: () => "Post the MedWatch link and FDA's number where the nurses can find them.", l: [G.fdarep] },
+  { id: "dates", p: 6, w: (a) => a.needles || a.lab || a.cs, t: (a) => `Put the renewal dates on a calendar: ${[a.needles && "plan review and training (yearly)", a.lab && "CLIA waiver (2 years at most)", a.cs && "DEA inventory (every 2 years)"].filter(Boolean).join(", ")}.`, l: [], lw: (a) => [a.needles && G.osha, a.lab && G.clia, a.cs && G.dea].filter(Boolean) },
+  { id: "track", p: 6, t: () => "Track the first month against your break-even point.", l: [G.even] },
+];
+
+const KEY = "ch:" + location.pathname;
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const form = $("plan-form"), list = $("plan-list");
+const byState = Object.fromEntries(DATA.states.map((s) => [s.s, s]));
+
+const sel = form.elements.state;
+sel.insertAdjacentHTML("beforeend", DATA.states.map((s) => `<option value="${esc(s.s)}">${esc(s.n)}</option>`).join(""));
+
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) {}
+let done = saved.done || {};
+const restore = (v) => {
+  if (!v) return;
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === "checkbox") el.checked = (v[el.name] || []).includes(el.value);
+    else if (el.type === "radio") el.checked = v[el.name] === el.value;
+    else if (el.tagName === "SELECT" && v[el.name] != null) el.value = v[el.name];
+  }
+};
+restore(saved.form);
+
+const readForm = () => {
+  const v = {};
+  for (const el of form.elements) {
+    if (!el.name) continue;
+    if (el.type === "checkbox") { v[el.name] = v[el.name] || []; if (el.checked) v[el.name].push(el.value); }
+    else if (el.type === "radio") { if (el.checked) v[el.name] = el.value; else v[el.name] = v[el.name] || ""; }
+    else v[el.name] = el.value;
+  }
+  return v;
+};
+const answers = (v) => {
+  const svc = new Set(v.svc), st = byState[v.state] || null;
+  const a = { st, name: st ? st.n : "", owner: v.owner || "", treat: new Set(v.treat), inj: svc.has("inj"), wl: svc.has("wl"), iv: svc.has("iv"), laser: svc.has("laser"), skin: svc.has("skin"), lab: svc.has("lab"), cs: svc.has("cs"), sharp: svc.has("sharp"), photos: v.more.includes("photos"), stock: v.more.includes("stock"), billing: v.more.includes("billing") };
+  a.rx = a.inj || a.wl || a.iv || a.cs;
+  a.needles = a.rx || a.lab || a.sharp;
+  return a;
+};
+
+const link = ([label, href]) => `<a href="${esc(href)}" data-url="${esc(SITE + href)}">${esc(label)}</a>`;
+const boardLinks = (st) => st.b.map(([n, u]) => `<a href="${esc(u)}" rel="noopener">${esc(n)}</a>`).join("");
+const stateLink = (st) => `<a href="/rules/${esc(st.s)}/" data-url="${esc(SITE)}/rules/${esc(st.s)}/">Sources on the ${esc(st.n)} page</a>`;
+const linesBox = (st, lines, note) => `<details class="rec"><summary>On record for ${esc(st.n)}: ${lines.length} ${lines.length === 1 ? "line" : "lines"}</summary><ul>${lines.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${note ? `<p class="rec-note">${esc(note)}</p>` : ""}<p class="rec-src">${stateLink(st)}</p></details>`;
+const none = (st, what) => `<div class="rec rec--none"><p>No ${what} on record here yet for ${esc(st.n)}. Ask your board:</p><p class="rec-boards">${boardLinks(st)}</p></div>`;
+const pickState = `<p class="rec rec--none">Pick your state above to see what is on record.</p>`;
+
+const detail = (kind, a) => {
+  const st = a.st;
+  if (!kind) return "";
+  if (!st) return pickState;
+  if (kind === "boards") return `<div class="rec"><p class="rec-boards">${boardLinks(st)}</p><p class="rec-src">${stateLink(st)}</p></div>`;
+  if (kind === "np") {
+    const c = DATA.np[st.np];
+    return c ? `<div class="rec"><p><strong>${esc(c[0])}</strong> (AANP's summary of state law). ${esc(c[1])}</p><p class="rec-src">${stateLink(st)}</p></div>` : none(st, "NP practice environment");
+  }
+  if (kind === "laser") {
+    const lines = ["who_may_inject", "supervision", "exam"].flatMap((k) => (st.r[k] ? st.r[k].l : [])).filter((x) => /laser|IPL|light based/i.test(x));
+    return lines.length ? linesBox(st, lines, "") : none(st, "laser rule");
+  }
+  const rec = st.r[kind];
+  if (kind === "exam") {
+    const lines = [...(rec ? rec.l : []), ...(st.r.telehealth_exam ? st.r.telehealth_exam.l : [])];
+    const note = [rec && rec.n, st.r.telehealth_exam && st.r.telehealth_exam.n].filter(Boolean)[0] || "";
+    return lines.length ? linesBox(st, lines, note) : none(st, "exam rule");
+  }
+  const what = { ownership: "ownership rule", who_may_inject: "rule on who may inject", supervision: "supervision rule" }[kind];
+  return rec ? linesBox(st, rec.l, rec.n) : none(st, what);
+};
+
+let current = [], ans = null, shown = new Set();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ form: readForm(), done })); } catch (e) {} };
+
+const render = () => {
+  ans = answers(readForm());
+  current = TASKS.filter((t) => !t.w || t.w(ans));
+  const openDetails = new Set([...list.querySelectorAll("details[open]")].map((d) => d.closest("[data-id]").dataset.id));
+  list.innerHTML = PHASES.map((ph, i) => {
+    const ts = current.filter((t) => t.p === i);
+    if (!ts.length) return "";
+    return `<section class="phase" data-phase="${i}"><h3><span class="ph-n"><b>${i + 1}</b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span>${esc(ph)}<small class="ph-count"></small></h3><ul class="tasks">${ts.map((t) => {
+      const links = t.lw ? t.lw(ans) : t.l;
+      return `<li class="task${done[t.id] ? " is-done" : ""}${shown.has(t.id) ? "" : " is-new"}" data-id="${t.id}"><label><input type="checkbox" ${done[t.id] ? "checked" : ""}><span class="box" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="tt"><span class="tx">${esc(t.t(ans))}</span></span></label>${links.length ? `<p class="task-links">${links.map(link).join("")}</p>` : ""}${detail(t.d, ans)}</li>`;
+    }).join("")}</ul></section>`;
+  }).join("");
+  shown = new Set(current.map((t) => t.id));
+  for (const id of openDetails) { const d = list.querySelector(`[data-id="${id}"] details`); if (d) d.open = true; }
+  progress();
+};
+
+const progress = () => {
+  const n = current.length, k = current.filter((t) => done[t.id]).length;
+  $("done-n").textContent = String(k);
+  $("total-n").textContent = String(n);
+  const bar = $("bar");
+  bar.style.width = (n ? (k / n) * 100 : 0) + "%";
+  const pb = $("progress");
+  pb.setAttribute("aria-valuenow", String(k)); pb.setAttribute("aria-valuemax", String(n));
+  $("plan-out").classList.toggle("is-complete", n > 0 && k === n);
+  for (const sec of list.querySelectorAll(".phase")) {
+    const ids = [...sec.querySelectorAll("[data-id]")].map((li) => li.dataset.id);
+    const k2 = ids.filter((id) => done[id]).length, full = k2 === ids.length;
+    sec.classList.toggle("is-complete", full);
+    sec.querySelector(".ph-count").textContent = full ? "Done" : `${k2} of ${ids.length}`;
+  }
+  const a = ans, svc = [a.inj && "injectables", a.wl && "weight-loss medication", a.iv && "IV therapy", a.laser && "lasers or devices", a.skin && "skin care only", a.lab && "lab tests", a.cs && "controlled substances", a.sharp && "other sharps"].filter(Boolean);
+  $("summary").textContent = `${a.name || "No state picked"}. ${svc.length ? svc.join(", ").replace(/^./, (c) => c.toUpperCase()) : "No services picked"}.`;
+};
+
+list.addEventListener("change", (e) => {
+  const box = e.target.closest(".task input[type=checkbox]");
+  if (!box) return;
+  const li = box.closest("[data-id]");
+  if (box.checked) done[li.dataset.id] = 1; else delete done[li.dataset.id];
+  li.classList.toggle("is-done", box.checked);
+  if (box.checked) { li.classList.remove("just"); void li.offsetWidth; li.classList.add("just"); setTimeout(() => li.classList.remove("just"), 900); }
+  const sec = li.closest(".phase"), was = sec.classList.contains("is-complete");
+  save(); progress();
+  const k = current.filter((t) => done[t.id]).length;
+  $("status").textContent = k === current.length ? "Every task ticked." : !was && sec.classList.contains("is-complete") ? `${PHASES[+sec.dataset.phase]}: done.` : `${k} of ${current.length} done.`;
+});
+form.addEventListener("change", () => { render(); save(); $("status").textContent = `Your list has ${current.length} tasks.`; });
+form.addEventListener("submit", (e) => e.preventDefault());
+
+$("clear-ticks").addEventListener("click", () => {
+  if (!Object.keys(done).length) return;
+  if (!confirm("Clear every tick on this list?")) return;
+  done = {}; save(); render(); $("status").textContent = "Ticks cleared.";
+});
+$("start-over").addEventListener("click", () => {
+  if (!confirm("Clear your answers and every tick?")) return;
+  form.reset(); done = {}; try { localStorage.removeItem(KEY); } catch (e) {} render(); $("status").textContent = "Answers and ticks cleared.";
+});
+
+const asText = () => {
+  const out = ["Clinic launch plan, from clinichandbook.com/tools/launch-planner/", $("summary").textContent, "A starting map, not legal advice. State and local requirements go beyond this list.", `${current.filter((t) => done[t.id]).length} of ${current.length} done.`];
+  PHASES.forEach((ph, i) => {
+    const ts = current.filter((t) => t.p === i);
+    if (!ts.length) return;
+    out.push("", ph.toUpperCase());
+    for (const t of ts) {
+      out.push(`[${done[t.id] ? "x" : " "}] ${t.t(ans)}`);
+      const links = (t.lw ? t.lw(ans) : t.l).map(([, h]) => SITE + h);
+      if (t.d && ans.st) links.push(`${SITE}/rules/${ans.st.s}/`);
+      for (const h of [...new Set(links)]) out.push("    " + h);
+    }
+  });
+  return out.join("\n");
+};
+$("copy").addEventListener("click", async () => {
+  const text = asText();
+  let ok = false;
+  try { await navigator.clipboard.writeText(text); ok = true; } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+  }
+  $("status").textContent = ok ? "Copied as text." : "Copy did not work in this browser. Use Print instead.";
+});
+$("print").addEventListener("click", () => print());
+let wasOpen = [];
+addEventListener("beforeprint", () => { wasOpen = [...list.querySelectorAll("details")].map((d) => d.open); list.querySelectorAll("details").forEach((d) => (d.open = true)); });
+addEventListener("afterprint", () => { list.querySelectorAll("details").forEach((d, i) => (d.open = !!wasOpen[i])); });
+
+render();
