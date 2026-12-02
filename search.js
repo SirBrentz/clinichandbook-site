@@ -143,12 +143,12 @@ const SECTIONS = [["/rules/", "Rules by state"], ["/training/", "Training"], ["/
 function wire(input, list, hl, empty, onGo) {
   let active = -1, opts = [], seq = 0;
   const setActive = (i, scroll = true) => {
-    opts.forEach((o) => o.setAttribute("aria-selected", "false"));
+    opts.forEach((o) => o.firstChild.setAttribute("aria-selected", "false"));
     active = opts.length ? (i + opts.length) % opts.length : -1;
     if (active < 0) { input.removeAttribute("aria-activedescendant"); hl.classList.remove("is-on"); return; }
     const o = opts[active];
-    o.setAttribute("aria-selected", "true");
-    input.setAttribute("aria-activedescendant", o.id);
+    o.firstChild.setAttribute("aria-selected", "true");
+    input.setAttribute("aria-activedescendant", o.firstChild.id);
     hl.style.transform = `translateY(${o.offsetTop}px)`;
     hl.style.height = o.offsetHeight + "px";
     if (!hl.classList.contains("is-on")) { hl.style.transition = "none"; void hl.offsetWidth; hl.style.transition = ""; hl.classList.add("is-on"); }
@@ -187,11 +187,10 @@ function wire(input, list, hl, empty, onGo) {
       for (const p of g.ps) {
         const li = document.createElement("li");
         li.className = "sr-o";
-        li.id = `${list.id}-${n}`;
-        li.setAttribute("role", "option");
-        li.setAttribute("aria-selected", "false");
+        // The link itself is the option (a link may take that role), so no control sits inside another.
+        li.setAttribute("role", "none");
         li.style.setProperty("--n", String(Math.min(n, 9)));
-        li.innerHTML = `<a href="${esc(p.u)}" tabindex="-1"><span class="sr-t">${mark(p.t, raw)}</span><span class="sr-d">${esc(p.d)}</span></a>`;
+        li.innerHTML = `<a href="${esc(p.u)}" id="${list.id}-${n}" role="option" aria-selected="false" tabindex="-1"><span class="sr-t">${mark(p.t, raw)}</span><span class="sr-d">${esc(p.d)}</span></a>`;
         list.append(li);
         opts.push(li);
         n++;

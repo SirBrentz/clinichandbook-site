@@ -51,11 +51,27 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
 if (document.querySelector("canvas.field")) later(() => import("/field.js?v=baca4e77"));
 const mapBox = document.getElementById("map");
-if (mapBox) later(() => {
+// The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
+// Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is
+// decoded); elsewhere, two frames after decoding. Never more than 2.5 s.
+const stillPainted = (box) => new Promise((res) => {
+  let over = false;
+  const go = () => { if (!over) { over = true; res(); } };
+  const m = getComputedStyle(box, "::before").backgroundImage.match(/url\("?([^")]+)"?\)/);
+  const img = new Image();
+  let decoded = Infinity;
+  const ready = m && img.decode ? ((img.src = m[1]), img.decode().catch(() => {})) : Promise.resolve();
+  ready.then(() => { decoded = performance.now(); });
+  if (!(PerformanceObserver.supportedEntryTypes || []).includes("largest-contentful-paint")) { ready.then(() => requestAnimationFrame(() => requestAnimationFrame(go))); return; }
+  const po = new PerformanceObserver((l) => { if (l.getEntries().some((e) => e.element === box || e.startTime >= decoded)) { po.disconnect(); go(); } });
+  po.observe({ type: "largest-contentful-paint", buffered: true });
+  setTimeout(() => { po.disconnect(); go(); }, 2500);
+});
+if (mapBox) later(() => stillPainted(mapBox).then(() => {
   if (!("IntersectionObserver" in window)) { import("/map.js?v=16511f15"); return; }
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
-});
+}));
 if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=7f0f7ee8");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
@@ -137,7 +153,7 @@ if (toggle && menu) {
 
 // Site search: the panel and its index load on first use. "/" opens it on a keyboard; the 404 page searches the missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=fc7276ac"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=417e7480"));
 const openSearch = (from, q = "") => loadSearch().then((m) => m.open({ q, from, openLayer, closeLayer, lockScroll, trapTab }));
 for (const b of document.querySelectorAll("[data-search-open]")) {
   b.addEventListener("click", () => { setMenu(false, { restore: false }); openSearch(b); });
@@ -193,8 +209,9 @@ const chipNav = document.querySelector(".list-tools .jump");
 if (chipNav && chipNav.querySelector('a[href^="#g-"]')) {
   const chips = [...chipNav.querySelectorAll('a[href^="#g-"]')];
   const groups = chips.map((a) => document.getElementById(a.getAttribute("href").slice(1)));
-  chipNav.setAttribute("role", "group");
-  for (const a of chips) a.setAttribute("aria-pressed", "false");
+  // With the script on, each chip is a toggle button (the link stays the fallback without it); Space presses it too.
+  for (const a of chips) { a.setAttribute("role", "button"); a.setAttribute("aria-pressed", "false"); }
+  chipNav.addEventListener("keydown", (e) => { if (e.key === " " && e.target.closest('a[href^="#g-"]')) { e.preventDefault(); e.target.closest("a").click(); } });
   document.querySelector('[data-filter=".sheet-item"]')?.addEventListener("input", () => chips.forEach((c) => c.setAttribute("aria-pressed", "false")));
   chipNav.addEventListener("click", (e) => {
     const a = e.target.closest('a[href^="#g-"]');
@@ -247,24 +264,19 @@ document.addEventListener("click", (e) => {
 // Find your state: a select that goes straight to the state page.
 for (const sel of document.querySelectorAll("select[data-go]")) sel.addEventListener("change", () => { if (sel.value) location.href = sel.value; });
 
-// On this page, on a phone: a quiet bar under the nav, built from the desktop table of contents.
-const toc = document.querySelector(".with-toc > .toc");
+// On this page, on a phone: a quiet bar under the nav. The build writes it beside the desktop table of contents (shown
+// only with the script on), so it is in place at first paint; here it only opens and closes.
+const otp = document.querySelector(".with-toc > .otp");
 let otpCur = null;
-if (toc) {
-  const otp = document.createElement("div");
-  otp.className = "otp";
-  otp.innerHTML = `<button type="button" class="otp-btn" aria-expanded="false" aria-controls="otp-list"><span class="otp-k">On this page</span><span class="otp-cur"></span><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M2.5 4.5L6 8l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ol class="otp-list" id="otp-list"></ol>`;
+if (otp) {
   const list = otp.querySelector("ol");
-  for (const a of toc.querySelectorAll("a[href^='#']")) { const li = document.createElement("li"); li.append(a.cloneNode(true)); list.append(li); }
   const btn = otp.querySelector("button");
   otpCur = otp.querySelector(".otp-cur");
-  otpCur.textContent = list.querySelector("a")?.textContent || "";
   const set = (open) => { otp.classList.toggle("is-open", open); btn.setAttribute("aria-expanded", String(open)); };
   btn.addEventListener("click", () => set(!otp.classList.contains("is-open")));
   list.addEventListener("click", (e) => { if (e.target.closest("a")) set(false); });
   document.addEventListener("click", (e) => { if (!otp.contains(e.target)) set(false); });
   addEventListener("keydown", (e) => { if (e.key === "Escape") set(false); });
-  toc.parentElement.prepend(otp);
   document.documentElement.classList.add("has-otp");
 }
 

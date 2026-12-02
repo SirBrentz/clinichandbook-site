@@ -25,7 +25,7 @@ export function calc(compute) {
     peek = document.createElement("button");
     peek.type = "button";
     peek.className = "calc-peek";
-    peek.innerHTML = '<span class="cp-k">Result</span><span class="cp-v"></span><span class="cp-l"></span><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    peek.innerHTML = '<span class="cp-k">Result</span> <span class="cp-v"></span> <span class="cp-l"></span><svg viewBox="0 0 12 12" fill="none" aria-hidden="true"><path d="M6 10V2M2.5 5.5L6 2l3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     document.body.append(peek);
     let formIn = false, cardIn = false;
     const show = () => peek.classList.toggle("is-in", formIn && !cardIn && matchMedia("(max-width: 899px)").matches);
@@ -34,7 +34,9 @@ export function calc(compute) {
     addEventListener("resize", show);
     peek.addEventListener("click", () => card.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" }));
   }
-  const mark = () => { card?.classList.toggle("is-example", !mine); tag.hidden = mine; if (peek) { peek.classList.toggle("is-example", !mine); peek.querySelector(".cp-k").textContent = mine ? "Result" : "Example"; } };
+  // The button's name starts with the words it shows (Result or Example, the figure, its label), so voice control matches.
+  const name = () => { if (peek) peek.setAttribute("aria-label", `${peek.querySelector(".cp-k").textContent} ${peek.querySelector(".cp-v").textContent} ${peek.querySelector(".cp-l").textContent}`.replace(/\s+/g, " ").trim() + ". Go to the full result."); };
+  const mark = () => { card?.classList.toggle("is-example", !mine); tag.hidden = mine; if (peek) { peek.classList.toggle("is-example", !mine); peek.querySelector(".cp-k").textContent = mine ? "Result" : "Example"; name(); } };
   mark();
 
   // The headline figure rolls a short step toward its new value: up when it grows, down when it shrinks.
@@ -63,7 +65,7 @@ export function calc(compute) {
       peek.querySelector(".cp-v").textContent = big.textContent;
       peek.querySelector(".cp-l").textContent = bigLabel?.textContent || "";
       peek.classList.toggle("neg", big.classList.contains("neg"));
-      peek.setAttribute("aria-label", `Result: ${big.textContent} ${bigLabel?.textContent || ""}. Go to the full result.`);
+      name();
     }
     if (mine) try { const s = {}; for (const el of form.elements) if (el.name) s[el.name] = el.value; localStorage.setItem(key, JSON.stringify(s)); } catch (e) {}
   };
