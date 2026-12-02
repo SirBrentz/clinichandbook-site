@@ -262,6 +262,10 @@ if (course && courseEl) {
     const nextBtn = document.getElementById("course-next");
     const open = course.modules.findIndex((m) => !state.m[m.slug]);
     const started = open > 0 || course.modules.some((m) => { const seen = opened(course.slug, m.slug); return m.steps.some((h) => seen.has(h)); });
+    const pn = document.getElementById("prog-n");
+    if (pn) pn.textContent = String(passed);
+    const up = document.getElementById("prog-up");
+    if (up) { up.hidden = open < 0; if (open >= 0) document.getElementById("prog-up-t").textContent = `Module ${open + 1}: ${course.modules[open].title}`; }
     nextBtn.href = open < 0 ? "#certificate" : course.modules[open].href;
     nextBtn.querySelector("span").textContent = open < 0 ? "Get your certificate" : started ? `Continue with module ${open + 1}` : "Start module 1";
     const note = document.getElementById("progress-note");
@@ -351,5 +355,7 @@ for (const tile of document.querySelectorAll("[data-course-tile]")) {
   const total = +tile.dataset.total;
   const tag = tile.querySelector("[data-progress]");
   if (tag) tag.textContent = passed >= total ? "Complete, certificate ready" : `${passed} of ${total} passed`;
+  const go = tile.querySelector("[data-go]");
+  if (go) go.textContent = passed >= total ? "Certificate" : "Continue";
   tile.classList.add("has-progress");
 }

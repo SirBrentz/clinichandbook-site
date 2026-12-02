@@ -93,7 +93,7 @@ if (mapBox) later(() => stillPainted(mapBox).then(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=5f6e87a4"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=70c30fae");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=9ebdc5a9");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -277,6 +277,15 @@ document.addEventListener("click", (e) => {
   pop.innerHTML = `<span class="cp-name"><a href="${link.getAttribute("href")}" target="_blank" rel="noopener nofollow">${name}<span class="vh"> (opens in a new tab)</span></a></span><q></q><span class="cp-foot"><span>${date}</span><a href="#${li.id}">Source ${li.id.slice(1)} in the list</a></span>`;
   pop.querySelector("q").textContent = li.querySelector("blockquote").textContent;
   if (host.matches("li, dd, td")) host.append(pop); else host.after(pop);
+  // On a phone, a card inside an indented list item or a narrow definition cell takes the full width of the text column.
+  if (host.matches("li, dd") && matchMedia("(max-width: 699px)").matches) {
+    const col = host.closest(".prose") || host.closest(".wrap");
+    if (col) {
+      const cs = getComputedStyle(col), r = col.getBoundingClientRect(), p = pop.getBoundingClientRect();
+      const left = r.left + parseFloat(cs.paddingLeft), w = r.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      if (p.width < w - 4) { pop.classList.add("cite-pop--wide"); pop.style.marginLeft = `${Math.round(left - p.left)}px`; pop.style.width = `${Math.round(w)}px`; }
+    }
+  }
   unfold(pop);
   a.setAttribute("aria-expanded", "true");
   a.dataset.pop = pop.id;
