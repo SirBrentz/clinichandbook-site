@@ -85,7 +85,9 @@ export function search(X, raw) {
     if (alias) { const k = alias.indexOf(p.u); if (k >= 0) sc = (fuzzy ? 800 : 1000) - k * 10; }
     if (p.nt === q) sc = Math.max(sc, 950);
     else if (p.nk.includes(q)) sc = Math.max(sc, 900);
-    else if (q.length > 2 && p.nt.startsWith(q)) sc = Math.max(sc, 700);
+    // A title that starts with the query comes before a subject or keyword match ("botox cos": the Botox Cosmetic sheet);
+    // the closer the word it completes, the higher ("bot": Botox before Botulinum).
+    else if (q.length > 2 && p.nt.startsWith(q)) { const e = p.nt.indexOf(" ", q.length); sc = Math.max(sc, 920 + Math.max(0, 20 - ((e < 0 ? p.nt.length : e) - q.length))); }
     else if (q.length > 2 && p.nk.some((k) => k.startsWith(q))) sc = Math.max(sc, 650);
     if (!sc) {
       // Each word must be found: in the title or keywords first (worth most), then headings, then body words.

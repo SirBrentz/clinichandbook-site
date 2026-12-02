@@ -145,7 +145,7 @@ if (course && form) {
   const showScore = () => scoreEl.scrollIntoView({ behavior: smooth(), block: "center" });
 
   const clear = () => {
-    for (const q of qs) { q.classList.remove("is-right", "is-wrong"); q.querySelector(".q-why").hidden = true; for (const l of q.querySelectorAll("label")) l.classList.remove("is-answer"); }
+    for (const q of qs) { q.classList.remove("is-right", "is-wrong"); q.querySelector(".q-miss")?.remove(); q.querySelector(".q-why").hidden = true; for (const l of q.querySelectorAll("label")) l.classList.remove("is-answer"); }
   };
 
   form.addEventListener("submit", (e) => {
@@ -166,6 +166,10 @@ if (course && form) {
       if (ok) right++;
       q.classList.toggle("is-right", ok);
       q.classList.toggle("is-wrong", !ok);
+      // A missed question: a small label by its number; the card itself stays calm, only the options are marked.
+      const miss = q.querySelector(".q-miss");
+      if (!ok && !miss) q.querySelector("legend").insertAdjacentHTML("beforeend", '<span class="q-miss">Missed</span>');
+      else if (ok && miss) miss.remove();
       q.querySelector(".q-why").hidden = false;
       for (const l of q.querySelectorAll("label")) l.classList.toggle("is-answer", l.querySelector("input").value === q.dataset.a);
     }

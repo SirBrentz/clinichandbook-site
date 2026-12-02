@@ -70,7 +70,8 @@ if (box) {
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     const visH = 2 * 5.4 * Math.tan((30 * Math.PI) / 360);
-    const sc = Math.min((visH * camera.aspect) / 4.3, visH / 2.5);
+    // 4.45 x 2.62 units: the map with a margin, so Alaska, Hawaii and the Florida keys never touch the box edge
+    const sc = Math.min((visH * camera.aspect) / 4.45, visH / 2.62);
     group.scale.setScalar(sc);
     uniforms.uPx.value = Math.max(1.5, sc * (h / 330) * 3.0) * dpr;
   };

@@ -35,13 +35,34 @@ onScroll();
 const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }, { threshold: 0.12 });
 document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
 
+// List filters. A name that starts with what was typed comes first, then a name with a word that starts with it, then
+// anything else that contains it ("ne": Nebraska, Nevada and New York before Connecticut). An empty filter puts the
+// list back in its own order. When nothing matches, the note under the box offers to clear it.
 for (const input of document.querySelectorAll("[data-filter]")) {
   const items = [...document.querySelectorAll(input.dataset.filter)];
+  const home = new Map(items.map((it, i) => [it, i]));
+  const nameOf = (it) => (it.querySelector("strong") || it).textContent.trim().toLowerCase();
+  const rank = (it, q) => { const n = nameOf(it); return n.startsWith(q) ? 0 : n.split(/[^a-z0-9]+/).some((w) => w.startsWith(q)) ? 1 : 2; };
+  const none = document.querySelector("[data-none]");
+  if (none && !none.querySelector(".sr-try")) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sr-try";
+    b.textContent = "Clear filter";
+    b.addEventListener("click", () => { input.value = ""; input.dispatchEvent(new Event("input")); input.focus(); });
+    none.classList.add("filter-none");
+    none.append(" ", b);
+  }
   input.addEventListener("input", () => {
     const q = input.value.trim().toLowerCase();
     for (const it of items) it.hidden = q !== "" && !it.textContent.toLowerCase().includes(q);
+    const byParent = new Map();
+    for (const it of items) { const p = it.parentElement; if (!byParent.has(p)) byParent.set(p, []); byParent.get(p).push(it); }
+    for (const [p, its] of byParent) {
+      const order = its.slice().sort((a, b) => (q ? (a.hidden - b.hidden) || (rank(a, q) - rank(b, q)) : 0) || home.get(a) - home.get(b));
+      if (order.some((it, i) => p.children[i] !== it)) p.append(...order);
+    }
     for (const g of document.querySelectorAll("[data-group]")) g.hidden = ![...g.querySelectorAll(input.dataset.filter)].some((i) => !i.hidden);
-    const none = document.querySelector("[data-none]");
     if (none) none.hidden = items.some((i) => !i.hidden);
   });
 }
@@ -68,11 +89,11 @@ const stillPainted = (box) => new Promise((res) => {
   setTimeout(() => { po.disconnect(); go(); }, 2500);
 });
 if (mapBox) later(() => stillPainted(mapBox).then(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=16511f15"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=5f6e87a4"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=5f6e87a4"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=ea885543");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=70c30fae");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -153,7 +174,7 @@ if (toggle && menu) {
 
 // Site search: the panel and its index load on first use. "/" opens it on a keyboard; the 404 page searches the missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=b0befee4"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=9692c682"));
 const openSearch = (from, q = "") => loadSearch().then((m) => m.open({ q, from, openLayer, closeLayer, lockScroll, trapTab }));
 for (const b of document.querySelectorAll("[data-search-open]")) {
   b.addEventListener("click", () => { setMenu(false, { restore: false }); openSearch(b); });
