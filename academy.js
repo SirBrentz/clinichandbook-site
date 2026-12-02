@@ -252,7 +252,8 @@ if (course && courseEl) {
     // Time left: the reading time of the modules not yet passed.
     const left = course.modules.filter((m) => !state.m[m.slug]).reduce((a, m) => a + (+m.min || 0), 0);
     const leftEl = document.getElementById("progress-left");
-    if (leftEl) { leftEl.hidden = !left; leftEl.textContent = passed ? `About ${left} minutes left.` : `About ${left} minutes in all.`; }
+    // Shown only part way through: the head already says the whole time. The head script marks the same case (has-left) before first paint.
+    if (leftEl) { const on = passed > 0 && left > 0; leftEl.hidden = !on; document.documentElement.classList.toggle("has-left", on); if (on) leftEl.textContent = `About ${left} minutes left.`; }
     paintTrack(state, paintSegs(state, course.slug, true));
     const nextBtn = document.getElementById("course-next");
     const open = course.modules.findIndex((m) => !state.m[m.slug]);
