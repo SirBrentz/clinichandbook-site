@@ -27,15 +27,34 @@ function paintSegs(state, slug, animate) {
   for (const li of lis) li.classList.toggle("is-done", !!state.m[li.dataset.seg] && (!animate || shown.includes(li.dataset.seg)));
   void ol.offsetWidth;
   let n = 0;
+  const fresh = {};
   for (const li of lis) {
     const i = li.querySelector("i");
     i.style.transition = "";
-    if (animate && state.m[li.dataset.seg] && !li.classList.contains("is-done")) { i.style.transitionDelay = `${0.15 + n++ * 0.12}s`; li.classList.add("is-done"); }
+    if (animate && state.m[li.dataset.seg] && !li.classList.contains("is-done")) { fresh[li.dataset.seg] = 0.15 + n * 0.12; i.style.transitionDelay = `${0.15 + n++ * 0.12}s`; li.classList.add("is-done"); }
   }
   if (animate) store.set(key, JSON.stringify(Object.keys(state.m)));
+  return fresh;
 }
 
+// A passed module's square on a course track fills: once at rest, or, just passed, landing with its segment.
+function paintTrack(state, fresh = {}) {
+  for (const li of document.querySelectorAll("[data-track], .modules [data-module]")) {
+    const slug = li.dataset.track || li.dataset.module;
+    const was = li.classList.contains("is-passed");
+    li.classList.toggle("is-passed", !!state.m[slug]);
+    if (state.m[slug] && slug in fresh && !reduced()) {
+      li.style.setProperty("--d", fresh[slug] + 0.1 + "s");
+      li.classList.remove("is-fresh"); void li.offsetWidth; li.classList.add("is-fresh");
+    } else if (!state.m[slug] || was) li.classList.remove("is-fresh");
+  }
+}
+
+// The test result: the figure counts up while the meter fills to the same point, past or short of the pass mark.
+const resultTop = (pct) => `<span class="qs-top" aria-hidden="true"><span class="qs-big">0%</span><span class="qs-meter" style="--p:${pct / 100}"><i></i><b></b><small>Pass 80%</small></span></span>`;
 function countUp(el, to) {
+  const meter = el.parentElement.querySelector(".qs-meter");
+  if (meter) requestAnimationFrame(() => requestAnimationFrame(() => meter.classList.add("is-on")));
   if (reduced()) { el.textContent = to + "%"; return; }
   const t0 = performance.now(), ms = 650;
   const step = (now) => { const p = Math.min(1, (now - t0) / ms); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))) + "%"; if (p < 1) requestAnimationFrame(step); };
@@ -80,7 +99,7 @@ if (course && form) {
   const nextEl = document.getElementById("m-next");
   const passedEl = document.getElementById("m-passed");
 
-  const paint = () => {
+  const paint = (fresh) => {
     const seen = visited();
     for (const li of document.querySelectorAll(".reading [data-href]")) {
       const on = seen.has(li.dataset.href);
@@ -90,6 +109,7 @@ if (course && form) {
     const { state } = load(course.slug, course.version);
     const r = state.m[slug];
     paintSegs(state, course.slug, false);
+    paintTrack(state, fresh && typeof fresh === "object" && !fresh.type ? fresh : {});
     passedEl.hidden = !r;
     if (r && !nextEl.classList.contains("is-go")) { nextEl.classList.add("is-go", "is-still"); requestAnimationFrame(() => requestAnimationFrame(() => nextEl.classList.remove("is-still"))); }
     const certLink = nextEl.querySelector("[data-cert-link]");
@@ -145,18 +165,18 @@ if (course && form) {
       if (all && !state.done) state.done = todayIso();
       save(course.slug, state);
       scoreEl.className = "quiz-score is-pass";
-      scoreEl.innerHTML = `<span class="qs-big" aria-hidden="true">0%</span><span class="qs-text"><strong>Passed. ${right} of ${qs.length} correct.</strong>${all ? "Every module is passed. Your certificate is ready on the course page." : "Saved in this browser."}</span>`;
+      scoreEl.innerHTML = `${resultTop(pct)}<span class="qs-text"><strong>Passed. ${right} of ${qs.length} correct.</strong>${all ? "Every module is passed. Your certificate is ready on the course page." : "Saved in this browser."}</span>`;
       countUp(scoreEl.querySelector(".qs-big"), pct);
       const certLink = nextEl.querySelector("[data-cert-link]");
       if (certLink) certLink.textContent = all ? "Get your certificate" : "Back to the course";
       nextEl.classList.remove("is-still");
       nextEl.classList.add("is-go");
-      paint();
+      paint(prev ? {} : { [slug]: 0.35 });
       showScore();
     } else {
       const missed = qs.filter((q) => q.classList.contains("is-wrong"));
       scoreEl.className = "quiz-score";
-      scoreEl.innerHTML = `<span class="qs-big" aria-hidden="true">0%</span><span class="qs-text"><strong>${right} of ${qs.length} correct. Not passed yet.</strong>You need 80%. Read the note under each question you missed, then try again. <a href="#" class="qs-go">Go to the first missed question</a> <span class="qs-missed">(${missed.map((q) => "Q" + (qs.indexOf(q) + 1)).join(", ")})</span></span>`;
+      scoreEl.innerHTML = `${resultTop(pct)}<span class="qs-text"><strong>${right} of ${qs.length} correct. Not passed yet.</strong>You need 80%. Read the note under each question you missed, then try again. <a href="#" class="qs-go">Go to the first missed question</a> <span class="qs-missed">(${missed.map((q) => "Q" + (qs.indexOf(q) + 1)).join(", ")})</span></span>`;
       countUp(scoreEl.querySelector(".qs-big"), pct);
       scoreEl.querySelector(".qs-go").addEventListener("click", (e) => {
         e.preventDefault();
@@ -209,7 +229,7 @@ if (course && courseEl) {
       tag.textContent = text;
     }
     document.getElementById("progress-text").textContent = passed === total ? `All ${total} modules passed.` : `${passed} of ${total} modules passed.`;
-    paintSegs(state, course.slug, true);
+    paintTrack(state, paintSegs(state, course.slug, true));
     const nextBtn = document.getElementById("course-next");
     const open = course.modules.findIndex((m) => !state.m[m.slug]);
     const started = open > 0 || course.modules.some((m) => m.steps.some((h) => seen.has(h)));
@@ -257,6 +277,21 @@ if (course && courseEl) {
     document.body.classList.add("print-certificate");
     if (!had) addEventListener("afterprint", () => document.body.classList.remove("print-certificate"), { once: true });
     print();
+  });
+
+  // The sample certificate is a small preview; a tap shows it at full width. It grows from where it sits (transform only).
+  const peek = courseEl.querySelector(".cert-peek");
+  const zoom = peek && peek.querySelector(".cert-zoom");
+  if (zoom) zoom.addEventListener("click", () => {
+    const frame = peek.querySelector(".cert-frame");
+    const a = frame.getBoundingClientRect();
+    const open = !peek.classList.contains("is-open");
+    peek.classList.toggle("is-open", open);
+    zoom.setAttribute("aria-expanded", String(open));
+    zoom.setAttribute("aria-label", open ? "Show the sample certificate smaller" : "Show the sample certificate larger");
+    const b = frame.getBoundingClientRect();
+    if (reduced() || !frame.animate || !b.width) return;
+    frame.animate([{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 420, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" });
   });
 
   // Check a certificate: recompute the record ID from the details typed in. It proves only that they belong together.

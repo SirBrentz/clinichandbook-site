@@ -31,11 +31,11 @@ const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requ
 if (document.querySelector("canvas.field")) later(() => import("/field.js?v=5d9a2f4e"));
 const mapBox = document.getElementById("map");
 if (mapBox) later(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=bf80bc34"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=bf80bc34"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=16511f15"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=16511f15"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 });
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=1e382f76");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=6d33e764");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -171,26 +171,17 @@ if (chipNav && chipNav.querySelector('a[href^="#g-"]')) {
     const f = document.querySelector('[data-filter=".sheet-item"]');
     if (f && f.value) { f.value = ""; f.dispatchEvent(new Event("input")); }
     chips.forEach((c, i) => { const me = c === a && on; c.setAttribute("aria-pressed", String(me)); if (groups[i]) groups[i].hidden = on && c !== a; });
+    if (chipNav.scrollWidth > chipNav.clientWidth) chipNav.scrollTo({ left: a.offsetLeft - chipNav.offsetLeft - 16, behavior: calm() ? "auto" : "smooth" });
   });
 }
 
 // A citation marker opens its quote under the sentence, instead of jumping to the list at the bottom.
-// The quote grows open from nothing, so the text below slides down instead of jumping.
+// The card settles in under the sentence (opacity and transform, 320 ms; its rule draws down beside it in CSS).
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const POP_EASE = "cubic-bezier(0.4, 0, 0.2, 1)";
-const shut = { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px", opacity: 0 };
-const unfold = (el) => {
-  if (calm() || !el.animate) return;
-  const cs = getComputedStyle(el);
-  const full = { height: el.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 };
-  el.style.overflow = "hidden"; el.style.boxSizing = "content-box";
-  el.animate([shut, { ...full, opacity: 0.6, offset: 0.55 }, full], { duration: 420, easing: POP_EASE }).onfinish = () => { el.style.overflow = ""; el.style.boxSizing = ""; };
-};
+const unfold = (el) => { if (!calm()) el.classList.add("is-in"); };
 const fold = (el) => {
   if (calm() || !el.animate) { el.remove(); return; }
-  const cs = getComputedStyle(el);
-  el.style.overflow = "hidden"; el.style.boxSizing = "content-box";
-  el.animate([{ height: el.offsetHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) + "px", paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginTop: cs.marginTop, marginBottom: cs.marginBottom, opacity: 1 }, shut], { duration: 300, easing: POP_EASE }).onfinish = () => el.remove();
+  el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 180, easing: "ease-out", fill: "forwards" }).onfinish = () => el.remove();
 };
 document.addEventListener("click", (e) => {
   const a = e.target.closest(".cite a[href^='#s']");
@@ -287,4 +278,4 @@ document.addEventListener("click", (e) => { const a = e.target.closest("a[href^=
 const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const t = document.getElementById(id); if (!t?.closest("details:not([open])")) return; unfoldTo(id); requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "instant" })); };
 addEventListener("hashchange", showHash);
 showHash();
-addEventListener("beforeprint", () => document.querySelectorAll(".more-lines, .src-fold, .fr-older").forEach((d) => { d.open = true; }));
+addEventListener("beforeprint", () => document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold").forEach((d) => { d.open = true; }));

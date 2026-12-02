@@ -234,7 +234,9 @@ const progress = () => {
   $("total-n").textContent = String(n);
   const bar = $("bar"), w = (n ? (k / n) * 100 : 0) + "%";
   barW = w;
-  if (barReady) bar.style.width = w; else { barReady = true; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = barW; })); }
+  // The hairline advances by transform only, so a tick never moves the layout.
+  const sx = (v) => `scaleX(${parseFloat(v) / 100})`;
+  if (barReady) bar.style.transform = sx(w); else { barReady = true; requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transform = sx(barW); })); }
   const pb = $("progress");
   pb.setAttribute("aria-valuenow", String(k)); pb.setAttribute("aria-valuemax", String(n));
   $("plan-out").classList.toggle("is-complete", n > 0 && k === n);
@@ -290,6 +292,10 @@ const asText = () => {
   });
   return out.join("\n");
 };
+// Copy confirms in place: the label lifts out, "Copied" with a drawn tick takes its place, then the label returns.
+const copyBtn = $("copy");
+copyBtn.innerHTML = `<span class="cp-l">${copyBtn.textContent.trim()}</span><span class="cp-ok" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none"><path d="M3.5 8.5l3 3L12.5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Copied</span>`;
+let copyT = 0;
 $("copy").addEventListener("click", async () => {
   const text = asText();
   let ok = false;
@@ -299,6 +305,7 @@ $("copy").addEventListener("click", async () => {
     ta.remove();
   }
   $("status").textContent = ok ? "Copied as text." : "Copy did not work in this browser. Use Print instead.";
+  if (ok) { clearTimeout(copyT); copyBtn.classList.remove("is-copied"); void copyBtn.offsetWidth; copyBtn.classList.add("is-copied"); copyT = setTimeout(() => copyBtn.classList.remove("is-copied"), 1600); }
 });
 $("print").addEventListener("click", () => print());
 let wasOpen = [];

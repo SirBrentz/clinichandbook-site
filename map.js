@@ -25,15 +25,17 @@ if (box) {
   geo.setAttribute("aState", new THREE.BufferAttribute(st, 1));
   geo.setAttribute("aRnd", new THREE.BufferAttribute(rnd, 1));
   geo.setAttribute("aRec", new THREE.BufferAttribute(rec, 1));
-  const uniforms = { uPx: { value: 4 }, uSel: { value: -1 }, uPrev: { value: -1 }, uK: { value: 0 }, uIn: { value: reduce ? 1 : 0 }, uTime: { value: 0 }, uInk: { value: css("--ink") }, uHot: { value: css("--brand") }, uDeep: { value: css("--deep") } };
+  // The drawn-ahead map (map-still.svg) is already on screen, so the live dots start in place, in ink, and the states on
+  // record resolve to blue once the canvas has faded in over it.
+  const uniforms = { uPx: { value: 4 }, uSel: { value: -1 }, uPrev: { value: -1 }, uK: { value: 0 }, uIn: { value: 1 }, uRes: { value: reduce ? 1 : 0 }, uTime: { value: 0 }, uInk: { value: css("--ink") }, uHot: { value: css("--brand") }, uDeep: { value: css("--deep") } };
   const pts = new THREE.Points(geo, new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
     vertexShader: /* glsl */ `
-      attribute float aState, aRnd, aRec; uniform float uPx, uSel, uPrev, uK, uIn, uTime; varying float vS; varying float vA; varying float vR;
+      attribute float aState, aRnd, aRec; uniform float uPx, uSel, uPrev, uK, uIn, uRes, uTime; varying float vS; varying float vA; varying float vR;
       void main(){
         float a = (1.0 - step(0.5, abs(aState - uSel))) * uK;
         float b = (1.0 - step(0.5, abs(aState - uPrev))) * (1.0 - uK);
-        float sel = max(a, b);
+        float sel = max(a, b) * uRes;
         float t = clamp(uIn*1.5 - aRnd*0.5, 0.0, 1.0); t = t*t*(3.0-2.0*t);
         vec3 p = position;
         p.z += sel*0.1 + sin(uTime*0.8 + position.x*2.2 + position.y*1.4)*0.012;
@@ -41,7 +43,8 @@ if (box) {
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
         gl_Position = projectionMatrix * mv;
         gl_PointSize = uPx * (1.0 + sel*0.75) * (5.4 / -mv.z);
-        vS = sel; vR = aRec; vA = t * (0.34 + aRnd*0.3 + aRec*0.3 + sel);
+        float r = aRec * clamp(uRes * 1.6 - aRnd * 0.6, 0.0, 1.0);
+        vS = sel; vR = r; vA = t * (0.34 + aRnd*0.3 + r*0.3 + sel);
       }`,
     fragmentShader: /* glsl */ `
       uniform vec3 uInk, uHot, uDeep; varying float vS; varying float vA; varying float vR;
@@ -90,13 +93,15 @@ if (box) {
     label.innerHTML = `${name}${pages[name] ? ` <small>${pages[name].r ? "Rules on record" : "Boards only so far"}</small>` : ""}`;
   };
 
-  let seen = false, tIn = 0, sel = -1, k = 0, shown = -2, ry = 0, rx = -0.5, last = performance.now(), t0 = last;
+  let seen = false, live = 0, sel = -1, k = 0, shown = -2, ry = 0, rx = -0.5, last = performance.now(), t0 = last;
   new IntersectionObserver((es) => { seen = es[0].isIntersecting; }, { threshold: 0.2 }).observe(box);
   const frame = (now) => {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     if (seen) {
       const time = (now - t0) / 1000;
-      if (!reduce) { tIn = Math.min(1, tIn + dt / 1.6); uniforms.uIn.value = tIn; uniforms.uTime.value = time; }
+      // First frame drawn: the canvas fades in over the still map (0.45 s, CSS); then 0.7 s of states resolving to blue.
+      if (!live) { live = now; requestAnimationFrame(() => box.classList.add("is-live")); }
+      if (!reduce) { uniforms.uTime.value = time; uniforms.uRes.value = Math.min(1, Math.max(0, (now - live - 380) / 700)); }
       ry += ((ptr.on ? ptr.x * 0.14 : Math.sin(time * 0.3) * 0.06) - ry) * Math.min(1, dt * 2.2);
       rx += ((-0.5 + (ptr.on ? ptr.y * -0.06 : 0)) - rx) * Math.min(1, dt * 2.2);
       group.rotation.y = ry; group.rotation.x = rx;
