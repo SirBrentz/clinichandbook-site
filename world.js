@@ -9,6 +9,7 @@ const box = document.querySelector(".w-x");
 const stage = box && box.querySelector(".w-stage");
 const canvas = stage && stage.querySelector("canvas");
 const W = (window.__world = { mode: root.dataset.world || "off", view: "clinic", frames: 0, renders: 0, instances: 0, drawCalls: 0, idle: true, ready: false, longTasks: [], setup: {} });
+const drive = { want: null, run: null };
 
 try {
   new PerformanceObserver((l) => { for (const e of l.getEntries()) (W.ready ? (W.longTasksLater = W.longTasksLater || []) : W.longTasks).push(Math.round(e.duration)); }).observe({ type: "longtask", buffered: true });
@@ -32,7 +33,8 @@ const yieldNow = () => new Promise((r) => setTimeout(r, 0));
 const fail = (why) => {
   W.error = String(why && why.message ? why.message : why);
   root.dataset.world = W.mode = "off";
-  stage && (stage.hidden = true);
+  // A page that keeps its poster (data-keep-poster) keeps the stage: the still stays where the model was.
+  stage && !box.hasAttribute("data-keep-poster") && (stage.hidden = true);
   if (box) for (const d of box.querySelectorAll(".w-more")) d.open = true;
   if (box) for (const el of box.querySelectorAll("[role=tab], [role=tablist], [role=tabpanel], [role=presentation]")) { el.removeAttribute("role"); el.removeAttribute("aria-selected"); el.removeAttribute("tabindex"); }
 };
@@ -50,6 +52,10 @@ if (box && stage && (W.mode === "live" || W.mode === "still")) {
   let started = false;
   const EV = ["pointerdown", "pointermove", "keydown", "touchstart", "wheel"];
   const go = () => { if (started) return; started = true; for (const e of EV) removeEventListener(e, go, true); W.startedAt = Math.round(performance.now()); main(ui).catch(fail); };
+  // Another page can drive the scene: document.dispatchEvent(new CustomEvent("world:go", { detail: { view, state } })).
+  // view is one of the explorer's views; state, a state's name, lifts that state on the map. Before the scene is ready
+  // the last request waits, and asking starts the scene.
+  document.addEventListener("world:go", (e) => { drive.want = e.detail || {}; if (drive.run) drive.run(drive.want); else go(); });
   const afterLoad = (f) => (document.readyState === "complete" ? f() : addEventListener("load", f, { once: true }));
   if (!W.poster) afterLoad(() => requestAnimationFrame(() => setTimeout(go, 0)));
   else {
@@ -697,6 +703,8 @@ async function main(ui) {
     if (to.every((v, i) => Math.abs(v - home.to[i]) < 1e-4)) return;
     home.from = home.cur.slice(); home.to = to; home.t0 = now(); kick();
   };
+  // A state chosen from outside (world:go) stays lifted: pointing at another state and away returns to it.
+  let pinS = -1;
 
   const setView = (name, how = {}) => {
     if (!NAMES.includes(name)) name = "clinic";
@@ -724,7 +732,7 @@ async function main(ui) {
   function makePins() {
     const layer = document.createElement("div");
     layer.className = "w-pins";
-    box.querySelector(".w-tabs").after(layer);
+    (box.querySelector(".w-tabs") || stage).after(layer);
     for (const panel of box.querySelectorAll(".w-panel[data-room]")) {
       let n = 0;
       for (const a of panel.querySelectorAll("a[data-pin]")) {
@@ -998,10 +1006,12 @@ async function main(ui) {
   // Test hook: a point on a state's own cells, on screen (a cell a little off its middle, clear of the landmark).
   W.stateAt = (nm) => { const s = dots.states.indexOf(nm), cells = stateCells[s]; if (!cells || !cells.length) return null; const c = stateHome[s], o = cells.reduce((b, q) => (Math.abs(q.gx - c.gx) + Math.abs(q.gy - c.gy) === 3 ? q : b), c); v3.set(mapX(o.gx), MAP_Y + cs * stepH(s), mapZ(o.gy)).project(camera); const rc = canvas.getBoundingClientRect(); return { x: rc.left + (v3.x * 0.5 + 0.5) * rc.width, y: rc.top + (-v3.y * 0.5 + 0.5) * rc.height }; };
   const objTag = (o) => ({ at: [o.def.at[0], o.def.at[1] + 0.5, o.def.at[2]], text: o.label });
+  // Tell the page what was chosen in the model; false when a listener took it (preventDefault).
+  const pick = (detail) => document.dispatchEvent(new CustomEvent("world:pick", { cancelable: true, detail }));
   const point = (p) => {
     const was = pointed;
     pointed = p;
-    if (was && was.kind === "state" && (!p || p.kind !== "state" || p.id !== was.id)) { setLift(lifts.S, -1); moveHome(-1); }
+    if (was && was.kind === "state" && (!p || p.kind !== "state" || p.id !== was.id)) { setLift(lifts.S, pinS); moveHome(pinS); }
     setLift(lifts.A, p && p.kind === "room" ? p.id : -1);
     setLift(lifts.O, p && p.kind === "obj" ? p.id : p && p.kind === "fig" ? p.f.obj + 1 : -1);
     if (!p) tagged = panelTag;
@@ -1055,7 +1065,8 @@ async function main(ui) {
   canvas.addEventListener("click", (e) => {
     if (moved) { moved = false; return; }
     const p = pickAt(e.clientX, e.clientY);
-    if (st.view === "your-state") { if (p) { const nm = dots.states[p.id]; if (pages[nm]) location.href = `/rules/${pages[nm].slug}/`; } return; }
+    // A page listening for world:pick may take the choice itself (preventDefault) instead of the state page opening.
+    if (st.view === "your-state") { if (p) { const nm = dots.states[p.id]; if (pages[nm] && pick({ state: nm })) location.href = `/rules/${pages[nm].slug}/`; } return; }
     if (!p) { if (st.view !== "clinic") setView("clinic"); return; }
     if (p.kind === "obj") {
       // A mouse click follows the link; on touch the first tap lifts and names the object, the second follows it.
@@ -1063,6 +1074,7 @@ async function main(ui) {
       tapSel = p.id; point(p); return;
     }
     const room = p.kind === "room" ? p.r : M.ROOMS.find((r) => r.id === p.f.room);
+    pick({ view: room.key, fig: p.kind === "fig" ? p.f.role : null });
     point(null);
     pressRoom(room.id, () => setView(room.key));
   });
@@ -1181,6 +1193,16 @@ async function main(ui) {
   // the model wakes. Without a poster (?build) the canvas fades in and the clinic assembles.
   st.wake0 = W.poster && !still && start === "clinic" ? now() : -1;
   W.replayWake = () => { st.wake0 = now(); W.built = false; kick(); };
+  // world:go from the page: go to a view and, on the map, lift the chosen state and keep it lifted; in a room, fig (a
+  // person's role: front-desk, injector, manager, owner) steps that person up and names them, as pointing at them does.
+  drive.run = (d) => {
+    const s = typeof d.state === "string" ? dots.states.indexOf(d.state) : -1;
+    pinS = -1;
+    setView(d.view || "clinic");
+    if (st.view === "your-state" && s >= 0) { pinS = s; setLift(lifts.S, s); moveHome(s); panelTag = tagged = stateTag(s); kick(); }
+    const f = d.fig && st.view !== "your-state" ? figBoxes.find((b) => b.role === d.fig) : null;
+    if (f && ROLE_TAG[f.role]) { setLift(lifts.O, f.obj + 1); panelTag = tagged = { at: [f.head[0], f.head[1] + 0.9, f.head[2]], text: ROLE_TAG[f.role] }; kick(); }
+  };
   if (W.poster) canvas.style.transition = "none";
   loop();
   root.classList.add("w-on");
@@ -1188,10 +1210,13 @@ async function main(ui) {
   mark("first frame");
   W.ready = true;
   kick();
+  if (drive.want) drive.run(drive.want);
 }
 
 // ---------- the tabs and the card: they work as soon as the page runs, before the scene is ready ----------
 function setupUI() {
+  // A page without the explorer's tabs and cards (it drives the scene with world:go): the view is only remembered.
+  if (!box.querySelector(".w-tabs ol")) { let cur = "clinic"; return { onSelect: null, current: () => cur, select(name) { cur = name; } }; }
   const tabs = [...box.querySelectorAll(".w-tabs a[data-view]")];
   const panels = new Map([...box.querySelectorAll(".w-panel")].map((p) => [p.id, p]));
   const list = box.querySelector(".w-tabs ol");
