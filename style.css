@@ -111,6 +111,12 @@ a { color: inherit; }
 .paths em svg { width: 12px; height: 12px; transition: transform var(--slow) var(--ease); }
 .paths a:hover em svg { transform: translateX(5px); }
 
+.picks { padding-block: 0 clamp(60px, 8vw, 110px); }
+.picks section, .picks .row { margin-bottom: 22px; }
+.tiles--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.proof { list-style: none; margin: 26px 0 0; padding: 0; display: grid; gap: 0; border-top: 1px solid var(--line); max-width: 24rem; }
+.proof li { display: flex; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 0.93rem; color: var(--muted); }
+.proof b { font-weight: 500; font-size: 1.25rem; letter-spacing: -0.03em; color: var(--ink); min-width: 4.5rem; }
 .method { padding-block: clamp(30px, 5vw, 70px) clamp(80px, 11vw, 150px); }
 .method-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 30px 80px; align-items: start; }
 .method-in > div > p { margin-top: 16px; max-width: 38ch; font-size: 1.05rem; }
@@ -244,7 +250,7 @@ a { color: inherit; }
   .method-in, .tool, .foot-in, .with-toc { grid-template-columns: minmax(0, 1fr); }
   .toc { display: none; } .tool-out { position: static; }
   .row .btn { display: none; }
-  .tiles, .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tiles, .tiles--4, .paths { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .paths li:nth-child(3) { border-left: 0; } .paths li:nth-child(n+3) { border-top: 1px solid var(--line); }
   .stats { grid-template-columns: minmax(0, 1fr); }
   .gloss-group { grid-template-columns: 34px minmax(0, 1fr); } .gloss-item a { grid-template-columns: minmax(0, 1fr); }
@@ -252,7 +258,7 @@ a { color: inherit; }
   .nav-links a { padding: 8px 9px; }
 }
 @media (max-width: 560px) {
-  .grid, .tiles, .paths { grid-template-columns: minmax(0, 1fr); }
+  .grid, .tiles, .tiles--4, .paths { grid-template-columns: minmax(0, 1fr); }
   .paths li + li { border-left: 0; border-top: 1px solid var(--line); }
   .f { grid-template-columns: minmax(0, 1fr) 112px; } .word span { display: none; }
 }
