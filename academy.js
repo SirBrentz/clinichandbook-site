@@ -2,7 +2,7 @@
 // One key per course, "ch:course:<slug>", holding { v: course version, m: { <module>: { s, d } }, done }.
 // A stored version that differs from the page's version is ignored, so a changed course starts fresh.
 
-import { roll, swapButton } from "/motion.js?v=5291460d";
+import { roll, swapButton, stepVars } from "/motion.js?v=196f01ba";
 
 const PASS = 0.8;
 const store = {
@@ -184,7 +184,13 @@ if (course && form) {
     }
     const pct = Math.round((right / qs.length) * 100);
     const pass = right / qs.length >= PASS;
-    swap?.show(`${right} of ${qs.length} correct`, { mark: pass, working: true, hold: 2400 });
+    // Each option ticks off in the order the cells fill on the button: a right answer's box fills from its corner, a wrong
+    // choice takes a red outline that steps in. Once per check; nothing under reduced motion.
+    const cells = qs.map((q) => q.classList.contains("is-right"));
+    form.style.setProperty("--tick-gap", Math.min(60, Math.floor(180 / qs.length)) + "ms");
+    qs.forEach((q, k) => q.style.setProperty("--qk", k));
+    form.classList.remove("is-graded"); void form.offsetWidth; form.classList.add("is-graded");
+    swap?.show(`${right} of ${qs.length} correct`, { mark: pass, working: true, hold: 2400, cells });
     if (pass) {
       const { state } = load(course.slug, course.version);
       const prev = state.m[slug];
@@ -215,7 +221,7 @@ if (course && form) {
       showScore();
     }
   });
-  form.addEventListener("reset", () => { swap?.back(); clear(); window.chShuffle?.(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
+  form.addEventListener("reset", () => { swap?.back(); clear(); form.classList.remove("is-graded"); window.chShuffle?.(); scoreEl.textContent = ""; scoreEl.className = "quiz-score"; nextEl.classList.remove("is-go"); });
 }
 
 /* ---------- course page ---------- */
@@ -244,6 +250,29 @@ if (course && courseEl) {
     hint.hidden = !!name;
   };
 
+  // The rail between modules: the connector of each passed module lays itself as 4px squares down to the next module, a
+  // square at a time, once it is in view. A pass just made builds its own gap after its number fills; otherwise the whole
+  // run builds when the course is the first page opened in a session. Stops at the learner's current module.
+  const railList = courseEl.querySelector(".modules");
+  let railIO = null;
+  const buildRail = (state, fresh) => {
+    if (!railList || reduced() || !("IntersectionObserver" in window)) return;
+    const lis = [...railList.querySelectorAll(":scope > li")].filter((li, i, all) => i < all.length - 1 && state.m[li.dataset.module]);
+    // First view: the first inner page of the session (the head script's px-first, no extra storage), and only once.
+    const first = document.documentElement.classList.contains("px-first") && !railList.dataset.built;
+    railList.dataset.built = "1";
+    const build = Object.keys(fresh).length ? lis.filter((li) => li.dataset.module in fresh) : first ? lis : [];
+    if (!build.length) return;
+    railIO?.disconnect();
+    railList.classList.remove("is-build");
+    railList.querySelectorAll(".is-b").forEach((li) => li.classList.remove("is-b"));
+    build.forEach((li) => li.classList.add("is-b"));
+    const lead = Object.keys(fresh).length ? Math.round((Math.max(...build.map((li) => fresh[li.dataset.module])) + 0.1 + 0.22) * 1000) : 0;
+    stepVars(build, "y", lead);
+    railIO = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { railIO.disconnect(); railList.classList.add("is-build"); } }, { threshold: 0.3 });
+    railIO.observe(railList);
+  };
+
   const paint = () => {
     const { state, stale } = load(course.slug, course.version);
     let passed = 0;
@@ -268,7 +297,9 @@ if (course && courseEl) {
     const leftEl = document.getElementById("progress-left");
     // Shown only part way through: the head already says the whole time. The head script marks the same case (has-left) before first paint.
     if (leftEl) { const on = passed > 0 && left > 0; leftEl.hidden = !on; document.documentElement.classList.toggle("has-left", on); if (on) leftEl.textContent = `About ${left} minutes left.`; }
-    paintTrack(state, paintSegs(state, course.slug, true));
+    const fresh = paintSegs(state, course.slug, true) || {};
+    paintTrack(state, fresh);
+    buildRail(state, fresh);
     const nextBtn = document.getElementById("course-next");
     const open = course.modules.findIndex((m) => !state.m[m.slug]);
     const started = open > 0 || course.modules.some((m) => { const seen = opened(course.slug, m.slug); return m.steps.some((h) => seen.has(h)); });
@@ -342,7 +373,7 @@ if (course && courseEl) {
     zoom.setAttribute("aria-label", open ? "Show the sample certificate smaller" : "Show the sample certificate larger");
     const b = frame.getBoundingClientRect();
     if (reduced() || !frame.animate || !b.width) return;
-    frame.animate([{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 400, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)" });
+    frame.animate([{ transformOrigin: "0 0", transform: `translate(${a.left - b.left}px, ${a.top - b.top}px) scale(${a.width / b.width})` }, { transformOrigin: "0 0", transform: "none" }], { duration: 400, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
   });
 
   document.getElementById("reset").addEventListener("click", () => {

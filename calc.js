@@ -45,7 +45,7 @@ export function calc(compute) {
   // The headline figure rolls digit by digit to its new value (motion.js): the real text changes at once, an aria-hidden
   // layer of the same characters rolls over it, so nothing shifts and nothing wrong is ever read out.
   let first = true;
-  const motion = typeof window !== "undefined" && big ? import("/motion.js?v=5291460d") : null;
+  const motion = typeof window !== "undefined" && big ? import("/motion.js?v=196f01ba") : null;
   const own = (el) => [...el.childNodes].filter((n) => !(n.classList && n.classList.contains("rd"))).map((n) => n.textContent).join("");
   const roll = (before) => {
     if (first || !big || calm() || own(big) === before) return;

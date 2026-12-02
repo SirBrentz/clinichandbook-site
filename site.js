@@ -93,7 +93,7 @@ if (mapBox) later(() => stillPainted(mapBox).then(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=f227e212"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=b4256a7c");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=3887db86");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -247,12 +247,20 @@ if (chipNav && chipNav.querySelector('a[href^="#g-"]')) {
 }
 
 // A citation marker opens its quote under the sentence, instead of jumping to the list at the bottom.
-// The card settles in under the sentence (opacity and transform, 320 ms; its rule draws down beside it in CSS).
+// The card grows from its top edge, then a brand line passes once over the quote (motion.js grow). Closing: the text
+// goes first, then the box folds up, then the card is taken away.
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const unfold = (el) => { if (!calm()) el.classList.add("is-in"); };
+let motionMod = null;
+const motion = () => (motionMod ||= import("/motion.js?v=196f01ba"));
+const unfold = (el) => {
+  if (calm()) return;
+  el.classList.add("is-pre");
+  motion().then((m) => { el.classList.remove("is-pre"); m.grow(el, { scan: true }); }, () => el.classList.remove("is-pre"));
+};
 const fold = (el) => {
   if (calm() || !el.animate) { el.remove(); return; }
-  el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 120, easing: "cubic-bezier(0.22, 0.8, 0.24, 1)", fill: "forwards" }).onfinish = () => el.remove();
+  el.classList.add("is-closing");
+  motion().then((m) => m.shrink(el)).then(() => el.remove());
 };
 document.addEventListener("click", (e) => {
   const a = e.target.closest(".cite a[href^='#s']");
@@ -261,7 +269,7 @@ document.addEventListener("click", (e) => {
   if (!li || !li.closest(".sources")) return;
   e.preventDefault();
   const host = a.closest("li, p, dd, td") || a.parentElement;
-  const open = host.querySelector(":scope > .cite-pop") || (host.nextElementSibling?.classList.contains("cite-pop") ? host.nextElementSibling : null);
+  const open = host.querySelector(":scope > .cite-pop:not(.is-closing)") || (host.nextElementSibling?.classList.contains("cite-pop") && !host.nextElementSibling.classList.contains("is-closing") ? host.nextElementSibling : null);
   const same = open && open.dataset.for === li.id;
   if (open) { document.querySelector(`.cite a[aria-expanded="true"][data-pop="${open.id}"]`)?.setAttribute("aria-expanded", "false"); fold(open); }
   if (same) return;
@@ -315,7 +323,26 @@ const tocLinks = [...document.querySelectorAll(".toc a[href^='#']")];
 if (tocLinks.length) {
   const otpLinks = [...document.querySelectorAll(".otp-list a")];
   const pairs = tocLinks.map((l, i) => [document.getElementById(l.getAttribute("href").slice(1)), l, otpLinks[i]]).filter(([t]) => t);
-  let last = null, queued = false;
+  let last = null, queued = false, tocBar = null;
+  // The 2px bar beside the section in view slides to the next one (200 ms) instead of jumping (desktop rail).
+  const toc = tocLinks[0].closest(".toc");
+  if (toc && !calm()) {
+    const ol = tocLinks[0].parentElement.parentElement;
+    const bar = document.createElement("span");
+    bar.className = "toc-bar";
+    bar.setAttribute("aria-hidden", "true");
+    ol.classList.add("has-bar");
+    ol.prepend(bar);
+    let first = true;
+    tocBar = (a) => {
+      if (!a.getClientRects().length) return;
+      const y = a.offsetTop, h = a.offsetHeight;
+      bar.classList.toggle("is-snap", first);
+      bar.style.transform = `translateY(${y}px) scaleY(${h})`;
+      first = false;
+    };
+    addEventListener("resize", () => { const a = toc.querySelector("a.is-active"); if (a) { first = true; tocBar(a); } }, { passive: true });
+  }
   const pick = () => {
     queued = false;
     const line = innerHeight * 0.3;
@@ -327,6 +354,7 @@ if (tocLinks.length) {
     if (best === last) return;
     last = best;
     for (const pr of pairs) { pr[1].classList.toggle("is-active", pr === best); pr[2]?.classList.toggle("is-active", pr === best); }
+    if (tocBar) tocBar(best[1]);
     if (otpCur) otpCur.textContent = best[1].textContent;
   };
   addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(pick); } }, { passive: true });
@@ -338,7 +366,7 @@ if (tocLinks.length) {
 // and it stays the element's text throughout, so a screen reader or a copy never meets a passing value; the digits that
 // roll are an aria-hidden layer over it. Without JavaScript and under reduced motion the number simply shows.
 const counts = [...document.querySelectorAll("[data-count]")];
-if (counts.length && !calm() && "IntersectionObserver" in window) import("/motion.js?v=5291460d").then((m) => m.rollIn(counts));
+if (counts.length && !calm() && "IntersectionObserver" in window) motion().then((m) => m.rollIn(counts));
 
 // Section markers: the three pixels beside a section heading step in the first time the heading is in view (CSS does the
 // stepping; this only says when). The method page's four-step row draws the same way, once.
@@ -349,12 +377,25 @@ const once = (els, cls, opts) => {
   els.forEach((el) => o.observe(el));
 };
 once([...document.querySelectorAll(".prose > h2, .prose > section > h2")], "mk-in", { rootMargin: "0px 0px -6% 0px" });
-once([...document.querySelectorAll(".m-steps")], "is-drawn", { threshold: 0.6 });
+// The method row: its connectors are measured first (motion.js stepVars), so each lays one square at a time.
+const mSteps = [...document.querySelectorAll(".m-steps")];
+if (mSteps.length && !calm() && matchMedia("(min-width: 700px)").matches) motion().then((m) => { mSteps.forEach((o) => m.stepVars([...o.children].slice(0, -1), "x")); once(mSteps, "is-drawn", { threshold: 0.6 }); });
+else once(mSteps, "is-drawn", { threshold: 0.6 });
 
 // Sheets on a phone: secondary sections fold to their heading; a tap opens one. Find in page, a link to the section or to
 // anything in it, and printing open it too. Wider screens never fold.
 const secFolds = [];
-const setSec = (s, open) => { s.body.hidden = open ? false : "until-found"; s.btn.setAttribute("aria-expanded", String(open)); s.el.classList.toggle("is-shut", !open); };
+const setSec = (s, open) => { s.closing = false; s.body.hidden = open ? false : "until-found"; s.btn.setAttribute("aria-expanded", String(open)); s.el.classList.toggle("is-shut", !open); };
+// A tap on a section fold: opening grows the body and passes the scan line over it; closing takes the text away first,
+// then folds the box, then hides it. The button says the new state at once.
+const toggleSec = (s) => {
+  const open = s.btn.getAttribute("aria-expanded") !== "true" || s.closing;
+  if (calm()) { setSec(s, open); return; }
+  if (open) { setSec(s, true); s.body.classList.add("is-pre"); motion().then((m) => { s.body.classList.remove("is-pre"); m.grow(s.body, { scan: true }); }, () => s.body.classList.remove("is-pre")); return; }
+  s.btn.setAttribute("aria-expanded", "false");
+  s.closing = true;
+  motion().then((m) => m.shrink(s.body)).then(() => { if (s.closing) setSec(s, false); });
+};
 if (document.querySelector("section[data-fold]")) {
   const phone = matchMedia("(max-width: 560px)");
   for (const el of document.querySelectorAll("section[data-fold]")) {
@@ -375,7 +416,7 @@ if (document.querySelector("section[data-fold]")) {
     h.append(btn);
     const s = { el, h, body, btn };
     secFolds.push(s);
-    btn.addEventListener("click", () => { const open = btn.getAttribute("aria-expanded") !== "true"; setSec(s, open); if (open && !calm()) { body.classList.remove("is-in"); void body.offsetWidth; body.classList.add("is-in"); } });
+    btn.addEventListener("click", () => toggleSec(s));
     body.addEventListener("beforematch", () => setSec(s, true));
     // Reached from a course module: every section starts open, so no test answer sits in a closed fold.
     setSec(s, !phone.matches || !!fromModule);
@@ -392,7 +433,7 @@ for (const body of document.querySelectorAll("[data-lines]")) {
   const s = { el: body, body, btn };
   secFolds.push(s);
   body.classList.add("is-ready");
-  btn.addEventListener("click", () => { const open = btn.getAttribute("aria-expanded") !== "true"; setSec(s, open); if (open && !calm()) { body.classList.remove("is-in"); void body.offsetWidth; body.classList.add("is-in"); } });
+  btn.addEventListener("click", () => toggleSec(s));
   body.addEventListener("beforematch", () => setSec(s, true));
   setSec(s, !phone.matches);
   phone.addEventListener("change", () => { if (!phone.matches) setSec(s, true); });
@@ -407,9 +448,58 @@ addEventListener("hashchange", showHash);
 showHash();
 addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
 
+// Folds (details): opening grows the box from under its summary, then the content arrives; closing takes the content away
+// first, then folds the box to its summary, then closes it. A fold opened by a link, Find in page or printing just opens.
+document.addEventListener("click", (e) => {
+  const sum = e.target.closest("details > summary");
+  if (!sum || calm() || e.defaultPrevented) return;
+  const d = sum.parentElement;
+  if (sum !== d.querySelector(":scope > summary") || d.closest(".nav, .srch")) return;
+  if (!d.open) { d.dataset.grow = "1"; return; }
+  e.preventDefault();
+  if (d.dataset.closing) return;
+  d.dataset.closing = "1";
+  motion().then((m) => m.shrink(d, { to: sum.getBoundingClientRect().height, skip: sum })).then(() => { d.open = false; delete d.dataset.closing; });
+});
+document.addEventListener("toggle", (e) => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.open || !d.dataset.grow) return;
+  delete d.dataset.grow;
+  const sum = d.querySelector(":scope > summary");
+  motion().then((m) => m.grow(d, { from: sum ? sum.getBoundingClientRect().height : 0, skip: sum }));
+}, true);
+
 // A long lede on a phone: about four lines, then More shows the rest. Hidden from a wide screen by the stylesheet.
 for (const b of document.querySelectorAll(".lede-more")) {
   const l = document.getElementById(b.getAttribute("aria-controls"));
   if (!l) continue;
   b.addEventListener("click", () => { const open = b.getAttribute("aria-expanded") !== "true"; b.setAttribute("aria-expanded", String(open)); l.classList.toggle("is-open", open); b.textContent = open ? "Less" : "More"; });
 }
+
+// Pressed chips (the training groups, the recall classes): one fill slides to the chip pressed (motion.js traveller), so the
+// choice travels instead of popping. The chips keep their own pressed look; the fill only replaces it while the script runs.
+const chipRows = [...new Set([...document.querySelectorAll("main [aria-pressed]")].map((b) => b.parentElement))].filter((r) => r.querySelectorAll("[aria-pressed]").length > 1);
+if (chipRows.length && !calm()) motion().then((m) => {
+  for (const row of chipRows) {
+    const tv = m.traveller(row);
+    const now = () => row.querySelector('[aria-pressed="true"]');
+    tv.snap(now());
+    new MutationObserver(() => tv.set(now())).observe(row, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+  }
+});
+
+// The square flood on a brand button starts from a square behind its arrow: where the arrow sits is measured the first time
+// the button is pointed at or focused (a button may be wider than its label), so the square starts on the mark you see.
+const floodAt = (e) => {
+  const b = e.target.closest?.(".btn:not(.btn--line):not(.btn--glass):not(.btn--white), .fb-go, .hub-go a");
+  const svg = b && b.querySelector(":scope > svg:last-child");
+  if (!svg) return;
+  const r = b.getBoundingClientRect(), q = svg.getBoundingClientRect();
+  if (r.width) b.style.setProperty("--fl-r", Math.round(r.right - (q.left + q.width / 2)) + "px");
+};
+document.addEventListener("pointerover", floodAt, { passive: true });
+document.addEventListener("focusin", floodAt);
+
+// Keyboard focus: four square corner marks travel to whatever has keyboard focus (focus.js). Loaded on the first key
+// press, so a pointer-only visit never fetches it; the plain outline is the focus ring until then, and without JavaScript.
+addEventListener("keydown", () => import("/focus.js?v=da4d60b1"), { once: true, passive: true });
