@@ -33,6 +33,7 @@ const fail = (why) => {
   W.error = String(why && why.message ? why.message : why);
   root.dataset.world = W.mode = "off";
   stage && (stage.hidden = true);
+  if (box) for (const d of box.querySelectorAll(".w-more")) d.open = true;
   if (box) for (const el of box.querySelectorAll("[role=tab], [role=tablist], [role=tabpanel], [role=presentation]")) { el.removeAttribute("role"); el.removeAttribute("aria-selected"); el.removeAttribute("tabindex"); }
 };
 
@@ -50,7 +51,7 @@ async function main() {
   const ui = setupUI();
   const [THREE, M, dots, pages] = await Promise.all([
     import("/three.module.min.js?v=2992ecd7"),
-    import("/world-clinic.js?v=d763fdf2"),
+    import("/world-clinic.js?v=506aeeb8"),
     fetch("/us-dots.json?v=02543ed1").then((r) => r.json()),
     fetch("/states.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
@@ -74,23 +75,47 @@ async function main() {
   await yieldNow();
   const CENTER = [12.5, 0, 10.5];
 
-  // ---------- build order: slab, floors, walls, trims, then furniture object by object, then people ----------
+  // ---------- build order ----------
+  // The brand plus unfolds into the slab; the floors spread room by room; the walls are drawn as one ribbon around the
+  // plan and then rise; trims settle; the furniture arrives room by room; the people step in last; one soft sweep of
+  // light crosses the model. Times are fractions of the build.
   const plates = model.plates, vox = model.vox;
   const walls = plates.filter((p) => p.mode === 2), trims = plates.filter((p) => p.mode === 3);
+  const TAU = Math.PI * 2;
+  const ang = (x, z) => (Math.atan2(z - CENTER[2], x - CENTER[0]) + TAU + 2.44) % TAU;
+  const outer = (p) => Math.abs(p.c[2]) < 0.3 || Math.abs(p.c[0]) < 0.3 || Math.abs(p.c[0] - 25) < 0.3 || Math.abs(p.c[2] - 21) < 0.3;
+  // The pen starts at the back corner and goes round the outside, then draws the partitions; each wall grows from the
+  // end the pen reaches first.
+  const pen = walls.map((p) => ({ p, k: (outer(p) ? 0 : 10) + ang(p.c[0], p.c[2]) })).sort((a, b) => a.k - b.k).map((o) => o.p);
+  // One pen at one speed: each wall's start and length are its share of the whole path (pieces over the windows
+  // just rise with the rest).
+  const lenOf = (p) => (p.c[1] - p.s[1] / 2 > 0.3 ? 0 : Math.max(p.s[0], p.s[2]));
+  const total = pen.reduce((a, p) => a + lenOf(p), 0);
+  let run = 0;
+  pen.forEach((p) => {
+    const alongX = p.s[0] >= p.s[2], a = Math.atan2(p.c[2] - CENTER[2], p.c[0] - CENTER[0]);
+    const tan = alongX ? -Math.sin(a) : Math.cos(a);
+    p.grow = lenOf(p) ? (alongX ? 1 : 2) * (tan >= 0 ? 1 : -1) : 0;
+    p.delay = 0.15 + 0.22 * (run / total); p.dur = Math.max(0.004, (0.22 * lenOf(p)) / total);
+    run += lenOf(p);
+  });
+  const ROOM_ORDER = [4, 3, 1, 2];
   for (const p of plates) {
-    if (p.mode === 0) { p.delay = 0; p.dur = 0.14; }
-    else if (p.mode === 1) { p.delay = 0.07 + 0.025 * (p.room || 0); p.dur = 0.14; }
-    else if (p.mode === 2) { const i = walls.indexOf(p) / walls.length; p.delay = 0.17 + 0.2 * i; p.dur = 0.16; }
-    else { const i = trims.indexOf(p) / trims.length; p.delay = 0.36 + 0.06 * i; p.dur = 0.1; }
+    if (p.mode === 0) { p.delay = 0; p.dur = 0.3; }
+    else if (p.mode === 1) { p.delay = 0.14 + 0.035 * Math.max(0, ROOM_ORDER.indexOf(p.room)); p.dur = 0.16; }
+    else if (p.mode === 3) { const i = trims.indexOf(p) / trims.length; p.delay = 0.42 + 0.08 * i; p.dur = 0.1; }
   }
   const furn = model.objs.filter((o) => o.phase === 3), ppl = model.objs.filter((o) => o.phase === 4);
   const objDelay = new Map();
-  furn.forEach((o, i) => objDelay.set(o.i, [0.42 + 0.3 * (i / furn.length), 0.15]));
-  ppl.forEach((o, i) => objDelay.set(o.i, [0.72 + 0.1 * (i / ppl.length), 0.14]));
+  for (const [ri, r] of ROOM_ORDER.entries()) {
+    const os = furn.filter((o) => o.room === r);
+    os.forEach((o, i) => objDelay.set(o.i, [0.46 + 0.08 * ri + 0.07 * (i / Math.max(1, os.length)), 0.12]));
+  }
+  ppl.forEach((o, i) => objDelay.set(o.i, [0.82 + 0.07 * (i / ppl.length), 0.1]));
 
   // ---------- the map: the site's own dots, resampled to a square grid of cubes ----------
   const S = dots.states.length;
-  const pitch = low ? 28 : phone ? 26 : 19;
+  const pitch = low ? 24 : phone ? 22 : 15;
   const sc = 42 / 1950;
   const cs = pitch * sc;
   const bucket = new Map();
@@ -144,7 +169,7 @@ async function main() {
   });
   const mapBounds = mapCells.reduce((b, c) => [Math.min(b[0], mapX(c.gx)), Math.max(b[1], mapX(c.gx)), Math.min(b[2], mapZ(c.gy)), Math.max(b[3], mapZ(c.gy))], [1e9, -1e9, 1e9, -1e9]);
   const HOME0 = [...mapCells].sort((a, b) => Math.hypot(mapX(a.gx) - CENTER[0], mapZ(a.gy) - CENTER[2]) - Math.hypot(mapX(b.gx) - CENTER[0], mapZ(b.gy) - CENTER[2]))[0];
-  const stepH = (s) => (rec[s] ? 2 : 1);
+  const stepH = (s) => (rec[s] ? 2.5 : 1);
   const homeAt = (cell, lift = 0) => [mapX(cell.gx), MAP_Y + cs * (stepH(cell.s) + lift) - cs * 0.05, mapZ(cell.gy)];
 
   // The little clinic that stands on the map: 5 by 5 cubes, two high, a blue roof with the white plus of the mark.
@@ -154,28 +179,46 @@ async function main() {
   {
     const k = (c) => { const i = clamp(Math.floor(((c.x + 1.5) / 29) * 5), 0, 4), kk = clamp(Math.floor(((c.z + 1.5) / 25) * 5), 0, 4); return (kk * 5 + i) * 2 + (c.y >= 1.2 ? 1 : 0) + c.y * 1e-3; };
     const order = [...parts.keys()].sort((a, b) => k(parts[a]) - k(parts[b]));
-    order.forEach((n, r) => { slotOf[n] = Math.floor((r * 50) / order.length); });
+    order.forEach((n, r) => { slotOf[n] = Math.floor((r * 52) / order.length); });
   }
 
   // ---------- instance data ----------
-  const N = plates.length + vox.length + mapCells.length;
-  const A = { aP: new Float32Array(N * 3), aS: new Float32Array(N * 3), aTop: new Float32Array(N * 3), aSide: new Float32Array(N * 3), aAlt: new Float32Array(N * 3), aM: new Float32Array(N * 4), aN: new Float32Array(N * 4), aX: new Float32Array(N * 4) };
+  const N = plates.length + 1 + vox.length + mapCells.length;
+  const A = { aP: new Float32Array(N * 3), aS: new Float32Array(N * 3), aTop: new Float32Array(N * 3), aSide: new Float32Array(N * 3), aAlt: new Float32Array(N * 3), aM: new Float32Array(N * 4), aN: new Float32Array(N * 4), aX: new Float32Array(N * 4), aO: new Float32Array(N * 4) };
   let n = 0;
-  const set = (p, s, top, side, alt, m, nn, x) => { A.aP.set(p, n * 3); A.aS.set(s, n * 3); A.aTop.set(top, n * 3); A.aSide.set(side, n * 3); A.aAlt.set(alt, n * 3); A.aM.set(m, n * 4); A.aN.set(nn, n * 4); A.aX.set(x, n * 4); n++; };
-  plates.forEach((p, i) => set(p.c, p.s, col(p.top), col(p.side), col(p.top), [p.room, p.delay, 0, p.dur], [p.mode === 1 ? 1 : 2, 0, p.mask || 0, 0], [p.mode, p.tiles ? 1 : 0, slotOf[i], p.mark ? 1 : 0]));
+  const set = (p, s, top, side, alt, m, nn, x, o = [0, 0, 0, 0]) => { A.aO.set(o, n * 4); A.aP.set(p, n * 3); A.aS.set(s, n * 3); A.aTop.set(top, n * 3); A.aSide.set(side, n * 3); A.aAlt.set(alt, n * 3); A.aM.set(m, n * 4); A.aN.set(nn, n * 4); A.aX.set(x, n * 4); n++; };
+  plates.forEach((p, i) => {
+    const m = [p.room, p.delay, 0, p.dur], x = [p.mode, p.tiles ? 1 : 0, slotOf[i], p.mark ? 1 : 0];
+    if (p.mode === 0) {
+      // The slab is two crossed bars: they start as the plus of the mark and unfold into the plan.
+      set(p.c, p.s, col(p.top), col(p.side), col(p.top), m, [2, 0, 0, 3], x);
+      set([p.c[0], p.c[1] - 0.006, p.c[2]], [p.s[0] - 0.03, p.s[1] - 0.012, p.s[2] - 0.03], col(p.top), col(p.side), col(p.top), m, [2, 0, 0, 4], x);
+    } else set(p.c, p.s, col(p.top), col(p.side), col(p.top), m, [p.mode === 1 ? 1 : 2, 0, p.mask || 0, p.grow || 0], x);
+  });
   const V = 1 / 3;
+  const figOf = new Map(model.figs.map((f) => [f.obj, f]));
   vox.forEach((v, i) => {
     const [d, dur] = objDelay.get(v.obj) || [0.5, 0.15];
-    set([v.x, v.y, v.z], [V, V, V], col(v.top), col(v.side), col(v.lit || v.top), [v.room, d, 1, dur], [v.phase, v.fig, v.ao, v.act], [v.layer, v.ord, slotOf[plates.length + i], 0]);
+    const f = v.phase === 4 ? figOf.get(v.obj) : null;
+    set([v.x, v.y, v.z], [V, V, V], col(v.top), col(v.side), col(v.lit || v.top), [v.room, d, 1, dur], [v.phase, v.fig, v.ao, v.act], [v.layer, v.ord, slotOf[plates.length + i], 0], [v.obj + 1, v.nb, f && f.step ? f.step : 0, 0]);
   });
   await yieldNow();
-  const TONES = [[[0.885, 0.905, 0.95], [0.84, 0.865, 0.925], [0.915, 0.93, 0.965]], [col(P.brand), [0.2, 0.39, 0.93], [0.17, 0.31, 0.86]]];
+  // States: plateaus. A hairline gap opens wherever a state meets another, so every state reads on its own; states
+  // with rules on record stand taller, in brand blue with a lighter top.
+  const TOP = [[[0.9, 0.918, 0.962], [0.862, 0.885, 0.945], [0.93, 0.942, 0.975]], [[0.3, 0.48, 0.975], [0.36, 0.53, 0.98], [0.25, 0.43, 0.955]]];
+  const SIDE = [[[0.8, 0.83, 0.91], [0.77, 0.8, 0.89], [0.83, 0.855, 0.93]], [[0.125, 0.3, 0.88], [0.15, 0.33, 0.9], [0.1, 0.25, 0.83]]];
   const mx = Math.max(...mapCells.map((c) => Math.hypot(mapX(c.gx) - CENTER[0], mapZ(c.gy) - CENTER[2])));
   const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
+  const GAP = 0.07;
   for (const c of mapCells) {
-    const x = mapX(c.gx), z = mapZ(c.gy), t = TONES[rec[c.s]][tone[c.s]];
+    const x = mapX(c.gx), z = mapZ(c.gy), r = rec[c.s], tt = TOP[r][tone[c.s]], ts = SIDE[r][tone[c.s]];
     const d = Math.hypot(x - CENTER[0], z - CENTER[2]) / mx;
-    set([x, MAP_Y, z], [cs, cs, cs], t, t, t, [0, 0.02 + 0.5 * d + 0.025 * hash(c.gx, c.gy), 2, 0], [c.s, 0, stepH(c.s), 0], [0, 0, 0, 0]);
+    const other = (gx, gy) => { const o = mapGrid.get(gx + "," + gy); return o !== undefined && o !== c.s; };
+    const same = (gx, gy) => mapGrid.get(gx + "," + gy) === c.s;
+    // world +x is gx + 1, world -z is gy + 1
+    const ins = [other(c.gx - 1, c.gy) ? GAP : 0, other(c.gx + 1, c.gy) ? GAP : 0, other(c.gx, c.gy + 1) ? GAP : 0, other(c.gx, c.gy - 1) ? GAP : 0];
+    const nb = (same(c.gx + 1, c.gy) ? 1 : 0) | (same(c.gx - 1, c.gy) ? 2 : 0) | 8 | (same(c.gx, c.gy - 1) ? 16 : 0) | (same(c.gx, c.gy + 1) ? 32 : 0);
+    set([x, MAP_Y, z], [cs, cs, cs], tt, ts, tt, [0, 0.02 + 0.5 * d + 0.025 * hash(c.gx, c.gy), 2, 0], [c.s, 0, stepH(c.s), 0], ins, [0, nb, 0, 0]);
   }
   const geo = new THREE.InstancedBufferGeometry();
   {
@@ -187,68 +230,134 @@ async function main() {
   for (const [k, v] of Object.entries(A)) geo.setAttribute(k, new THREE.InstancedBufferAttribute(v, v.length / N));
   geo.instanceCount = N;
   W.instances = N;
-  W.counts = { plates: plates.length, voxels: vox.length, map: mapCells.length };
+  W.counts = { plates: plates.length + 1, voxels: vox.length, map: mapCells.length };
+  // Contact shading, baked once from the model: where furniture, people and walls stand, the floor around them is a
+  // little darker (soft, like light that cannot get under a chair). One small texture, read by the floors.
+  const AOR = [-1.5, -1.5, 26.5, 22.5], AW = 84, AH = 72;
+  const occ = new Float32Array(AW * AH);
+  const tx = (x) => Math.floor(((x - AOR[0]) / (AOR[2] - AOR[0])) * AW), tz = (z) => Math.floor(((z - AOR[1]) / (AOR[3] - AOR[1])) * AH);
+  for (const v of vox) { const i = tx(v.x), k = tz(v.z); if (i >= 0 && i < AW && k >= 0 && k < AH) occ[k * AW + i] = Math.max(occ[k * AW + i], v.y < 0.7 ? 1 : v.y < 2.4 ? 0.75 : 0.4); }
+  for (const p of walls) for (let x = p.c[0] - p.s[0] / 2; x <= p.c[0] + p.s[0] / 2; x += 0.3) for (let z = p.c[2] - p.s[2] / 2; z <= p.c[2] + p.s[2] / 2; z += 0.3) { const i = tx(x), k = tz(z); if (i >= 0 && i < AW && k >= 0 && k < AH) occ[k * AW + i] = 1; }
+  const blur = (a) => { const b = new Float32Array(a.length); for (let k = 0; k < AH; k++) for (let i = 0; i < AW; i++) { let s = 0, w = 0; for (let d = -2; d <= 2; d++) { const ii = i + d; if (ii >= 0 && ii < AW) { s += a[k * AW + ii] * (3 - Math.abs(d)); w += 3 - Math.abs(d); } } b[k * AW + i] = s / w; } const c = new Float32Array(a.length); for (let k = 0; k < AH; k++) for (let i = 0; i < AW; i++) { let s = 0, w = 0; for (let d = -2; d <= 2; d++) { const kk = k + d; if (kk >= 0 && kk < AH) { s += b[kk * AW + i] * (3 - Math.abs(d)); w += 3 - Math.abs(d); } } c[k * AW + i] = s / w; } return c; };
+  const occB = blur(blur(occ));
+  const aoPix = new Uint8Array(AW * AH * 4);
+  for (let i = 0; i < AW * AH; i++) { const v = Math.round(clamp(occB[i] * 1.5) * 255); aoPix[i * 4] = v; aoPix[i * 4 + 3] = 255; }
   mark("built");
   await yieldNow();
 
   // ---------- material ----------
   const v4 = (a, b, c, d) => new THREE.Vector4(a, b, c, d);
+  const aoTex = new THREE.DataTexture(aoPix, AW, AH, THREE.RGBAFormat, THREE.UnsignedByteType);
+  aoTex.magFilter = THREE.LinearFilter; aoTex.minFilter = THREE.LinearFilter; aoTex.needsUpdate = true;
+  // The key light: from the north-west, high. It sets the three face tones and the light through the windows.
+  const SUN = new THREE.Vector3(-0.52, 0.72, -0.46).normalize();
   const U = {
     uBuild: { value: still ? 1 : 0 }, uLight: { value: still ? 1 : 0 }, uFocusA: { value: 0 }, uFocusB: { value: 0 }, uFocusK: { value: 0 }, uFade: { value: 0 },
-    uLiftA: { value: v4(-1, 0, -1, 0) }, uLiftF: { value: v4(-1, 0, -1, 0) }, uLiftS: { value: v4(-1, 0, -1, 0) }, uLife: { value: v4(0, 0, 0, 0) },
+    uLiftA: { value: v4(-1, 0, -1, 0) }, uLiftO: { value: v4(-1, 0, -1, 0) }, uLiftS: { value: v4(-1, 0, -1, 0) }, uLife: { value: v4(0, 0, 0, 0) }, uPress: { value: new THREE.Vector2(-1, 0) },
     uShrink: { value: 0 }, uMap: { value: 0 }, uCS: { value: cs }, uMapY: { value: MAP_Y }, uMU: { value: cs * 0.6 },
     uCenter: { value: new THREE.Vector3(CENTER[0], 0, CENTER[2]) }, uHome: { value: new THREE.Vector3(...homeAt(HOME0)) },
     uPale: { value: new THREE.Vector3(0.94, 0.955, 0.985) }, uDeep: { value: new THREE.Vector3(...col(P.deep)) }, uBrand: { value: new THREE.Vector3(...col(P.brand)) },
-    uTurn: { value: new THREE.Vector2(...M.ACTS.turn) }, uRecline: { value: new THREE.Vector2(...M.ACTS.recline) }, uDoor: { value: new THREE.Vector2(...M.ACTS.door) },
+    uTurn: { value: new THREE.Vector2(...M.ACTS.turn) }, uRecline: { value: new THREE.Vector2(...M.ACTS.recline) }, uDoor: { value: new THREE.Vector2(...M.ACTS.door) }, uDoor2: { value: new THREE.Vector2(...M.ACTS.ajar) },
+    uPlus: { value: 1.8 }, uPlusA: { value: 0.73 }, uFront: { value: v4(0, 0, 0, 0) }, uFrontK: { value: 0 }, uAOT: { value: aoTex }, uAOR: { value: v4(...AOR) }, uSun: { value: SUN }, uSweep: { value: new THREE.Vector2(-99, 0) },
   };
   const mat = new THREE.ShaderMaterial({
     uniforms: U,
     extensions: { derivatives: true },
     vertexShader: /* glsl */ `
-      attribute vec3 aP, aS, aTop, aSide, aAlt; attribute vec4 aM, aN, aX;
+      attribute vec3 aP, aS, aTop, aSide, aAlt; attribute vec4 aM, aN, aX, aO;
       uniform float uBuild, uFocusA, uFocusB, uFocusK, uFade, uShrink, uMap, uCS, uMapY, uMU;
-      uniform vec4 uLiftA, uLiftF, uLiftS, uLife; uniform vec3 uCenter, uHome, uPale, uDeep, uBrand; uniform vec2 uTurn, uRecline, uDoor;
-      varying vec3 vTop, vSide, vN, vL, vW, vSz; varying float vAO, vK, vFade, vRep, vTiles, vY;
+      uniform vec4 uLiftA, uLiftO, uLiftS, uLife, uFront; uniform vec2 uPress; uniform float uFrontK, uPlus, uPlusA; uniform vec3 uCenter, uHome, uPale, uDeep, uBrand; uniform vec2 uTurn, uRecline, uDoor, uDoor2;
+      varying vec3 vTop, vSide, vN, vL, vW; varying float vAO, vK, vFade, vTiles, vY, vNb, vHov, vAway, vMode;
       float ease(float x){ x = clamp(x, 0.0, 1.0); return 1.0 - (1.0 - x)*(1.0 - x)*(1.0 - x); }
       vec2 rot(vec2 v, float a){ float c = cos(a), s = sin(a); return vec2(c*v.x - s*v.y, s*v.x + c*v.y); }
-      float focusOf(float r){ return r < 0.5 ? 0.0 : (abs(r - uFocusA) < 0.5 ? 1.0 - uFocusK : 0.0) + (abs(r - uFocusB) < 0.5 ? uFocusK : 0.0); }
+      // The room arriving is in focus at once; the room being left lets go as the move goes on (or stays, when the move
+      // is back out to the whole clinic).
+      float focusOf(float r){ if (r < 0.5) return 0.0; float f = 0.0; if (abs(r - uFocusA) < 0.5) f = uFocusB > 0.5 ? 1.0 - uFocusK : 1.0; if (abs(r - uFocusB) < 0.5) f = 1.0; return f; }
       float lift(vec4 l, float id){ return (abs(id - l.x) < 0.5 ? l.y : 0.0) + (abs(id - l.z) < 0.5 ? l.w : 0.0); }
+      float has(float m, float b){ return mod(floor(m/exp2(b) + 0.01), 2.0); }
+      float faceBit(vec3 n){ return n.x > 0.5 ? 0.0 : n.x < -0.5 ? 1.0 : n.y > 0.5 ? 2.0 : n.y < -0.5 ? 3.0 : n.z > 0.5 ? 4.0 : 5.0; }
       void main(){
-        float kind = aM.z; vec3 p = aP; vec3 s = aS; vec3 top = aTop, side = aSide; vK = kind; vFade = 0.0; vRep = 1.0; vAO = 0.0; vTiles = 0.0;
-        float ry = 0.0, rz = 0.0;
+        float kind = aM.z; vec3 p = aP; vec3 s = aS; vec3 top = aTop, side = aSide;
+        vK = kind; vFade = 0.0; vAO = 0.0; vTiles = 0.0; vNb = aO.y; vHov = 0.0; vAway = 0.0; vMode = -1.0;
+        float ry = 0.0, rz = 0.0, cull = 0.0;
         if (kind < 1.5) {
           float r = aM.x;
           float k = clamp((uBuild - aM.y)/aM.w, 0.0, 1.0);
           float rf = focusOf(r);
+          float g = aN.w;
+          float away;
           if (kind < 0.5) {
-            // Plates: the slab rises, floors spread out, walls extrude upward, trims settle in.
-            float e = ease(k); float m = aX.x;
-            if (m < 1.5) { s.xz *= e; }
-            else if (m < 2.5) { s.y *= e; p.y -= (1.0 - e)*aS.y*0.5; }
-            else { s *= e; }
+            float m = aX.x; vMode = m; vTiles = aX.y;
+            if (m < 0.5) {
+              // The slab: first the plus of the mark, its arms then reach out and fill into the plan.
+              float ep = ease(k/0.28), ea = ease((k - 0.16)/0.42), ef = ease((k - 0.48)/0.52);
+              // It starts square to the screen, as the plus of the logo reads, and turns into the plan as it grows.
+              float w = 2.4, L = w*2.8;
+              if (g < 3.5) s.xz = vec2(mix(L, aS.x, ea), mix(w*uPlus, aS.z, ef))*ep;
+              else s.xz = vec2(mix(w, aS.x, ef), mix(L*uPlus, aS.z, ea))*ep;
+              ry = -uPlusA*(1.0 - ease((k - 0.12)/0.4));
+            } else if (m < 1.5) { s.xz *= ease(k); }
+            else if (m < 2.5) {
+              // Walls: one pen draws a low ribbon round the plan at a steady speed, then they all rise together.
+              float el = k, eh = ease((uBuild - 0.37)/0.16);
+              float ax = abs(g);
+              if (ax < 0.5) { el = 1.0; k = eh; }
+              if (ax > 0.5 && ax < 1.5) { s.x = aS.x*el; p.x -= sign(g)*(aS.x - s.x)*0.5; }
+              else if (ax > 1.5) { s.z = aS.z*el; p.z -= sign(g)*(aS.z - s.z)*0.5; }
+              s.y = ax < 0.5 ? aS.y*eh : mix(min(aS.y, 0.34), aS.y, eh);
+              p.y = aP.y - aS.y*0.5 + s.y*0.5;
+            } else { s *= ease(k); }
             if (k <= 0.0) s = vec3(0.0);
-            vTiles = aX.y;
-            for (int b = 0; b < 4; b++) if (mod(floor(aN.z/pow(2.0, float(b))), 2.0) > 0.5) rf = max(rf, focusOf(float(b + 1)));
+            for (int b = 0; b < 4; b++) if (mod(floor(aN.z/pow(2.0, float(b)) + 0.01), 2.0) > 0.5) rf = max(rf, focusOf(float(b + 1)));
             if (m > 2.5 && aX.w > 0.5) rf = 1.0;
+            away = uFade*(1.0 - rf);
+            // A room in focus: the walls that are not its own drop to low stubs, the rest of the clinic stays as a plan.
+            if (m > 1.5 && aX.w < 0.5) {
+              float b0 = p.y - s.y*0.5;
+              if (b0 > 0.3) s *= 1.0 - smoothstep(0.0, 0.6, away);
+              else { float h = mix(s.y, min(s.y, 0.4), smoothstep(0.0, 0.8, away)); s.y = h; p.y = b0 + h*0.5; }
+              // Its own walls on the camera side come down to waist height, so the room is seen into, not over.
+              vec2 lo = p.xz - s.xz*0.5, hi = p.xz + s.xz*0.5;
+              bool front = (lo.y > uFront.w - 0.7 && lo.x < uFront.z && hi.x > uFront.x) || (lo.x > uFront.z - 0.7 && lo.y < uFront.w && hi.y > uFront.y);
+              if (front && uFrontK > 0.0) {
+                if (b0 > 0.3) s *= 1.0 - uFrontK;
+                else { float h = mix(s.y, min(s.y, 1.1), uFrontK); s.y = h; p.y = b0 + h*0.5; }
+              }
+            }
+            vFade = r < 0.5 ? away*0.5 : away;
           } else {
-            // Voxels print bottom layer first, each dropping the last few millimetres into place.
-            float a = clamp((k - aX.x*0.72)/0.28, 0.0, 1.0); a = a*a*(3.0 - 2.0*a);
-            s *= a; p.y += (1.0 - a)*0.3;
+            if (aN.x > 3.5) {
+              // People step in last: a short walk forward, no bounce.
+              float e = ease(k);
+              if (abs(aO.z) > 1.5) p.z -= sign(aO.z)*(1.0 - e)*0.8; else if (abs(aO.z) > 0.5) p.x -= sign(aO.z)*(1.0 - e)*0.8;
+              s *= smoothstep(0.0, 0.3, k);
+            } else {
+              // Furniture arrives layer by layer and settles the last few centimetres.
+              float a = ease((k - aX.x*0.5)/0.5);
+              s *= a; p.y += (1.0 - a)*0.25;
+            }
             vAO = aN.z;
             float act = aN.w;
             if (act > 0.5 && act < 1.5) { float q = ease(uLife.x); ry = q*1.5708; p.xz = uTurn + rot(p.xz - uTurn, ry); }
             else if (act > 1.5 && act < 2.5) { float q = ease(uLife.y); rz = -0.24*q; p.xy = uRecline + rot(p.xy - uRecline, rz); }
-            else if (act > 2.5 && act < 3.5) { float q = ease(uLife.z); ry = -(1.0 - q)*1.45; p.xz = uDoor + rot(p.xz - uDoor, ry); }
-            else if (act > 3.5) { float q = clamp(uLife.w*19.0 - aX.y, 0.0, 1.0); top = mix(top, aAlt, q); side = mix(side, aAlt, q); }
+            else if (act > 2.5 && act < 3.5) { float q = ease(uLife.z); ry = q*1.35; p.xz = uDoor + rot(p.xz - uDoor, ry); }
+            else if (act > 3.5 && act < 4.5) { float q = clamp(uLife.w*19.0 - aX.y, 0.0, 1.0); top = mix(top, aAlt, q); side = mix(side, aAlt, q); }
+            else if (act > 4.5) { ry = -0.62; p.xz = uDoor2 + rot(p.xz - uDoor2, ry); }
+            // A room in focus: everything in the other rooms sinks through the floor, quickly, one object after another.
+            away = uFade*(1.0 - rf);
+            float sk = clamp((away - fract(aO.x*0.618)*0.3)/0.5, 0.0, 1.0); sk = sk*sk;
+            p.y -= sk*9.0;
+            if (sk > 0.999) s = vec3(0.0);
+            // Faces shared with a neighbour of the same object are never seen: once settled, they are not drawn.
+            if (k >= 1.0 && uShrink <= 0.0) cull = has(aO.y, faceBit(normal));
+            // Pointing at an object: it steps up one voxel and is outlined in brand blue.
+            float hv = lift(uLiftO, aO.x); p.y += hv/3.0; vHov = hv;
+            vFade = away;
           }
-          float fade = uFade*(1.0 - rf);
-          if (r < 0.5) fade *= 0.35;
-          top = mix(top, mix(top, uPale, 0.9), fade); side = mix(side, mix(side, uPale, 0.9), fade); vFade = fade;
-          // Pointing at a room raises its floor and everything on it together, like a tray out of a model.
-          float up = (kind > 0.5 || aN.x < 1.5) ? lift(uLiftA, r)*0.4 : 0.0;
-          p.y += up;
-          float fk = aN.y > 0.5 ? lift(uLiftF, aN.y) : 0.0;
-          top = mix(top, uBrand, 0.55*fk); side = mix(side, uDeep, 0.5*fk);
+          vAway = away;
+          top = mix(top, mix(top, uPale, 0.9), vFade); side = mix(side, mix(side, uPale, 0.9), vFade);
+          // Pointing at a room raises its floor and everything on it together, one step; pressing it dips it first.
+          if (kind > 0.5 || aN.x < 1.5) p.y += lift(uLiftA, r)/3.0 - (abs(r - uPress.x) < 0.5 ? uPress.y*0.14 : 0.0);
           // The clinic shrinks to a small building and stands on the map.
           if (uShrink > 0.0) {
             float sh = ease(uShrink);
@@ -257,69 +366,95 @@ async function main() {
             vec3 c = mix(uCenter, uHome + vec3(0.0, 0.7*fEnd, 0.0), smoothstep(0.25, 1.0, uShrink));
             p = c + (p - uCenter)*f; s *= f;
             float mg = smoothstep(0.7, 1.0, uShrink);
+            // 50 places make a small building with the mark on its roof; two more make the stem it stands on, like a pin.
             float sl = aX.z; float j = mod(sl, 2.0); float i = mod(floor(sl/2.0), 5.0); float kk = floor(sl/10.0);
-            vec3 home = uHome + vec3((i - 2.0)*uMU, (j + 0.5)*uMU, (kk - 2.0)*uMU);
+            bool stem = sl > 49.5;
+            vec3 home = stem ? uHome + vec3(0.0, (sl - 50.0 + 0.5)*uMU, 0.0) : uHome + vec3((i - 2.0)*uMU, (j + 2.5)*uMU, (kk - 2.0)*uMU);
             bool plus = j > 0.5 && ((i > 0.5 && i < 3.5 && abs(kk - 2.0) < 0.5) || (kk > 0.5 && kk < 3.5 && abs(i - 2.0) < 0.5));
-            vec3 ht = j > 0.5 ? (plus ? vec3(1.0) : uBrand) : vec3(1.0);
-            vec3 hs = j > 0.5 ? uBrand : (abs(i - 2.0) < 0.5 && kk > 3.5 ? uDeep : vec3(1.0));
-            p = mix(p, home, mg); s = mix(s, vec3(uMU), mg); ry *= 1.0 - mg; rz *= 1.0 - mg;
-            top = mix(top, ht, mg); side = mix(side, hs, mg); vAO *= 1.0 - mg; vFade *= 1.0 - mg; vTiles *= 1.0 - mg;
-            if (mg > 0.0) vK = 1.0;
+            vec3 ht = stem ? uDeep : j > 0.5 ? (plus ? vec3(1.0) : uBrand) : vec3(1.0);
+            vec3 hs = stem ? uDeep : j > 0.5 ? uBrand : (abs(i - 2.0) < 0.5 && kk > 3.5 ? uDeep : vec3(1.0));
+            p = mix(p, home, mg); s = mix(s, stem ? vec3(uMU*0.4, uMU, uMU*0.4) : vec3(uMU), mg); ry *= 1.0 - mg; rz *= 1.0 - mg;
+            top = mix(top, ht, mg); side = mix(side, hs, mg); vAO *= 1.0 - mg; vFade *= 1.0 - mg; vTiles *= 1.0 - mg; vAway *= 1.0 - mg; vHov *= 1.0 - mg;
+            if (mg > 0.0) { vK = 1.0; vNb = 63.0; vMode = -1.0; }
           }
         } else {
           float e = ease((uMap - aM.y)/0.4);
-          float up = lift(uLiftS, aN.x);
+          float up = lift(uLiftS, aN.x)*1.5;
           float h = aN.z + up;
-          p = mix(vec3(aP.x, uMapY - 1.5, aP.z), vec3(aP.x, uMapY + uCS*h*0.5, aP.z), e);
-          s = vec3(uCS*0.9, uCS*h - uCS*0.1, uCS*0.9)*e;
-          vRep = h;
-          top = mix(top, uDeep, 0.3*min(up, 1.0)); side = mix(side, uDeep, 0.3*min(up, 1.0));
+          vec2 c0 = vec2(aP.x + uCS*(aX.x - aX.y)*0.5, aP.z + uCS*(aX.z - aX.w)*0.5);
+          p = mix(vec3(c0.x, uMapY - 1.5, c0.y), vec3(c0.x, uMapY + uCS*h*0.5, c0.y), e);
+          s = vec3(uCS*(1.0 - aX.x - aX.y), uCS*h, uCS*(1.0 - aX.z - aX.w))*e;
+          float u = min(up, 1.0);
+          top = mix(top, mix(uBrand, vec3(1.0), 0.25), 0.55*u); side = mix(side, uDeep, 0.5*u);
+          if (e >= 1.0) cull = has(aO.y, faceBit(normal));
         }
-        vTop = top; vSide = side; vN = normal; vL = position; vSz = max(s, vec3(1e-4));
+        vTop = top; vSide = side; vN = normal; vL = position;
         vec3 lv = position*s;
         if (ry != 0.0) lv.xz = rot(lv.xz, ry);
         if (rz != 0.0) lv.xy = rot(lv.xy, rz);
         vec4 w = vec4(p + lv, 1.0);
+        if (ry != 0.0) vN.xz = rot(vN.xz, ry);
         vW = w.xyz; vY = w.y;
-        gl_Position = projectionMatrix * viewMatrix * w;
+        gl_Position = cull > 0.5 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * w;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uLight;
-      varying vec3 vTop, vSide, vN, vL, vW, vSz; varying float vAO, vK, vFade, vRep, vTiles, vY;
+      uniform float uLight; uniform sampler2D uAOT; uniform vec4 uAOR; uniform vec3 uBrand, uSun; uniform vec2 uSweep;
+      varying vec3 vTop, vSide, vN, vL, vW; varying float vAO, vK, vFade, vTiles, vY, vNb, vHov, vAway, vMode;
+      float has(float m, float b){ return mod(floor(m/exp2(b) + 0.01), 2.0); }
+      float edgeLine(float u, float fw, float bp, float bn){
+        float b = u > 0.0 ? has(vNb, bp) : has(vNb, bn);
+        return (1.0 - b)*(1.0 - clamp((0.5 - abs(u))/max(fw, 1e-4) - 0.5, 0.0, 1.0));
+      }
+      float band(float a, float b, float x){ return smoothstep(a - 0.05, a + 0.05, x)*(1.0 - smoothstep(b - 0.05, b + 0.05, x)); }
+      // Light through the two windows, as a pale parallelogram on the floor (the mullion leaves its line).
+      float win(vec2 q){
+        vec3 d = uSun; float a = 0.0;
+        float t = (0.25 - q.y)/d.z; float y = t*d.y; float x = q.x + t*d.x;
+        a += step(0.0, t)*band(2.12, 4.88, y)*band(2.62, 7.38, x)*(1.0 - band(4.94, 5.06, x));
+        t = (0.25 - q.x)/d.x; y = t*d.y; float z = q.y + t*d.z;
+        a += step(0.0, t)*band(2.12, 4.88, y)*band(13.62, 18.38, z)*(1.0 - band(15.94, 16.06, z));
+        return a;
+      }
       void main(){
-        vec3 c;
-        // The light settles as the clinic completes: even while it builds, then a soft light from the east.
         float L = vK > 1.5 ? 1.0 : uLight;
-        if (vN.y > 0.5) c = vTop*(1.0 - vAO)*mix(0.97, 1.0, L);
-        else if (vN.y < -0.5) c = vSide*0.7;
-        else {
-          vec3 lit = vN.x > 0.5 ? mix(vec3(0.88, 0.895, 0.95), vec3(0.94, 0.95, 0.99), L) : vN.z > 0.5 ? mix(vec3(0.87, 0.885, 0.945), vec3(0.83, 0.855, 0.94), L) : mix(vec3(0.85, 0.87, 0.93), vec3(0.79, 0.82, 0.91), L);
-          c = vSide*mix(lit, vec3(0.955, 0.962, 0.985), vFade*0.7);
-          // Soft occlusion where things meet the floor.
-          if (vK < 1.5) c *= mix(0.84, 1.0, smoothstep(0.0, 0.9, vY));
+        bool up = vN.y > 0.5;
+        vec3 c = up ? vTop : vSide;
+        // Three face tones from the key light: warm white on top, a cool step on each side.
+        vec3 tone = up ? vec3(1.0, 0.996, 0.986) : vN.y < -0.5 ? vec3(0.7, 0.74, 0.86) : vN.x > 0.5 ? vec3(0.92, 0.935, 0.965) : vN.z > 0.5 ? vec3(0.79, 0.835, 0.93) : vec3(0.73, 0.78, 0.895);
+        tone = mix(mix(vec3(0.95, 0.955, 0.975), tone, 0.5), tone, L);
+        c *= tone;
+        if (up) c *= 1.0 - vAO;
+        if (!up && vK < 1.5) c *= (vMode > 1.5 && vMode < 2.5) ? mix(0.9, 1.0, smoothstep(0.0, 4.5, vY)) : mix(0.84, 1.0, smoothstep(0.0, 0.8, vY));
+        if (up && vMode > 0.5 && vMode < 1.5) {
+          float o = texture2D(uAOT, (vW.xz - uAOR.xy)/(uAOR.zw - uAOR.xy)).r;
+          c *= (1.0 - 0.32*o*L*(1.0 - smoothstep(0.0, 0.5, vAway)))*0.975;
         }
-        // Lines: plates get a hairline at their outline only; voxels get one only when they are large on screen;
-        // floors get a faint tile grid; map plateaus are ruled into cubes on their sides.
-        vec2 uv = abs(vN.y) > 0.5 ? vL.xz : abs(vN.x) > 0.5 ? vL.zy : vL.xy;
-        vec2 fw;
-        float k;
-        if (vK > 1.5) {
-          if (abs(vN.y) < 0.5) uv.y = (uv.y + 0.5)*vRep;
-          fw = max(fwidth(uv), vec2(1e-4));
-          if (abs(vN.y) < 0.5) uv.y = fract(uv.y) - 0.5;
-          k = 0.1*clamp(1.0 - max(fw.x, fw.y)*2.2, 0.0, 1.0);
+        if (up && vY < 0.1 && (vMode > 0.5 && vMode < 1.5 || vMode > 2.5)) c = mix(c, vec3(1.0, 0.988, 0.95), 0.8*win(vW.xz)*L*(1.0 - vAway));
+        // Lines. Voxels and states: a hairline only where the object ends, darker than the face, brand blue when
+        // pointed at. Plates: a hairline at their outline. Floors: a faint tile grid.
+        float line, k;
+        if (vK > 0.5) {
+          vec3 fq = fwidth(vL);
+          if (abs(vN.y) > 0.5) line = max(edgeLine(vL.x, fq.x, 0.0, 1.0), edgeLine(vL.z, fq.z, 4.0, 5.0));
+          else if (abs(vN.x) > 0.5) line = max(edgeLine(vL.y, fq.y, 2.0, 3.0), edgeLine(vL.z, fq.z, 4.0, 5.0));
+          else line = max(edgeLine(vL.x, fq.x, 0.0, 1.0), edgeLine(vL.y, fq.y, 2.0, 3.0));
+          float px = abs(vN.y) > 0.5 ? max(fq.x, fq.z) : abs(vN.x) > 0.5 ? max(fq.y, fq.z) : max(fq.x, fq.y);
+          k = vK > 1.5 ? 0.16 : 0.3*smoothstep(0.6, 0.22, px)*(1.0 - vFade*0.8);
         } else {
-          fw = max(fwidth(uv), vec2(1e-4));
-          k = vK < 0.5 ? 0.09 : 0.075*smoothstep(0.2, 0.075, max(fw.x, fw.y));
-          k *= 1.0 - vFade*0.7;
+          vec2 uv = abs(vN.y) > 0.5 ? vL.xz : abs(vN.x) > 0.5 ? vL.zy : vL.xy;
+          vec2 fw = max(fwidth(uv), vec2(1e-4));
+          vec2 d = 0.5 - abs(uv);
+          line = 1.0 - clamp(min(d.x/fw.x, d.y/fw.y) - 0.5, 0.0, 1.0);
+          k = 0.09*(1.0 - vFade*0.7);
         }
-        vec2 d = 0.5 - abs(uv);
-        float line = 1.0 - clamp(min(d.x/fw.x, d.y/fw.y) - 0.5, 0.0, 1.0);
         c *= 1.0 - line*k;
-        if (vTiles > 0.5 && vN.y > 0.5) {
+        c = mix(c, uBrand, line*vHov);
+        if (vTiles > 0.5 && up) {
           vec2 g = vW.xz + 0.5; vec2 gd = abs(fract(g + 0.5) - 0.5)/max(fwidth(g), vec2(1e-4));
           c *= 1.0 - 0.045*(1.0 - clamp(min(gd.x, gd.y) - 0.3, 0.0, 1.0))*(1.0 - vFade);
         }
+        // One soft sweep of light across the model as it completes.
+        if (uSweep.y > 0.0 && (up || vN.x > 0.5)) c = mix(c, vec3(1.0, 0.996, 0.984), 0.42*uSweep.y*exp(-pow((vW.x - vW.z - uSweep.x)/4.0, 2.0)));
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -362,35 +497,56 @@ async function main() {
   mark("context");
   await yieldNow();
 
-  // ---------- views: each one fitted exactly to the stage ----------
+  const pins = [];
+  const pinLayer = makePins();
+  // ---------- views: each one fitted to the stage from the points that matter in it ----------
   let SW = 1, SH = 1;
   const D2R = Math.PI / 180;
   const V3 = THREE.Vector3;
-  const fitBox = (b0, b1, az, el, margin) => {
+  const corners = (c, s) => { const o = []; for (const dx of [-0.5, 0.5]) for (const dy of [-0.5, 0.5]) for (const dz of [-0.5, 0.5]) o.push([c[0] + dx * s[0], c[1] + dy * s[1], c[2] + dz * s[2]]); return o; };
+  const PTS = { clinic: plates.flatMap((p) => corners(p.c, p.s)) };
+  for (const r of M.ROOMS) {
+    // A room: its floor, its own walls cut to the room's edges, and everything in it (the fridge door open).
+    const lo = [r.x0 - 0.6, r.z0 - 0.6], hi = [r.x1 + 0.6, r.z1 + 0.6], pts = [];
+    for (const p of plates) {
+      if (p.mode === 1 && p.room === r.id) pts.push(...corners(p.c, p.s));
+      if ((p.mode === 2 || p.mode === 3) && p.mask & (1 << (r.id - 1))) {
+        const a0 = Math.max(lo[0], p.c[0] - p.s[0] / 2), a1 = Math.min(hi[0], p.c[0] + p.s[0] / 2), b0 = Math.max(lo[1], p.c[2] - p.s[2] / 2), b1 = Math.min(hi[1], p.c[2] + p.s[2] / 2);
+        if (a0 <= a1 && b0 <= b1) pts.push(...corners([(a0 + a1) / 2, p.c[1], (b0 + b1) / 2], [a1 - a0, p.s[1], b1 - b0]));
+      }
+    }
+    for (const o of model.objs) if (o.room === r.id && o.box) { const b = o.box; pts.push(...corners([(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2], [b[3] - b[0] + 0.2, b[4] - b[1] + 0.4, b[5] - b[2] + (o.act === 3 ? 4 : 0.2)])); }
+    PTS[r.key] = pts;
+  }
+  PTS["your-state"] = mapCells.flatMap((c) => { const x = mapX(c.gx), z = mapZ(c.gy), h = 0.5 * cs; return [[x - h, MAP_Y, z - h], [x + h, MAP_Y, z + h], [x - h, MAP_Y + cs * (stepH(c.s) + 1.5), z + h], [x + h, MAP_Y + cs * (stepH(c.s) + 1.5), z - h]]; });
+  const basis = (az, el) => {
     const a = az * D2R, e = el * D2R;
     const back = new V3(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a));
-    const right = new V3().crossVectors(new V3(-Math.sin(a), 0, -Math.cos(a)), back).normalize();
+    const right = new V3().crossVectors(new V3(0, 1, 0), back).normalize();
     const up = new V3().crossVectors(back, right).normalize();
-    const c = new V3((b0[0] + b1[0]) / 2, (b0[1] + b1[1]) / 2, (b0[2] + b1[2]) / 2);
-    let hw = 0, hh = 0;
-    for (const x of [b0[0], b1[0]]) for (const y of [b0[1], b1[1]]) for (const z of [b0[2], b1[2]]) { const q = new V3(x, y, z).sub(c); hw = Math.max(hw, Math.abs(q.dot(right))); hh = Math.max(hh, Math.abs(q.dot(up))); }
-    const pad = Math.min(SW, SH) < 500 ? 14 : 28;
-    const H = Math.max((2 * hh * SH) / (SH - 2 * pad), (2 * hw * SH) / (SW - 2 * pad)) * margin;
-    return { t: [c.x, c.y, c.z], H, az, el };
+    return { back, right, up };
+  };
+  const span = (pts, B) => {
+    let r0 = Infinity, r1 = -Infinity, u0 = Infinity, u1 = -Infinity;
+    for (const p of pts) { const r = p[0] * B.right.x + p[1] * B.right.y + p[2] * B.right.z, u = p[0] * B.up.x + p[1] * B.up.y + p[2] * B.up.z; if (r < r0) r0 = r; if (r > r1) r1 = r; if (u < u0) u0 = u; if (u > u1) u1 = u; }
+    return { r0, r1, u0, u1 };
+  };
+  const PAD = { clinic: 0.05, "your-state": 0.04 };
+  const fitPts = (name, az, el) => {
+    const B = basis(az, el), S = span(PTS[name], B);
+    const pad = Math.max(12, Math.min(SW, SH) * (PAD[name] || 0.07));
+    const H = Math.max(((S.u1 - S.u0) * SH) / (SH - 2 * pad), ((S.r1 - S.r0) * SH) / (SW - 2 * pad));
+    const t = B.right.clone().multiplyScalar((S.r0 + S.r1) / 2).add(B.up.clone().multiplyScalar((S.u0 + S.u1) / 2));
+    return { t: [t.x, t.y, t.z], H, az, el };
   };
   const ROOM_ID = { "front-desk": 1, "treatment-room": 2, "medication-room": 3, office: 4 };
   const viewOf = (name) => {
     // A squarer stage looks a little more from above, so the model fills it rather than floating in a band.
-    const lift = clamp((SH / SW - 0.7) / 0.4) * 10;
-    const v = viewAt(name);
-    v.el = Math.min(70, v.el + (name === "your-state" ? lift * 0.6 : lift));
-    return fitBox(v.args[0], v.args[1], v.az, v.el, v.m);
-  };
-  const viewAt = (name) => {
-    if (name === "your-state") return { args: [[mapBounds[0] - cs, MAP_Y, mapBounds[2] - cs], [mapBounds[1] + cs, MAP_Y + cs * 3, mapBounds[3] + cs]], az: MAP_AZ, el: MAP_EL, m: 1.02 };
+    const lift = clamp((SH / SW - 0.62) / 0.5) * 16;
+    if (name === "your-state") return fitPts(name, MAP_AZ, Math.min(72, MAP_EL + lift * 1.1));
     const r = M.ROOMS.find((x) => x.key === name);
-    if (r) { const V = M.VIEWS[r.id]; return { args: [[r.x0 - 1.2, -0.2, r.z0 - 1.2], [r.x1 + 1.2, 6.5, r.z1 + 1.2]], az: V.az, el: V.el, m: SW > 600 ? 1.3 : 1.16 }; }
-    return { args: [[-1.5, -0.7, -1.5], [26.5, 8, 22.5]], az: M.VIEWS.clinic.az, el: M.VIEWS.clinic.el, m: 1.0 };
+    const v = r ? M.VIEWS[r.id] : M.VIEWS.clinic;
+    return fitPts(name, v.az, Math.min(70, v.el + lift));
   };
   const NAMES = ["clinic", "front-desk", "treatment-room", "medication-room", "office", "your-state"];
   let views = {};
@@ -398,7 +554,16 @@ async function main() {
     SW = Math.max(1, stage.clientWidth); SH = Math.max(1, stage.clientHeight);
     renderer.setPixelRatio(dpr); renderer.setSize(SW, SH, false);
     views = Object.fromEntries(NAMES.map((k) => [k, viewOf(k)]));
-    U.uMU.value = clamp((4.6 * views["your-state"].H) / SH, cs * 0.5, cs * 0.95);
+    // The little clinic on the map is sized on screen: about 30 to 46 px across, whatever the map scale.
+    U.uMU.value = clamp(((clamp(SW * 0.09, 30, 46) / 5) * views["your-state"].H) / SH, cs * 0.5, cs * 3);
+    U.uPlus.value = 1 / Math.sin(views.clinic.el * D2R); U.uPlusA.value = views.clinic.az * D2R;
+    if (pinLayer) pinLayer.style.height = SH + "px";
+  };
+  // Test hook: where a view's own points land on the stage, in CSS pixels, once the camera has arrived.
+  W.fit = (name) => {
+    const v = views[name], B = basis(v.az, v.el), S = span(PTS[name], B);
+    const tr = v.t[0] * B.right.x + v.t[1] * B.right.y + v.t[2] * B.right.z, tu = v.t[0] * B.up.x + v.t[1] * B.up.y + v.t[2] * B.up.z, k = SH / v.H;
+    return { l: SW / 2 + (S.r0 - tr) * k, r: SW / 2 + (S.r1 - tr) * k, t: SH / 2 - (S.u1 - tu) * k, b: SH / 2 - (S.u0 - tu) * k, SW, SH };
   };
   measure();
   const lerpView = (a, b, k) => ({ t: [mix(a.t[0], b.t[0], k), mix(a.t[1], b.t[1], k), mix(a.t[2], b.t[2], k)], H: Math.exp(mix(Math.log(a.H), Math.log(b.H), k)), az: mix(a.az, b.az, k), el: mix(a.el, b.el, k) });
@@ -432,20 +597,29 @@ async function main() {
   else if (built) { st.buildDur = 0; st.light0 = 0.55; }
 
   const life = [null, null, null, null], lifeK = [0, 0, 0, 0];
-  const mkLift = () => ({ cur: -1, t0: 0, prev: -1, tp: 0, kp0: 0, k: 0, kp: 0, want: -1 });
-  const lifts = { A: mkLift(), F: mkLift(), S: mkLift() };
+  // Lifts: a room on its tray, an object one voxel up, a state out of the map. Rooms and objects move in one crisp
+  // step; a state rises more slowly.
+  const mkLift = (dur) => ({ cur: -1, t0: 0, prev: -1, tp: 0, kp0: 0, k: 0, kp: 0, want: -1, dur });
+  const lifts = { A: mkLift(150), O: mkLift(140), S: mkLift(400) };
   const setLift = (L, id) => { L.want = id; kick(); };
   const stepLift = (L, t) => {
     if (L.want !== L.cur) { if (L.cur >= 0 && L.k > 0.02) { L.prev = L.cur; L.kp0 = L.k; L.tp = t; } L.cur = L.want; L.t0 = t; }
-    L.k = L.cur >= 0 ? (T ? easeOut((t - L.t0) / 400) : 1) : 0;
+    L.k = L.cur >= 0 ? (T ? easeOut((t - L.t0) / L.dur) : 1) : 0;
     L.kp = L.prev >= 0 && T ? L.kp0 * (1 - easeOut((t - L.tp) / 120)) : 0;
     if (L.kp <= 0.001) { L.kp = 0; L.prev = -1; }
-    return T && ((L.cur >= 0 && t - L.t0 < 400) || L.kp > 0);
+    return T && ((L.cur >= 0 && t - L.t0 < L.dur) || L.kp > 0);
+  };
+  // Pressing a room: it dips for 60 ms, then the camera glides and the room comes back up.
+  const press = { room: -1, t0: -1e9 };
+  const pressRoom = (id, then) => {
+    press.room = id; press.t0 = now(); kick();
+    if (!T) { then(); return; }
+    setTimeout(then, 60);
   };
   const home = { from: U.uHome.value.toArray(), to: U.uHome.value.toArray(), t0: -1e9, cur: U.uHome.value.toArray(), base: U.uHome.value.toArray(), hop: 0 };
   const moveHome = (s) => {
     const cell = s >= 0 && stateHome[s] ? stateHome[s] : HOME0;
-    const to = homeAt(cell, s >= 0 ? 1 : 0);
+    const to = homeAt(cell, s >= 0 ? 1.5 : 0);
     if (to.every((v, i) => Math.abs(v - home.to[i]) < 1e-4)) return;
     home.from = home.cur.slice(); home.to = to; home.t0 = now(); kick();
   };
@@ -464,22 +638,80 @@ async function main() {
       W.view = name;
       if (r1 && life[r1 - 1] === null) life[r1 - 1] = t + st.camDur * T;
       if (name !== "your-state") { setLift(lifts.S, -1); moveHome(-1); }
+      setLift(lifts.O, -1); setLift(lifts.A, -1); pointed = null; tagged = null; panelTag = null; tapSel = -1;
     }
     ui.select(name, how);
     kick();
   };
 
+  // ---------- pins: real links, hung on the objects they stand for, in the room in view ----------
+  // Built from the card's own links (data-pin), so the words and the addresses are the page's. At most three a room;
+  // the card shows the same numbers. They sit in the page after the tabs, so the keyboard reaches them in order.
+  function makePins() {
+    const layer = document.createElement("div");
+    layer.className = "w-pins";
+    box.querySelector(".w-tabs").after(layer);
+    for (const panel of box.querySelectorAll(".w-panel[data-room]")) {
+      let n = 0;
+      for (const a of panel.querySelectorAll("a[data-pin]")) {
+        const def = model.pins.find((p) => p.key === a.dataset.pin);
+        if (!def || n >= 3) continue;
+        n++;
+        const small = a.querySelector("small");
+        const label = (a.dataset.pinLabel || (small ? small.textContent : a.textContent.split(":")[0])).trim();
+        const el = document.createElement("a");
+        el.className = "w-pin";
+        el.href = a.getAttribute("href");
+        el.hidden = true;
+        const b = document.createElement("b"); b.textContent = n; b.setAttribute("aria-hidden", "true");
+        const s = document.createElement("span"); s.textContent = label;
+        el.append(b, s);
+        a.dataset.pinN = n;
+        pins.push({ el, room: +panel.dataset.room, def, n, label });
+        layer.append(el);
+      }
+    }
+    return layer;
+  }
+  const pinBox = (p, x, y, phoneish) => phoneish ? { x0: x - 22, y0: y - 22, x1: x + 22, y1: y + 22 } : { x0: x - 12, y0: y - 12, x1: x - 12 + p.w, y1: y + 12 };
+  const layoutPins = () => {
+    const room = ROOM_ID[st.view] || 0;
+    const show = !!room && !drag.on && Math.abs(drag.az) < 0.5 && !st.camFrom && U.uBuild.value >= 1 && st.focus.k >= 0.999;
+    let any = false;
+    for (const p of pins) { const on = show && p.room === room; if (p.el.hidden === on) p.el.hidden = !on; any = any || on; }
+    pinLayer.classList.toggle("is-on", any);
+    if (!any) return;
+    const phoneish = SW < 560;
+    pinLayer.classList.toggle("is-num", phoneish);
+    const list = pins.filter((p) => p.room === room).map((p) => {
+      v3.set(p.def.at[0], p.def.at[1] + (lifts.O.cur === p.def.obj + 1 ? lifts.O.k / 3 : 0), p.def.at[2]).project(camera);
+      p.w = p.el.offsetWidth || 24;
+      return { p, x: (v3.x * 0.5 + 0.5) * SW, y: (-v3.y * 0.5 + 0.5) * SH - 24 };
+    }).sort((a, b) => a.y - b.y);
+    const M0 = phoneish ? 24 : 14;
+    for (let pass = 0; pass < 3; pass++) {
+      for (const q of list) { const b = pinBox(q.p, q.x, q.y, phoneish); q.x += Math.max(0, 6 - b.x0) - Math.max(0, b.x1 - (SW - 6)); q.y += Math.max(0, M0 - b.y0) - Math.max(0, b.y1 - (SH - M0)); }
+      for (let i = 1; i < list.length; i++) for (let j = 0; j < i; j++) {
+        const a = pinBox(list[j].p, list[j].x, list[j].y, phoneish), b = pinBox(list[i].p, list[i].x, list[i].y, phoneish);
+        if (a.x0 < b.x1 + 4 && b.x0 < a.x1 + 4 && a.y0 < b.y1 + 4 && b.y0 < a.y1 + 4) list[i].y = a.y1 + 4 + (list[i].y - b.y0);
+      }
+    }
+    for (const q of list) { q.p.x = q.x; q.p.y = q.y; q.p.el.style.transform = `translate(${Math.round(q.x)}px, ${Math.round(q.y)}px)`; }
+  };
+  W.pins = () => pins.filter((p) => !p.el.hidden).map((p) => { const r = p.el.getBoundingClientRect(), s = stage.getBoundingClientRect(); return { n: p.n, label: p.label, href: p.el.getAttribute("href"), x: r.left - s.left, y: r.top - s.top, w: r.width, h: r.height, sw: s.width, sh: s.height }; });
+
   // ---------- the frame loop: runs only while something moves ----------
   let raf = 0, last = 0, seen = true, dead = false, slow = 0;
   const tag = stage.querySelector(".w-tag");
-  let tagged = null, panelTag = null, pointed = null;
+  let tagged = null, panelTag = null, pointed = null, tapSel = -1;
   const v3 = new V3();
   const showTag = () => {
     if (!tagged) { tag.classList.remove("is-on"); return; }
     v3.set(...tagged.at).project(camera);
     if (tag.textContent !== tagged.text) tag.textContent = tagged.text;
     tag.classList.add("is-on");
-    tag.style.transform = `translate(${Math.round((v3.x * 0.5 + 0.5) * SW)}px, ${Math.round((-v3.y * 0.5 + 0.5) * SH)}px) translate(-50%, -100%)`;
+    const x = clamp((v3.x * 0.5 + 0.5) * SW, tag.offsetWidth / 2 + 6, SW - tag.offsetWidth / 2 - 6), y = Math.max(tag.offsetHeight + 12, (-v3.y * 0.5 + 0.5) * SH);
+    tag.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px) translate(-50%, -100%)`;
   };
   function kick() { if (W.frozen || dead) return; if (!raf && seen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(loop); W.idle = false; } }
   function loop() {
@@ -489,14 +721,16 @@ async function main() {
     const dt = clamp((t - last) / 1000, 0.001, 0.05);
     last = t;
     let moving = false;
-    // Assembly, then the light settling.
+    // Assembly, the sweep of light, then the light settling.
     if (!still && U.uBuild.value < 1) {
       U.uBuild.value = st.buildDur ? clamp((t - st.build0) / st.buildDur) : 1;
       moving = true;
       if (dt > 0.024) slow++;
     }
+    const sk = clamp((U.uBuild.value - 0.84) / 0.16);
+    U.uSweep.value.set(mix(-30, 34, sk), st.buildDur && sk > 0 && sk < 1 ? Math.sin(Math.PI * sk) : 0);
     if (!still && U.uLight.value < 1) {
-      U.uLight.value = st.buildDur ? sstep(0.78, 1.0, U.uBuild.value) : mix(st.light0, 1, easeOut((t - st.build0) / 300));
+      U.uLight.value = st.buildDur ? sstep(0.7, 1.0, U.uBuild.value) : mix(st.light0, 1, easeOut((t - st.build0) / 300));
       moving = true;
       if (U.uLight.value >= 1) {
         try { sessionStorage.setItem("w-built", "1"); } catch (e) {}
@@ -506,11 +740,15 @@ async function main() {
         root.classList.add("w-built");
       }
     }
-    // Focus and dimming.
+    // Focus: the room in view, the rest of the clinic sinking to a plan.
     const f = st.focus;
     f.k = T ? easeOut((t - f.t0) / 600) : 1;
     if (f.k < 1) moving = true;
     U.uFocusA.value = f.a; U.uFocusB.value = f.b; U.uFocusK.value = f.k; U.uFade.value = mix(f.fade0, f.fade1, f.k);
+    // The room in view lowers its walls on the camera side; the one being left raises them again.
+    const fr = M.ROOMS.find((r) => r.id === (f.b || f.a));
+    if (fr) U.uFront.value.set(fr.x0 - 0.5, fr.z0 - 0.5, fr.x1 + 0.5, fr.z1 + 0.5);
+    U.uFrontK.value = fr ? (f.b ? f.k : 1 - f.k) : 0;
     // Clinic to map and back.
     const m = st.morph;
     const mk = T ? clamp((t - m.t0) / 900) : 1;
@@ -523,16 +761,20 @@ async function main() {
       const k = clamp((t - st.camT0) / st.camDur);
       st.cam = lerpView(st.camFrom, target, easeOut(k));
       if (k < 1) moving = true; else st.camFrom = null;
-    } else st.cam = { ...target, t: target.t.slice() };
-    // Drag: inertia, then a critically damped return to the composed angle (no overshoot).
+    } else { st.cam = { ...target, t: target.t.slice() }; st.camFrom = null; }
+    // Drag: a little inertia, then a critically damped return to the composed angle (no overshoot, no wobble).
     if (!drag.on && T && (Math.abs(drag.az) > 0.02 || Math.abs(drag.v) > 0.02)) {
-      const kk = 36, c = 2 * Math.sqrt(kk);
+      const kk = 30, c = 2 * Math.sqrt(kk);
       drag.v += (-kk * drag.az - c * drag.v) * dt;
       drag.az = clamp(drag.az + drag.v * dt, -35, 35);
       moving = true;
-    } else if (!drag.on && T) { drag.az = 0; drag.v = 0; }
-    // Lifts.
+    } else if (!drag.on) { drag.az = 0; drag.v = 0; }
+    // Lifts and the press.
     for (const [k, L] of Object.entries(lifts)) { if (stepLift(L, t)) moving = true; U["uLift" + k].value.set(L.cur, L.k, L.prev, L.kp); }
+    const pt = t - press.t0;
+    const pk = !T || pt > 220 ? 0 : pt < 60 ? easeOut(pt / 60) : 1 - easeOut((pt - 60) / 160);
+    if (T && pt <= 220) moving = true;
+    U.uPress.value.set(press.room, pk);
     // One small action per room, once.
     for (let i = 0; i < 4; i++) if (life[i] !== null) { const k = T ? clamp((t - life[i]) / 600) : 1; if (k < 1) moving = true; lifeK[i] = k; }
     U.uLife.value.set(...lifeK);
@@ -547,8 +789,8 @@ async function main() {
     if (U.uShrink.value < 0.6) {
       shadow.position.set(CENTER[0], -0.71, CENTER[2]);
       shU.uRect.value.set(-1.5, -1.5, 26.5, 22.5); shU.uOff.value.set(0.9, 1.2); shU.uSoft.value = 2.2;
-      shU.uK.value = sstep(0.0, 0.3, U.uBuild.value) * (1 - sstep(0, 0.18, U.uShrink.value));
-      shU.uGrid.value = 1 - sstep(0, 0.3, U.uShrink.value);
+      shU.uK.value = sstep(0.1, 0.4, U.uBuild.value) * (1 - sstep(0, 0.18, U.uShrink.value));
+      shU.uGrid.value = (1 - sstep(0, 0.3, U.uShrink.value)) * sstep(0.0, 0.2, U.uBuild.value);
     } else {
       const mu = U.uMU.value, hx = home.cur[0], hz = home.cur[2], mg = sstep(0.7, 1, U.uShrink.value);
       shadow.position.set(hx, home.base[1] + 0.004, hz);
@@ -559,11 +801,13 @@ async function main() {
     renderer.render(scene, camera);
     W.renders++;
     showTag();
+    layoutPins();
     if (moving && seen && !document.hidden && !W.frozen) raf = requestAnimationFrame(loop);
     else W.idle = true;
   }
   // Test hooks: hold the clock and step it, so frame strips are evenly spaced; and go to a view.
   W.sim = (ms = 50) => { if (!W.frozen) { W.frozen = true; simT = performance.now(); cancelAnimationFrame(raf); raf = 0; } simT += ms; loop(); return st.view; };
+  W.thaw = () => { W.frozen = false; kick(); };
   W.restart = () => { W.frozen = true; simT = performance.now(); st.build0 = simT; st.buildDur = 1800; U.uBuild.value = 0; U.uLight.value = 0; slow = 0; loop(); };
   W.go = (name) => setView(name);
   W.screenOf = (key) => {
@@ -572,48 +816,66 @@ async function main() {
     const rc = canvas.getBoundingClientRect();
     return { x: rc.left + (v3.x * 0.5 + 0.5) * rc.width, y: rc.top + (-v3.y * 0.5 + 0.5) * rc.height };
   };
-  W.state = () => ({ view: st.view, build: U.uBuild.value, light: U.uLight.value, life: lifeK.slice(), drag: drag.az, morph: st.morph.v, dpr });
+  W.objAt = (pin) => {
+    const d = model.pins.find((p) => p.key === pin);
+    const o = model.objs[d.obj].box, c = [(o[0] + o[3]) / 2, (o[1] + o[4]) / 2, (o[2] + o[5]) / 2];
+    v3.set(...c).project(camera);
+    const rc = canvas.getBoundingClientRect();
+    return { x: rc.left + (v3.x * 0.5 + 0.5) * rc.width, y: rc.top + (-v3.y * 0.5 + 0.5) * rc.height };
+  };
+  W.state = () => ({ view: st.view, build: U.uBuild.value, light: U.uLight.value, life: lifeK.slice(), drag: drag.az, morph: st.morph.v, dpr, hover: lifts.O.cur, press: U.uPress.value.y });
 
   // ---------- pointer: hover, click, drag ----------
   const ray = new THREE.Raycaster();
   const ndc = new THREE.Vector2();
-  const ROLE_TAG = { "front-desk": "Front desk", injector: "Nurse or injector", nurse: "Medication room", manager: "Managing", owner: "Owning", patient: null };
+  const ROLE_TAG = { "front-desk": "Front desk", injector: "Nurse or injector", manager: "Managing", owner: "Owning" };
   const figBoxes = model.figs.map((f) => ({ ...f, b3: new THREE.Box3(new V3(f.box[0], f.box[1], f.box[2]), new V3(f.box[3], f.box[4] + 0.3, f.box[5])) }));
   const roomBoxes = M.ROOMS.map((r) => ({ ...r, b3: new THREE.Box3(new V3(r.x0 - 0.5, -0.2, r.z0 - 0.5), new V3(r.x1 + 0.5, 4, r.z1 + 0.5)), top: [(r.x0 + r.x1) / 2, 6.2, (r.z0 + r.z1) / 2] }));
+  // The things in a room that answer to a pointer: the ones with a pin, each with its page.
+  const objBoxes = pins.map((p) => { const b = model.objs[p.def.obj].box; return { ...p, id: p.def.obj + 1, b3: new THREE.Box3(new V3(b[0] - 0.1, b[1], b[2] - 0.1), new V3(b[3] + 0.1, b[4] + 0.4, b[5] + 0.1)) }; });
   const pickAt = (cx, cy) => {
     const rc = canvas.getBoundingClientRect();
     ndc.set(((cx - rc.left) / rc.width) * 2 - 1, -((cy - rc.top) / rc.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     if (st.view === "your-state") {
       if (U.uMap.value < 0.9) return null;
-      for (const hgt of [3, 2, 1]) {
+      for (const hgt of [4, 2.5, 1]) {
         const y = MAP_Y + cs * hgt;
         const k = (y - ray.ray.origin.y) / ray.ray.direction.y;
         const x = ray.ray.origin.x + ray.ray.direction.x * k, z = ray.ray.origin.z + ray.ray.direction.z * k;
         const s = mapGrid.get(Math.round((x - CENTER[0] - 1.2) / cs) + "," + Math.round(-(z - CENTER[2] - 1.6) / cs));
-        if (s !== undefined && stepH(s) + (lifts.S.cur === s ? 1 : 0) >= hgt) return { kind: "state", id: s };
+        if (s !== undefined && stepH(s) + (lifts.S.cur === s ? 1.5 : 0) >= hgt - 0.01) return { kind: "state", id: s };
       }
       return null;
     }
     if (U.uBuild.value < 1) return null;
     const hit = new V3();
     let best = null, bd = Infinity;
-    for (const f of figBoxes) if (ROLE_TAG[f.role] && ray.ray.intersectBox(f.b3, hit)) { const d = hit.distanceTo(ray.ray.origin); if (d < bd) { bd = d; best = { kind: "fig", id: f.id, f }; } }
-    if (best) return best;
-    for (const r of roomBoxes) if (ray.ray.intersectBox(r.b3, hit)) { const d = hit.distanceTo(ray.ray.origin); if (d < bd) { bd = d; best = { kind: "room", id: r.id, r }; } }
+    const room = ROOM_ID[st.view] || 0;
+    if (room) {
+      for (const o of objBoxes) if (o.room === room && ray.ray.intersectBox(o.b3, hit)) { const d = hit.distanceTo(ray.ray.origin); if (d < bd) { bd = d; best = { kind: "obj", id: o.id, o }; } }
+      if (best) return best;
+    } else {
+      for (const f of figBoxes) if (ROLE_TAG[f.role] && ray.ray.intersectBox(f.b3, hit)) { const d = hit.distanceTo(ray.ray.origin); if (d < bd) { bd = d; best = { kind: "fig", id: f.id, f }; } }
+      if (best) return best;
+    }
+    for (const r of roomBoxes) if (r.id !== room && ray.ray.intersectBox(r.b3, hit)) { const d = hit.distanceTo(ray.ray.origin); if (d < bd) { bd = d; best = { kind: "room", id: r.id, r }; } }
     return best;
   };
-  const stateTag = (s) => { const nm = dots.states[s], c = stateHome[s]; return c ? { at: [mapX(c.gx), MAP_Y + cs * (stepH(s) + 1) + U.uMU.value * 3, mapZ(c.gy)], text: nm + (pages[nm] ? (pages[nm].r ? ", rules on record" : ", boards only so far") : "") } : null; };
+  const stateTag = (s) => { const nm = dots.states[s], c = stateHome[s]; return c ? { at: [mapX(c.gx), MAP_Y + cs * (stepH(s) + 1.5) + U.uMU.value * 5, mapZ(c.gy)], text: nm + (pages[nm] ? (pages[nm].r ? ", rules on record" : ", boards only so far") : "") } : null; };
+  const objTag = (o) => ({ at: [o.def.at[0], o.def.at[1] + 0.5, o.def.at[2]], text: o.label });
   const point = (p) => {
     const was = pointed;
     pointed = p;
     if (was && was.kind === "state" && (!p || p.kind !== "state" || p.id !== was.id)) { setLift(lifts.S, -1); moveHome(-1); }
     setLift(lifts.A, p && p.kind === "room" ? p.id : -1);
-    setLift(lifts.F, p && p.kind === "fig" ? p.id : -1);
+    setLift(lifts.O, p && p.kind === "obj" ? p.id : p && p.kind === "fig" ? p.f.obj + 1 : -1);
     if (!p) tagged = panelTag;
     else if (p.kind === "state") { setLift(lifts.S, p.id); moveHome(p.id); tagged = stateTag(p.id); }
     else if (p.kind === "fig") tagged = { at: [p.f.head[0], p.f.head[1] + 0.9, p.f.head[2]], text: ROLE_TAG[p.f.role] };
+    else if (p.kind === "obj") tagged = p.o.el.hidden ? objTag(p.o) : null; // its pin already names it
     else tagged = { at: p.r.top, text: p.r.label };
+    for (const q of pins) q.el.classList.toggle("is-hot", !!p && p.kind === "obj" && q.def.obj + 1 === p.id);
     canvas.style.cursor = p ? "pointer" : drag.on ? "grabbing" : "";
     kick();
   };
@@ -629,9 +891,10 @@ async function main() {
   // Drag to turn: horizontal only, on the stage only. Vertical movement is left to the page (touch-action: pan-y).
   const hint = stage.querySelector(".w-hint");
   try { if (sessionStorage.getItem("w-turned") === "1") hint && hint.classList.add("is-gone"); } catch (e) {}
-  let down = null, moved = false;
+  let down = null, moved = false, lastType = "mouse";
   canvas.addEventListener("pointerdown", (e) => {
     if (e.button !== 0) return;
+    lastType = e.pointerType;
     down = { x: e.clientX, y: e.clientY, az: drag.az, id: e.pointerId, t: now(), lx: e.clientX, lt: now(), axis: e.pointerType === "mouse" ? "x" : null };
     moved = false;
   });
@@ -641,17 +904,18 @@ async function main() {
     if (!down.axis) { if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return; down.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; }
     if (down.axis !== "x") { down = null; return; }
     if (!drag.on && Math.abs(dx) < 4) return;
-    if (!drag.on) { drag.on = true; moved = true; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} point(null); canvas.style.cursor = "grabbing"; }
+    if (!drag.on) { drag.on = true; moved = true; try { canvas.setPointerCapture(e.pointerId); } catch (err) {} point(null); canvas.style.cursor = "grabbing"; layoutPins(); }
     const t = now(), k = 0.22;
     const raw = down.az + dx * k;
+    // Past 24 degrees the model resists, so it feels held by a spring.
     drag.az = Math.sign(raw) * Math.min(35, Math.abs(raw) < 24 ? Math.abs(raw) : 24 + (Math.abs(raw) - 24) * 0.45);
     const dtm = Math.max(8, t - down.lt);
     drag.v = (((e.clientX - down.lx) * k) / dtm) * 1000;
     down.lx = e.clientX; down.lt = t;
     if (!drag.used) { drag.used = true; hint && hint.classList.add("is-gone"); try { sessionStorage.setItem("w-turned", "1"); } catch (err) {} }
-    placeCamera(st.cam); renderer.render(scene, camera); W.renders++;
+    placeCamera(st.cam); renderer.render(scene, camera); W.renders++; showTag();
   });
-  const endDrag = () => { if (drag.on) { drag.on = false; drag.v = clamp(drag.v, -160, 160); canvas.style.cursor = ""; kick(); } down = null; };
+  const endDrag = () => { if (drag.on) { drag.on = false; drag.v = clamp(drag.v, -120, 120); canvas.style.cursor = ""; kick(); } down = null; };
   canvas.addEventListener("pointerup", endDrag);
   canvas.addEventListener("pointercancel", endDrag);
   canvas.addEventListener("click", (e) => {
@@ -659,24 +923,37 @@ async function main() {
     const p = pickAt(e.clientX, e.clientY);
     if (st.view === "your-state") { if (p) { const nm = dots.states[p.id]; if (pages[nm]) location.href = `/rules/${pages[nm].slug}/`; } return; }
     if (!p) { if (st.view !== "clinic") setView("clinic"); return; }
+    if (p.kind === "obj") {
+      // A mouse click follows the link; on touch the first tap lifts and names the object, the second follows it.
+      if (lastType === "mouse" || tapSel === p.id) { location.href = p.o.el.href; return; }
+      tapSel = p.id; point(p); return;
+    }
     const room = p.kind === "room" ? p.r : M.ROOMS.find((r) => r.id === p.f.room);
-    if (p.kind === "fig" && st.view === room.key) { const a = document.querySelector(`[data-fig~="${p.f.role}"]`); if (a) location.href = a.href; return; }
-    setView(room.key);
+    point(null);
+    pressRoom(room.id, () => setView(room.key));
   });
 
-  // The panels drive the scene too: hover or focus a link and its room, person or state lifts.
+  // The panels drive the scene too: hover or focus a link and its room, object, person or state lifts.
   const fromPanel = (el, on) => {
-    const fig = el.closest("[data-fig]"), state = el.closest("[data-state]"), room = el.closest("[data-room]");
+    const pin = el.closest("[data-pin]"), fig = el.closest("[data-fig]"), state = el.closest("[data-state]"), room = el.closest("[data-room]");
+    const pinDef = pin && model.pins.find((p) => p.key === pin.dataset.pin);
+    const pinIn = pinDef && ROOM_ID[st.view] === pinDef.room;
     if (state) {
       const s = dots.states.indexOf(state.dataset.state);
       if (st.view !== "your-state") return;
       setLift(lifts.S, on ? s : -1); moveHome(on ? s : -1);
       panelTag = on && s >= 0 ? stateTag(s) : null;
+    } else if (pinIn) {
+      const o = objBoxes.find((b) => b.def === pinDef);
+      setLift(lifts.O, on ? o.id : -1);
+      for (const q of pins) q.el.classList.toggle("is-hot", on && q.def === pinDef);
+      panelTag = null;
     } else if (fig) {
       const f = figBoxes.find((b) => b.role === fig.dataset.fig.split(" ")[0]);
-      setLift(lifts.F, on && f ? f.id : -1);
+      setLift(lifts.O, on && f ? f.obj + 1 : -1);
       panelTag = on && f && ROLE_TAG[f.role] ? { at: [f.head[0], f.head[1] + 0.9, f.head[2]], text: ROLE_TAG[f.role] } : null;
     } else if (room) {
+      if (ROOM_ID[st.view] === +room.dataset.room) return;
       setLift(lifts.A, on ? +room.dataset.room : -1);
       const r = roomBoxes.find((b) => b.id === +room.dataset.room);
       panelTag = on && r ? { at: r.top, text: r.label } : null;
@@ -689,6 +966,13 @@ async function main() {
     el.addEventListener("mouseleave", () => fromPanel(el, false));
     el.addEventListener("focus", () => fromPanel(el, true));
     el.addEventListener("blur", () => fromPanel(el, false));
+  }
+  // A pin pointed at or focused lifts its object too.
+  for (const q of pins) {
+    const o = objBoxes.find((b) => b.def === q.def);
+    const on = (v) => { setLift(lifts.O, v ? o.id : -1); q.el.classList.toggle("is-hot", v); };
+    q.el.addEventListener("mouseenter", () => on(true)); q.el.addEventListener("mouseleave", () => on(false));
+    q.el.addEventListener("focus", () => on(true)); q.el.addEventListener("blur", () => on(false));
   }
   const sel = box.querySelector("#w-state");
   if (sel) sel.addEventListener("change", () => { const nm = sel.selectedOptions[0] && sel.selectedOptions[0].textContent; const s = dots.states.indexOf(nm); if (s >= 0) { setLift(lifts.S, s); moveHome(s); panelTag = stateTag(s); tagged = panelTag; kick(); } });
@@ -743,7 +1027,7 @@ function setupUI() {
     p.setAttribute("role", "tabpanel");
     p.setAttribute("aria-labelledby", a.id);
   }
-  let cur = "clinic", swapT = 0;
+  let cur = "clinic", swapT = 0, inT = 0;
   const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return panels.has(h) ? h : null; };
   const ui = {
     onSelect: null,
@@ -766,9 +1050,18 @@ function setupUI() {
       cur = name;
       clearTimeout(swapT);
       for (const p of panels.values()) if (p !== out && p !== inn) { p.classList.remove("is-on", "is-in", "is-out"); }
-      // Text out first, then the new text in, in place: the page does not move.
-      const show = () => { if (out) out.classList.remove("is-on", "is-out", "is-in"); inn.classList.add("is-on", "is-in"); };
-      if (still || !out) show();
+      // Text out first, then the new text in, in place: the page does not move. A panel that was on its way out and is
+      // chosen again loses its exit state, and the entry state is dropped once it has played, so no panel can be left
+      // hidden by a class from an earlier switch (A, B, A inside the swap used to leave A marked as leaving).
+      inn.classList.remove("is-out");
+      const show = () => {
+        if (out && out !== inn) out.classList.remove("is-on", "is-out", "is-in");
+        inn.classList.remove("is-out");
+        inn.classList.add("is-on", "is-in");
+        clearTimeout(inT);
+        inT = setTimeout(() => inn.classList.remove("is-in"), 400);
+      };
+      if (still || !out || !out.classList.contains("is-on")) show();
       else { out.classList.add("is-out"); swapT = setTimeout(show, 120); }
     },
   };
@@ -786,6 +1079,9 @@ function setupUI() {
     e.preventDefault();
     choose(tabs[j].dataset.view, { focus: true });
   });
+  // On wide screens the list of states starts folded beside the map; on phones it stays open.
+  const more = box.querySelector(".w-more");
+  if (more) { const mq = matchMedia("(min-width: 900px) and (min-aspect-ratio: 4/5)"); const fit = () => { more.open = !mq.matches; }; fit(); if (mq.addEventListener) mq.addEventListener("change", fit); }
   const h = fromHash();
   ui.select(h || "clinic");
   if (h) W.view = h;
