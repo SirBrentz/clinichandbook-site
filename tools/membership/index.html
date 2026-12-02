@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clinic membership calculator: revenue, churn and member value | ClinicHandbook</title>
+<meta name="description" content="Project a membership program over 12 months: members, monthly revenue, the effect of churn and what one member is worth.">
+<link rel="canonical" href="https://clinichandbook.com/tools/membership/">
+<meta property="og:site_name" content="ClinicHandbook">
+<meta property="og:title" content="Clinic membership calculator: revenue, churn and member value | ClinicHandbook">
+<meta property="og:description" content="Project a membership program over 12 months: members, monthly revenue, the effect of churn and what one member is worth.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://clinichandbook.com/tools/membership/">
+<meta property="og:image" content="https://clinichandbook.com/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0f2db0">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css?v=7bbc6fa9">
+<script>document.documentElement.classList.add("js");</script>
+<script src="/telemetry.js?v=10cc6a2b" defer></script>
+
+</head>
+<body class="">
+<header class="nav" id="nav">
+  <div class="wrap nav-in">
+    <a class="word" href="/" aria-label="ClinicHandbook home"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+    <nav class="nav-links" aria-label="Sections"><a href="/rules/">Rules</a><a href="/careers/">Careers</a><a href="/guides/">Guides</a><a href="/glossary/">Glossary</a><a href="/tools/" aria-current="page">Tools</a></nav>
+  </div>
+</header>
+<main>
+  <header class="page-head"><div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Home</a><span aria-hidden="true">/</span><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span>Membership calculator</span></nav>
+    <h1>Membership calculator</h1>
+    <p class="lede">Project a membership program over 12 months: how many members you keep, what they bring in each month, and what one member is worth.</p>
+  </div></header>
+
+  <div class="wrap tool">
+    <form class="tool-form" data-calc>
+      <h2>Your program</h2>
+      <fieldset><legend>Members</legend>
+        <div class="f"><label for="start">Members today</label><div class="inp"><input id="start" name="start" type="number" min="0" step="1" value="40" inputmode="decimal"></div></div>
+        <div class="f"><label for="join">New members each month</label><div class="inp"><input id="join" name="join" type="number" min="0" step="1" value="12" inputmode="decimal"></div></div>
+        <div class="f"><label for="churn">Members who cancel each month<small>Share of the members you had at the start of the month</small></label><div class="inp" data-post="%"><input id="churn" name="churn" type="number" min="0" max="100" step="0.5" value="5" inputmode="decimal"></div></div>
+      </fieldset>
+      <fieldset><legend>One member, one month</legend>
+        <div class="f"><label for="fee">Membership fee</label><div class="inp" data-pre="$"><input id="fee" name="fee" type="number" min="0" step="5" value="149" inputmode="decimal"></div></div>
+        <div class="f"><label for="cost">Cost of what the fee includes<small>Product, supplies and provider time for the included services</small></label><div class="inp" data-pre="$"><input id="cost" name="cost" type="number" min="0" step="5" value="70" inputmode="decimal"></div></div>
+        <div class="f"><label for="extra">Extra spend beyond the fee<small>Average added purchases at member prices</small></label><div class="inp" data-pre="$"><input id="extra" name="extra" type="number" min="0" step="5" value="60" inputmode="decimal"></div></div>
+        <div class="f"><label for="xm">Margin on that extra spend</label><div class="inp" data-post="%"><input id="xm" name="xm" type="number" min="0" max="100" step="1" value="40" inputmode="decimal"></div></div>
+      </fieldset>
+      <button class="btn btn--line" type="reset">Reset</button>
+      <p class="tool-note">The starting numbers are placeholders, not typical figures. Your entries stay in this browser only.</p>
+    </form>
+
+    <section class="tool-out" aria-live="polite">
+      <h2>In 12 months</h2>
+      <p class="big" id="m12">0</p>
+      <p class="big-label">members, if nothing changes</p>
+      <div class="spark" id="spark" aria-hidden="true"></div>
+      <p class="key"><span style="--c:var(--brand)">Members at the end of each month</span></p>
+      <dl class="lines">
+        <div><dt>Fee revenue in month 12</dt><dd id="mrr">$0</dd></div>
+        <div><dt>Fee revenue over the 12 months</dt><dd id="year">$0</dd></div>
+        <div><dt>Kept from one member each month</dt><dd id="keep">$0</dd></div>
+        <div><dt>Average time a member stays</dt><dd id="life">0 months</dd></div>
+        <div><dt>Kept from one member over that time</dt><dd id="ltv">$0</dd></div>
+        <div><dt>Where the member count levels off</dt><dd id="steady">0</dd></div>
+      </dl>
+    </section>
+  </div>
+
+  <article class="wrap prose tool-about">
+    <h2>How it works</h2>
+    <p>Each month, a share of members cancels and new members join. Members at the end of a month = members at the start × (1 − churn) + new members.</p>
+    <p>A member stays, on average, 1 ÷ churn months. At 5 percent a month that is 20 months. What you keep from one member each month is the fee, less the cost of what the fee includes, plus the margin on extra spend.</p>
+    <p>If joins and churn stay the same, the member count levels off at new members ÷ churn. Past that point, growth needs more joins or less churn.</p>
+    <h2>What it leaves out</h2>
+    <ul>
+      <li>Unused credits and how your state treats them. Prepaid services and gift balances can be subject to state consumer and unclaimed property laws.</li>
+      <li>Discounts to members on other treatments, beyond the margin you enter.</li>
+      <li>The cost of selling and running the program.</li>
+    </ul>
+    <aside class="notice"><strong>A planning aid, not financial or legal advice.</strong> Membership terms, automatic renewal and cancellation are regulated. Ask an attorney to review your membership agreement.</aside>
+  </article>
+</main>
+<style>
+.spark { display: flex; align-items: flex-end; gap: 4px; height: 84px; margin-top: 18px; }
+.spark i { flex: 1; min-height: 3px; border-radius: 4px 4px 2px 2px; background: var(--brand); opacity: .35; transition: height .7s var(--ease), opacity .4s ease; }
+.spark i:last-child { opacity: 1; }
+</style>
+<script type="module">
+import { calc, usd, num } from "/calc.js";
+const spark = document.getElementById("spark");
+spark.innerHTML = "<i></i>".repeat(12);
+calc((v) => {
+  const c = Math.min(1, v.churn / 100);
+  let m = v.start, year = 0;
+  const series = [];
+  for (let i = 0; i < 12; i++) { m = m * (1 - c) + v.join; series.push(m); year += m * v.fee; }
+  const keep = v.fee - v.cost + v.extra * (v.xm / 100), life = c > 0 ? 1 / c : Infinity;
+  const top = Math.max(...series, 1);
+  [...spark.children].forEach((bar, i) => { bar.style.height = Math.max(4, (series[i] / top) * 100) + "%"; });
+  return { m12: num(Math.round(m)), mrr: usd(m * v.fee), year: usd(year), keep: { text: usd(keep, 2), neg: keep < 0 },
+    life: isFinite(life) ? num(life, 1) + " months" : "No churn entered", ltv: isFinite(life) ? { text: usd(keep * life), neg: keep < 0 } : "n/a", steady: c > 0 ? num(Math.round(v.join / c)) : "Keeps growing" };
+});
+</script>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="word" href="/"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="1" y="1" width="18" height="18" rx="5" fill="currentColor"/><path class="mark-plus" d="M10 5.2v9.6M5.2 10h9.6" stroke-width="2.6" stroke-linecap="round"/></svg><span>clinichandbook</span></a>
+      <p>An independent reference for people who work in, manage or own a clinic. Information only. Not legal or medical advice.</p>
+    </div>
+    <nav class="foot-links" aria-label="Footer">{{nav}}<a href="/method/">Method</a><a href="/privacy/">Privacy</a></nav>
+  </div>
+</footer>
+<script type="module" src="/site.js?v=4816606f"></script>
+</body>
+</html>
