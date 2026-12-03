@@ -1,6 +1,6 @@
 // Clinic launch planner. Every task links to the page of this site that states the fact and its source.
 // Tasks only restate lines that are already on those pages. Answers and ticks stay in this browser.
-import DATA from "/tool-launch-data.js?v=9f73552e";
+import DATA from "/tool-launch-data.js?v=863eb6ff";
 import { roll, swapButton } from "/motion.js?v=196f01ba";
 
 const SITE = "https://clinichandbook.com";
@@ -197,19 +197,30 @@ let current = [], ans = null, shown = new Set(), lastOwner = null;
 // Which phases are open is kept in this browser. Copy and Print always give every task.
 const NARROW = matchMedia("(max-width: 640px)");
 const OPEN_KEY = KEY + ":open";
-let openPh = (() => { try { const v = JSON.parse(localStorage.getItem(OPEN_KEY)); return new Set(Array.isArray(v) ? v : [0]); } catch (e) { return new Set([0]); } })();
+let openPh = (() => { try { const v = JSON.parse(localStorage.getItem(OPEN_KEY)); return new Set((Array.isArray(v) ? v : [0]).map(String)); } catch (e) { return new Set(["0"]); } })();
+
+// A block only the picked state has (Indiana's medical spa chapter): its own phase, right after Licenses and registrations,
+// one task per line in the state page's order. A task is the line as written there, linked to that line and its source.
+// Ticks are kept per state (the id carries the state), and a state without such a block gets no phase at all.
+const xTasks = (a) => (a.st && a.st.x ? a.st.x.flatMap((x) => x.l.map(([text, anchor]) => ({ id: `${a.st.s}-${anchor}`, p: "x-" + x.k, t: () => text, l: [[`Its line on the ${a.st.n} page`, `/rules/${a.st.s}/#${anchor}`]] }))) : []);
+const phases = (a) => {
+  const list = PHASES.map((name, i) => ({ id: String(i), name }));
+  const extra = a.st && a.st.x ? a.st.x.map((x) => ({ id: "x-" + x.k, name: `${a.st.n}: ${x.h}`, x })) : [];
+  list.splice(3, 0, ...extra);
+  return list.map((ph) => ({ ...ph, tasks: current.filter((t) => String(t.p) === ph.id) })).filter((ph) => ph.tasks.length);
+};
+const phIntro = (x, st) => `<div class="ph-intro">${x.d.length ? `<ul class="ph-dates">${x.d.map(([date, who, text, anchor]) => `<li><strong>${esc(date)}.</strong> ${esc(who)}: ${esc(text)} <a href="/rules/${esc(st.s)}/#${esc(anchor)}" data-url="${esc(SITE)}/rules/${esc(st.s)}/#${esc(anchor)}">The line</a></li>`).join("")}</ul>` : ""}<p class="rec-note">Each task below is one line on the ${esc(st.n)} page, as written there. Follow its link to read the source.</p></div>`;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ form: readForm(), done })); } catch (e) {} };
 
 const render = () => {
   ans = answers(readForm());
-  current = TASKS.filter((t) => !t.w || t.w(ans));
+  current = [...TASKS.filter((t) => !t.w || t.w(ans)), ...xTasks(ans)];
   const openDetails = new Set([...list.querySelectorAll("details[open]")].map((d) => d.closest("[data-id]").dataset.id));
-  list.innerHTML = PHASES.map((ph, i) => {
-    const ts = current.filter((t) => t.p === i);
-    if (!ts.length) return "";
-    const fold = NARROW.matches, shut = fold && !openPh.has(i);
-    const head = `<span class="ph-n"><b>${i + 1}</b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="ph-name">${esc(ph)}</span>${i === 0 ? `<span class="ph-first">Do first</span>` : ""}<small class="ph-count"></small>`;
-    return `<section class="phase${i === 0 ? " phase--first" : ""}${shut ? " is-shut" : ""}" data-phase="${i}"><h3>${fold ? `<button type="button" class="ph-toggle" aria-expanded="${!shut}" aria-controls="ph-${i}">${head}<span class="ph-chev" aria-hidden="true"></span></button>` : head}</h3><ul class="tasks" id="ph-${i}">${ts.map((t) => {
+  list.innerHTML = phases(ans).map((ph, i) => {
+    const ts = ph.tasks, first = ph.id === "0";
+    const fold = NARROW.matches, shut = fold && !openPh.has(ph.id);
+    const head = `<span class="ph-n"><b>${i + 1}</b><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="ph-name">${esc(ph.name)}</span>${first ? `<span class="ph-first">Do first</span>` : ""}<small class="ph-count"></small>`;
+    return `<section class="phase${first ? " phase--first" : ""}${ph.x ? " phase--state" : ""}${shut ? " is-shut" : ""}" data-phase="${esc(ph.id)}"><h3>${fold ? `<button type="button" class="ph-toggle" aria-expanded="${!shut}" aria-controls="ph-${esc(ph.id)}">${head}<span class="ph-chev" aria-hidden="true"></span></button>` : head}</h3>${ph.x ? phIntro(ph.x, ans.st) : ""}<ul class="tasks" id="ph-${esc(ph.id)}">${ts.map((t) => {
       const links = t.lw ? t.lw(ans) : t.l;
       return `<li class="task${done[t.id] ? " is-done" : ""}${shown.has(t.id) ? "" : " is-new"}${t.id === "own" && NON_MD(ans) ? " is-key" : ""}" data-id="${t.id}"><label><input type="checkbox" ${done[t.id] ? "checked" : ""}><span class="box" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="tt"><span class="tx">${esc(t.t(ans))}</span></span></label>${links.length ? `<p class="task-links">${links.map(link).join("")}</p>` : ""}${detail(t.d, ans)}</li>`;
     }).join("")}</ul></section>`;
@@ -261,7 +272,7 @@ const progress = () => {
 list.addEventListener("click", (e) => {
   const b = e.target.closest(".ph-toggle");
   if (!b) return;
-  const sec = b.closest(".phase"), i = +sec.dataset.phase, open = sec.classList.toggle("is-shut") === false;
+  const sec = b.closest(".phase"), i = sec.dataset.phase, open = sec.classList.toggle("is-shut") === false;
   b.setAttribute("aria-expanded", String(open));
   if (open) openPh.add(i); else openPh.delete(i);
   try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openPh])); } catch (err) {}
@@ -277,7 +288,7 @@ list.addEventListener("change", (e) => {
   const sec = li.closest(".phase"), was = sec.classList.contains("is-complete");
   save(); progress();
   const k = current.filter((t) => done[t.id]).length;
-  $("status").textContent = k === current.length ? "Every task ticked." : !was && sec.classList.contains("is-complete") ? `${PHASES[+sec.dataset.phase]}: done.` : `${k} of ${current.length} done.`;
+  $("status").textContent = k === current.length ? "Every task ticked." : !was && sec.classList.contains("is-complete") ? `${sec.querySelector(".ph-name").textContent}: done.` : `${k} of ${current.length} done.`;
 });
 form.addEventListener("change", () => { render(); save(); });
 form.addEventListener("submit", (e) => e.preventDefault());
@@ -294,10 +305,10 @@ $("start-over").addEventListener("click", () => {
 
 const asText = () => {
   const out = ["Clinic launch plan, from clinichandbook.com/tools/launch-planner/", $("summary").textContent, "A starting map, not legal advice. State and local requirements go beyond this list.", `${current.filter((t) => done[t.id]).length} of ${current.length} done.`];
-  PHASES.forEach((ph, i) => {
-    const ts = current.filter((t) => t.p === i);
-    if (!ts.length) return;
-    out.push("", ph.toUpperCase());
+  phases(ans).forEach((ph) => {
+    const ts = ph.tasks;
+    out.push("", ph.name.toUpperCase());
+    if (ph.x) for (const [date, who, text, anchor] of ph.x.d) out.push(`${date}. ${who}: ${text} ${SITE}/rules/${ans.st.s}/#${anchor}`);
     for (const t of ts) {
       out.push(`[${done[t.id] ? "x" : " "}] ${t.t(ans)}`);
       const links = (t.lw ? t.lw(ans) : t.l).map(([, h]) => SITE + h);
