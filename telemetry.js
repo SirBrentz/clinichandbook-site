@@ -18,6 +18,14 @@
     g.async = true;
     g.src = "https://www.googletagmanager.com/gtm.js?id=" + GTAG;
     document.head.appendChild(g);
+    // Clicks on a named provider link (a[data-partner]): one event each, with where on the site it was clicked.
+    var out = function (e) {
+      var l = e.target && e.target.closest ? e.target.closest("a[data-partner]") : null;
+      if (!l) return;
+      window.gtag("event", "partner_click", { partner: l.getAttribute("data-partner"), placement: l.getAttribute("data-placement") || "", page_path: location.pathname, link_url: l.href, transport_type: "beacon" });
+    };
+    document.addEventListener("click", out, true);
+    document.addEventListener("auxclick", out, true);
   }
   if (CLARITY) {
     (function (c, l, a, r, i, t, y) {
