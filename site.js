@@ -70,7 +70,7 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=80467da7"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=dae09852"));
 const mapBox = document.getElementById("map");
 // The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
 // Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is
@@ -446,7 +446,7 @@ document.addEventListener("click", (e) => { const a = e.target.closest("a[href^=
 const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const t = document.getElementById(id); const shut = openSec(t); if (!shut && !t?.closest("details:not([open])")) return; unfoldTo(id); requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "instant" })); };
 addEventListener("hashchange", showHash);
 showHash();
-addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
+addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold, .recalls details, .fl-saved details").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
 
 // Folds (details): opening grows the box from under its summary, then the content arrives; closing takes the content away
 // first, then folds the box to its summary, then closes it. A fold opened by a link, Find in page or printing just opens.

@@ -9,7 +9,7 @@ const css = (n) => new THREE.Color(getComputedStyle(document.documentElement).ge
 const FRAG = /* glsl */ `
 precision highp float;
 uniform vec2 uRes, uMouse, uPtr;
-uniform float uTime, uCell, uHover, uBase, uBand, uPtrK, uRad;
+uniform float uTime, uCell, uHover, uBase, uBand, uAmp, uPtrK, uRad;
 uniform vec3 uA, uB, uC, uRip;
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -21,11 +21,11 @@ void main(){
   vec2 cuv = cc/uRes;
   float asp = uRes.x/uRes.y;
   float x = cuv.x*asp, y = cuv.y;
-  float h = uBase + 0.045*sin(x*1.5 + uTime*0.33) + 0.025*sin(x*3.7 - uTime*0.21) + 0.07*(noise(vec2(x*1.2, uTime*0.11)) - 0.5);
+  float h = uBase + uAmp*(0.43*sin(x*1.5 + uTime*0.33) + 0.24*sin(x*3.7 - uTime*0.21) + 0.67*(noise(vec2(x*1.2, uTime*0.11)) - 0.5));
   float mx = uMouse.x*asp;
   // A square by multiplication: pow() of a negative base is undefined in GLSL, and WebKit drew it as yellow-green specks.
   float dx = x - mx;
-  h -= uHover*0.085*exp(-dx*dx/0.07);
+  h -= uHover*0.5*uAmp*exp(-dx*dx/0.07);
   float lift = 0.0;
   if (uPtrK > 0.001) { float d = length(cc - uPtr)/uRad; lift = uPtrK*clamp(1.0 - d*d, 0.0, 1.0); }
   if (uRip.z >= 0.0) { float r = uRip.z*uRad*2.4; float dr = abs(length(cc - uRip.xy) - r)/(uCell*3.0); lift = max(lift, (1.0 - uRip.z)*clamp(1.0 - dr, 0.0, 1.0)); }
@@ -58,7 +58,7 @@ const fields =[...document.querySelectorAll("canvas.field")].map((canvas, idx) =
   renderer.setClearColor(0x000000, 0);
   const uniforms = {
     uRes: { value: new THREE.Vector2(1, 1) }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uTime: { value: idx * 37 }, uCell: { value: 7 },
-    uHover: { value: 0 }, uBase: { value: 0.09 }, uBand: { value: 0.2 }, uA: { value: css("--deep") }, uB: { value: css("--brand") }, uC: { value: css("--light") },
+    uHover: { value: 0 }, uBase: { value: 0.09 }, uBand: { value: 0.2 }, uAmp: { value: 0.105 }, uA: { value: css("--deep") }, uB: { value: css("--brand") }, uC: { value: css("--light") },
     uPtr: { value: new THREE.Vector2(-1e4, -1e4) }, uPtrK: { value: 0 }, uRad: { value: 90 }, uRip: { value: new THREE.Vector3(0, 0, -1) },
   };
   const scene = new THREE.Scene();
@@ -84,10 +84,14 @@ const fields =[...document.querySelectorAll("canvas.field")].map((canvas, idx) =
       for (const el of inner.querySelectorAll("h1, h2, p, li, a")) low = Math.max(low, el.getBoundingClientRect().bottom - top);
       clear = 1 - (low + 36) / h;
     }
-    const WAVE = 0.105;
-    const b = Math.max(0.015, Math.min(base, clear - WAVE - 0.06));
+    // The whole dissolve (wave, the reach toward the mouse, the dither band) must fit in the room under the text and
+    // never dip under the panel's foot, where it would be cut off in a flat line. So the wave shrinks with the room.
+    const amp = Math.max(0.012, Math.min(0.105, clear * 0.24));
+    const floor = 1.5 * amp + 0.012;
+    const b = Math.min(Math.max(base, floor), Math.max(floor, clear - amp - 0.03));
+    uniforms.uAmp.value = amp;
     uniforms.uBase.value = b;
-    uniforms.uBand.value = Math.max(0.05, Math.min(0.2, clear - WAVE - b));
+    uniforms.uBand.value = Math.max(0.03, Math.min(0.2, clear - amp - b));
     if (reduce) draw();
   };
   new ResizeObserver(resize).observe(host);
