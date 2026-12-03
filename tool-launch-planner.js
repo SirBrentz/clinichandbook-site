@@ -138,6 +138,9 @@ const restore = (v) => {
   }
 };
 restore(saved.form);
+// Arriving from a state page (?state=<slug>): that state is picked; the other answers stay as saved.
+const fromState = (() => { const q = new URLSearchParams(location.search).get("state"); return q && byState[q] ? q : null; })();
+if (fromState) sel.value = fromState;
 
 const readForm = () => {
   const v = {};
@@ -320,6 +323,7 @@ $("copy").addEventListener("click", async () => {
   if (ok) copySwap.show("Copied");
 });
 $("print").addEventListener("click", () => print());
+if (fromState) save();
 let wasOpen = [];
 addEventListener("beforeprint", () => { wasOpen = [...list.querySelectorAll("details")].map((d) => d.open); list.querySelectorAll("details").forEach((d) => (d.open = true)); });
 addEventListener("afterprint", () => { list.querySelectorAll("details").forEach((d, i) => (d.open = !!wasOpen[i])); });

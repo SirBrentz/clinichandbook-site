@@ -26,6 +26,20 @@
     };
     document.addEventListener("click", out, true);
     document.addEventListener("auxclick", out, true);
+    // Clicks on a next step (any element with data-cta): one event each. Analytics can break events down only by the
+    // placement dimension, so placement carries both: "<where>:<what>", such as "state-page-end:launch-planner".
+    var cta = function (el) {
+      var c = el.getAttribute("data-cta"), p = el.getAttribute("data-placement") || "";
+      window.gtag("event", "cta_click", { cta: c, placement: p + ":" + c, page_path: location.pathname, link_url: el.href || el.value || "", transport_type: "beacon" });
+    };
+    var step = function (e) {
+      var el = e.target && e.target.closest ? e.target.closest("[data-cta]") : null;
+      if (el && el.tagName !== "SELECT") cta(el);
+    };
+    document.addEventListener("click", step, true);
+    document.addEventListener("auxclick", step, true);
+    // A select that leads somewhere (the home state picker) counts when a value is chosen.
+    document.addEventListener("change", function (e) { var el = e.target; if (el && el.tagName === "SELECT" && el.hasAttribute("data-cta") && el.value) cta(el); }, true);
   }
   if (CLARITY) {
     (function (c, l, a, r, i, t, y) {
