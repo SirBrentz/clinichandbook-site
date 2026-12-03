@@ -11,8 +11,25 @@ const COV = { may_not: "A line says may not", named: "Named in a line (read its 
 const NOTHING = "That is not permission and not a prohibition.";
 let D = null;
 
-const params = () => { const u = new URLSearchParams(location.search); return { state: u.get("state") || "", role: u.get("role") || "", subject: u.get("subject") || "" }; };
-const save = (v) => { const u = new URLSearchParams(); for (const k of ["state", "role", "subject"]) if (v[k]) u.set(k, v[k]); history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash); };
+// A link can name a role the way people write it (rn, np, ma, the career page slugs). The address keeps the short form.
+const SHORT = { physician: "physician", NP: "np", PA: "pa", RN: "rn", LPN: "lpn", "medical assistant": "ma", esthetician: "esthetician" };
+const ALIAS = { md: "physician", do: "physician", doctor: "physician", physicians: "physician", aprn: "NP", "nurse-practitioner": "NP", "physician-assistant": "PA", "registered-nurse": "RN", lvn: "LPN", "lpn-lvn": "LPN", "licensed-practical-nurse": "LPN", "medical-assistant": "medical assistant", aesthetician: "esthetician", cosmetologist: "esthetician" };
+for (const [k, s] of Object.entries(SHORT)) { ALIAS[s] = k; ALIAS[k.toLowerCase().replace(/ /g, "-")] = k; }
+const roleOf = (v) => ALIAS[String(v || "").trim().toLowerCase().replace(/[\s_+]+/g, "-")] || "";
+const stateOf = (v) => String(v || "").trim().toLowerCase().replace(/[\s_+]+/g, "-");
+const params = () => { const u = new URLSearchParams(location.search); return { state: stateOf(u.get("state")), role: roleOf(u.get("role")), subject: u.get("subject") || "" }; };
+const save = (v) => { const u = new URLSearchParams(); for (const k of ["state", "role", "subject"]) if (v[k]) u.set(k, k === "role" ? SHORT[v[k]] || v[k] : v[k]); history.replaceState(null, "", location.pathname + (u.toString() ? "?" + u : "") + location.hash); };
+// On a phone a long quote folds under one row, the way the state pages fold their lines; printing opens it (site.js).
+const phone = matchMedia("(max-width: 560px)");
+const LONG = 240;
+const quoteEl = (quote) => {
+  const bq = el("blockquote", "rl-quote", "“" + quote + "”");
+  if (!phone.matches || quote.length <= LONG) return bq;
+  const d = el("details", "rl-qd");
+  const words = quote.split(/\s+/).length;
+  d.append(el("summary", "", `Read the quote (${words} words)`), bq);
+  return d;
+};
 
 function render() {
   const v = { state: fsel.state.value, role: fsel.role.value, subject: fsel.subject.value };
@@ -72,8 +89,7 @@ function render() {
         if (general) tags.append(el("span", "gen-tag", "General law"));
         li.append(tags);
       }
-      const bq = el("blockquote", "rl-quote", "“" + quote + "”");
-      li.append(bq);
+      li.append(quoteEl(quote));
       const src = el("p", "rl-src");
       src.append(link(url, sname, { rel: "noopener nofollow" }), `. ${stitle}. Checked ${fmt(checked)}. `, link(`${page}#l-${key}-${pick}`, `On the ${st.n} page`));
       li.append(src);
