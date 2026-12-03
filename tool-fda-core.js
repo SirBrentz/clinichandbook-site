@@ -96,9 +96,16 @@ const APPL = { NDA: "New drug application (NDA)", BLA: "Biologics license applic
 const STATUS_SAYS = { Prescription: "Prescription", "Over-the-counter": "Over the counter", Discontinued: "Discontinued", "None (Tentative Approval)": "Tentative approval only" };
 
 // Label text: the section heading is dropped, and the quote stops before anything that reads as a dose or strength.
-const DOSE = /\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|µg|units?|U|mL|IU|g)\b|\bdos(?:e|es|ing|age)\b|\binject(?:ed|ion)? (?:once|twice|every|daily|weekly)\b/i;
+const DOSE = /\b\d+(?:[.,]\d+)?\s?(?:(?:mg|mcg|µg|units?|U|mL|IU|g)\b|%)|\bdos(?:e|es|ing|age)\b|\binject(?:ed|ion)? (?:once|twice|every|daily|weekly)\b/i;
+// Injection and infusion routes: the indications quote stops before them too (review, round 6: a hyaluronidase label names
+// "subcutaneous fluid administration" in its indications). "Subcutaneous fat" is anatomy, not a route, and stays.
+const ROUTE = /\b(?:subcutaneous(?!\s+fat)|intramuscular|intravenous|intradermal|intra-articular|intralesional|intravitreal|epidural)(?:ly)?\b|\bby mouth\b/i;
+// Product names as FDA records them can carry strengths ("... 0.2% in Dextrose 5%", "Restylane-L 1 mL"). Every name the
+// lookup shows passes through this, so no strength or volume appears beside a product (review, round 6).
+const STRENGTH = /\s*\(?\b\d+(?:[.,]\d+)?\s?(?:%|(?:mg|mcg|µg|units?|U|mL|IU|g|L)\b)(?:\s?\/\s?\d*(?:[.,]\d+)?\s?(?:mL|g|L|units?)\b)?\)?/gi;
+export const noStrength = (s) => String(s || "").replace(STRENGTH, "").replace(/\s{2,}/g, " ").replace(/\s+([,;)])/g, "$1").replace(/[\s,;:(]+$/, "").trim();
 export function indications(text, max = 520) {
-  let t = title(text).replace(/^\d+(\.\d+)?\s+INDICATIONS\s*(&|AND)\s*USAGE\s*/i, "").replace(/^INDICATIONS\s*(&|AND)\s*USAGE:?\s*/i, "");
+  let t = title(text).replace(/^\d+(\.\d+)?\.?\s+INDICATIONS\s*(&|AND)\s*USAGE\s*/i, "").replace(/^INDICATIONS\s*(&|AND)\s*USAGE:?\s*/i, "");
   let cutAt = t.length, why = "";
   // openFDA joins the full section and the Highlights summary; the Highlights restart with the name ("X is an ...").
   const first = (t.match(/^[A-Za-z][\w-]*/) || [""])[0];
@@ -108,6 +115,8 @@ export function indications(text, max = 520) {
   }
   const d = t.search(DOSE);
   if (d >= 0 && d < cutAt) { cutAt = d; why = "dose"; }
+  const rt = t.search(ROUTE);
+  if (rt >= 0 && rt < cutAt) { cutAt = rt; why = "dose"; }
   let midWord = false;
   if (cutAt > max) { cutAt = max; why = why || "long"; midWord = true; }
   let s = t.slice(0, cutAt);
@@ -210,23 +219,23 @@ const kv = (rows) => `<dl class="fl-kv">${rows.filter(([, v]) => v).map(([k, v])
 const more = (n, shown, what, url) => (n > shown ? `<p class="fl-more">${n} ${what} came back; the ${shown} shown are the newest. ${out(url, "See every record in openFDA")}.</p>` : "");
 
 function drugCard(d) {
-  const labels = d.labels.map((l) => `<div class="fl-label"><p class="fl-lh">Label${l.brand ? `: ${esc(l.brand)}` : ""}${l.effective ? ` <span>version dated ${fmtDate(l.effective)} in openFDA</span>` : ""}</p>
-${l.indications ? `<p class="fl-qk">Indications, as the label words them</p><blockquote class="fl-q">${esc(l.indications.text).replace(/\s+• /g, "<br>• ")}${l.indications.cut ? " […]" : ""}</blockquote>${l.indications.cut ? `<p class="fl-cut">${l.indications.why === "dose" ? "The quote stops before dose or strength wording, which this site does not show." : "Shortened."} Read the whole section on DailyMed.</p>` : ""}` : `<p class="fl-cut">The indications section could not be read from this record. Read it on DailyMed.</p>`}
+  const labels = d.labels.map((l) => `<div class="fl-label"><p class="fl-lh">Label${l.brand ? `: ${esc(noStrength(l.brand))}` : ""}${l.effective ? ` <span>version dated ${fmtDate(l.effective)} in openFDA</span>` : ""}</p>
+${l.indications ? `<p class="fl-qk">Indications, as the label words them</p><blockquote class="fl-q">${esc(l.indications.text).replace(/\s+• /g, "<br>• ")}${l.indications.cut ? " […]" : ""}</blockquote>${l.indications.cut ? `<p class="fl-cut">${l.indications.why === "dose" ? "The quote stops before dose, strength or route wording, which this site does not show." : "Shortened."} Read the whole section on DailyMed.</p>` : ""}` : `<p class="fl-cut">The indications section could not be read from this record. Read it on DailyMed.</p>`}
 <p class="fl-box${l.has_boxed ? " fl-box--yes" : ""}">${l.has_boxed ? `<strong>Boxed warning:</strong> ${esc(l.boxed)}` : "This label has no boxed warning section in openFDA."}</p>
 <p class="fl-links">${out(LINK.label(l.set_id), "Full label on DailyMed")}</p></div>`).join("");
-  return `<li class="fl-card"><p class="fl-kind">${esc(d.type_name)}</p><p class="fl-name">${esc(d.brands.join(", ") || d.generic.join(", ") || d.appl)}</p>
-${kv([["Application", out(LINK.drug(d.appl), esc(d.appl.replace(/^([A-Z]+)/, "$1 ")))], ["Application first approved", d.approved ? `<time datetime="${d.approved}">${fmtDate(d.approved)}</time>` : "Date not in this record"], ["Active ingredient", esc(d.generic.join(", "))], ["Sponsor", esc(d.sponsor)], ["Marketing status", esc(d.status.join(", "))]])}
+  return `<li class="fl-card"><p class="fl-kind">${esc(d.type_name)}</p><p class="fl-name">${esc(noStrength(d.brands.join(", ")) || noStrength(d.generic.join(", ")) || d.appl)}</p>
+${kv([["Application", out(LINK.drug(d.appl), esc(d.appl.replace(/^([A-Z]+)/, "$1 ")))], ["Application first approved", d.approved ? `<time datetime="${d.approved}">${fmtDate(d.approved)}</time>` : "Date not in this record"], ["Active ingredient", esc(noStrength(d.generic.join(", ")))], ["Sponsor", esc(d.sponsor)], ["Marketing status", esc(d.status.join(", "))]])}
 ${d.brands.length > 1 || d.type !== "ANDA" ? `<p class="fl-cut">One application can cover several products and later uses, each approved by a supplement. The first approval date is the application's, not each product's.</p>` : ""}
 ${labels || (d.type === "ANDA" ? "" : `<p class="fl-cut">No label for this application came back from openFDA with this search. ${out("https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=" + encodeURIComponent(d.brands[0] || d.generic[0] || ""), "Search DailyMed")}.</p>`)}</li>`;
 }
-const pmaCard = (r) => `<li class="fl-card"><p class="fl-kind">Premarket approval (PMA), original</p><p class="fl-name">${esc(r.trade)}</p>
+const pmaCard = (r) => `<li class="fl-card"><p class="fl-kind">Premarket approval (PMA), original</p><p class="fl-name">${esc(noStrength(r.trade))}</p>
 ${kv([["PMA number", out(LINK.pma(r.id), esc(r.id))], ["Decision", `${r.code === "APPR" ? "Approved" : esc(r.code)}, <time datetime="${r.date}">${fmtDate(r.date)}</time>`], ["Device type", esc(r.generic)], ["Applicant", esc(r.applicant)], ["Review panel", esc(r.panel)]])}
 <p class="fl-cut">Later changes come as supplements to this PMA. The approved uses are in the PMA record and its labeling.</p></li>`;
-const suppCard = (r) => `<li class="fl-card"><p class="fl-kind">Name found in PMA supplements</p><p class="fl-name">${esc(r.trades.join("; "))}</p>
+const suppCard = (r) => `<li class="fl-card"><p class="fl-kind">Name found in PMA supplements</p><p class="fl-name">${esc(uniq(r.trades.map(noStrength)).join("; "))}</p>
 ${kv([["PMA number", out(LINK.pma(r.id), esc(r.id))], ["Approved supplements naming it", String(r.n)], ["Newest of these", `<time datetime="${r.newest}">${fmtDate(r.newest)}</time>${r.reason ? `, “${esc(r.reason)}”` : ""}`], ["Device type", esc(r.generic)], ["Applicant", esc(r.applicant)]])}
 <p class="fl-cut">A supplement approves a change to a device already approved under that PMA, such as a new product name, use or design. Open the PMA record for the original approval.</p></li>`;
 const short = (s, n = 140) => (s.length > n ? s.slice(0, n - 3).replace(/[\s,;:(]+\S*$/, "") + " […]" : s);
-const k510Card = (r) => `<li class="fl-card"><p class="fl-kind">510(k) premarket notification</p><p class="fl-name">${esc(short(r.name))}</p>
+const k510Card = (r) => `<li class="fl-card"><p class="fl-kind">510(k) premarket notification</p><p class="fl-name">${esc(short(noStrength(r.name)))}</p>
 ${kv([["510(k) number", out(LINK.k510(r.id), esc(r.id))], ["Decision", `${esc(r.decision)}, <time datetime="${r.date}">${fmtDate(r.date)}</time>`], ["Applicant", esc(r.applicant)], ["Device class", r.cls ? `Class ${esc(r.cls)}` : ""], ["Product code", esc(r.product_code)]])}
 <p class="fl-cut">The cleared use is the "Indications for Use" in the 510(k) record, linked above.</p></li>`;
 // A recalled product's name only: the description stops before any strength, unit or route wording.
@@ -275,8 +284,16 @@ export function render(n, lvl = 3) {
 
 // The one-line summary for a product in the saved list.
 export function summary(n) {
-  const d = n.drugs.find((x) => x.type !== "ANDA") || n.drugs[0];
-  if (d) return `${d.appl.replace(/^([A-Z]+)/, "$1 ")}${d.approved ? `, application first approved ${fmtDate(d.approved)}` : ""}${d.labels.some((l) => l.has_boxed) ? ", boxed warning" : ""}`;
+  // Every brand application, oldest first (a name can sit under two applications, such as an injection and a tablet), and a
+  // plain note when one application covers several products: its first approval date is not each product's (review, round 6).
+  const ds = n.drugs.filter((x) => x.type !== "ANDA");
+  const use = (ds.length ? ds : n.drugs.slice(0, 1)).slice().sort((a, b) => (a.approved || "9").localeCompare(b.approved || "9"));
+  if (use.length) {
+    const shown = use.slice(0, 2);
+    const one = (x) => `${x.appl.replace(/^([A-Z]+)/, "$1 ")}${x.approved ? `, application first approved ${fmtDate(x.approved)}` : ""}`;
+    const multi = shown.some((x) => x.brands.length > 1);
+    return `${shown.map(one).join("; ")}${use.length > shown.length ? `; ${use.length - shown.length} more` : ""}${multi ? " (the application's date, not each product's)" : ""}${use.some((x) => x.labels.some((l) => l.has_boxed)) ? "; boxed warning" : ""}`;
+  }
   if (n.pma.length) return n.nPma === 1 ? `PMA ${n.pma[0].id}, approved ${fmtDate(n.pma[0].date)}` : `${n.nPma} original PMAs, newest approved ${fmtDate(n.pma[0].date)}`;
   if ((n.supp || []).length) return `Named in supplements to ${n.supp.map((s) => s.id).join(", ")}`;
   if ((n.cls || []).length) return `Device type: ${n.cls.map((c) => `product code ${c.code}, ${CLASS_NAME[c.cls] || c.cls}`).join("; ")}`;

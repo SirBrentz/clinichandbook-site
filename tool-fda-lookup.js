@@ -1,6 +1,6 @@
 // FDA record lookup: the live search. The reader's browser asks openFDA directly (it allows any origin and needs no key).
 // Rendering is shared with the saved list (tool-fda-core.js), so both read the same way.
-import { fetchAll, normalize, render, clean, fmtDate } from "/tool-fda-core.js?v=510b379e";
+import { fetchAll, normalize, render, clean, fmtDate } from "/tool-fda-core.js?v=61081e41";
 
 const form = document.getElementById("fl-form");
 const input = document.getElementById("fl-q");

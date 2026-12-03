@@ -6,7 +6,7 @@ const fsel = { state: $("rl-state"), role: $("rl-role"), subject: $("rl-subject"
 const fmt = (d) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric", timeZone: "UTC" });
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 const link = (href, text, attrs = {}) => { const a = el("a", "", text); a.href = href; for (const [k, v] of Object.entries(attrs)) a.setAttribute(k, v); return a; };
-const VIA = { nurses: "This line says nurse or nurses. It does not name this license.", unlicensed: "This line speaks to unlicensed persons. It does not name medical assistants." };
+const VIA = { nurses: "This line says nurse or nurses. It does not name this license.", unlicensed: "This line speaks to unlicensed persons. It does not name medical assistants.", app: "This line says APP (advanced practice provider). It does not name the license; the medical board's notice names PAs and CRNPs as those who act under its approved protocol." };
 const COV = { may_not: "A line says may not", named: "Named in a line (read its conditions)", aside: "Named only in a line about something else", silent: "No line on record yet" };
 const NOTHING = "That is not permission and not a prohibition.";
 let D = null;
@@ -63,6 +63,8 @@ function render() {
     box.append(el("span", "rl-cov-k", `${st.n} who-may-inject summary: `), el("strong", "", COV[status] || status), why ? ` (${why})` : "", ". ");
     box.append(link(`${page}#r-who_may_inject`, "See the summary"));
     out.append(box);
+    // The state's own note on its who-may-inject lines (what a line speaks to, what is not on record) travels with the summary.
+    if (st.cn) out.append(el("p", "rl-note", st.cn));
   }
   const head = el("p", "rl-count");
   head.textContent = mine.length ? `${mine.length} ${mine.length === 1 ? "line" : "lines"} on record ${mine.length === 1 ? "names" : "name"} this role${v.subject ? ` under ${subLabel[v.subject]}` : ""}.` : "";
@@ -77,6 +79,8 @@ function render() {
     if (!ls.length) continue;
     const sec = el("section", "rl-sub");
     sec.append(el("h3", "", label));
+    // A note the state page shows under this subject (for example, that a section is about nonablative procedures only).
+    if (st.sn && st.sn[key]) sec.append(el("p", "rl-note", st.sn[key]));
     const ul = el("ul", "rl-lines");
     for (const l of ls) {
       const [, pick, text, quote, sname, stitle, url, checked, general, roles] = l;
