@@ -446,7 +446,7 @@ document.addEventListener("click", (e) => { const a = e.target.closest("a[href^=
 const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const t = document.getElementById(id); const shut = openSec(t); if (!shut && !t?.closest("details:not([open])")) return; unfoldTo(id); requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "instant" })); };
 addEventListener("hashchange", showHash);
 showHash();
-addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold, .recalls details, .fl-saved details, .rl-qd").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
+addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold, .recalls details, .fl-saved details, .rl-qd, .gb-state").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
 
 // Folds (details): opening grows the box from under its summary, then the content arrives; closing takes the content away
 // first, then folds the box to its summary, then closes it. A fold opened by a link, Find in page or printing just opens.
