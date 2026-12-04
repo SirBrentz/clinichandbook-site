@@ -5,7 +5,9 @@
   try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {}
   var optOut = navigator.doNotTrack === "1" || window.doNotTrack === "1" || navigator.globalPrivacyControl === true;
   var local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
-  if (optOut || local || !/^(America\/|Pacific\/Honolulu|US\/)/.test(tz)) return;
+  // Automated browsers (our own test runs, crawlers that run scripts) are not visitors.
+  var auto = navigator.webdriver === true;
+  if (optOut || local || auto || !/^(America\/|Pacific\/Honolulu|US\/)/.test(tz)) return;
 
   if (GTAG) {
     window.dataLayer = window.dataLayer || [];
