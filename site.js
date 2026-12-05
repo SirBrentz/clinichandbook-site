@@ -176,7 +176,7 @@ if (toggle && menu) {
 // it on a keyboard. On a phone the search button opens the same field across the header row. The 404 page searches the
 // missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=779bf462"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=d0255a60"));
 const hsRoot = document.querySelector(".hs");
 const hsInput = hsRoot?.querySelector(".hs-input");
 const hsPhone = () => matchMedia("(max-width: 760px)").matches;
@@ -185,14 +185,13 @@ const openSearch = (from) => {
   const phone = hsPhone();
   // From the phone menu: the menu closes but keeps its history entry, which the search sheet then uses (Back closes it).
   setMenu(false, { restore: false, leaving: true });
-  nav.classList.add("hs-on");
-  hsInput.setAttribute("aria-expanded", "true");
-  if (document.activeElement !== hsInput) hsInput.focus({ preventScroll: true });
+  if (!phone && document.activeElement !== hsInput) hsInput.focus({ preventScroll: true });
   return loadSearch().then((m) => m.header(hsRoot, { nav, from: phone ? document.querySelector(".nav-search--icon") : from, phone, openLayer, closeLayer }));
 };
 if (hsInput) {
   hsInput.addEventListener("focus", () => { if (!searchMod || !nav.classList.contains("hs-on")) openSearch(hsInput); }, { once: true });
   hsRoot.addEventListener("pointerenter", loadSearch, { once: true });
+  hsRoot.addEventListener("click", (e) => { if (!e.target.closest(".hs-panel") && document.activeElement !== hsInput && !hsPhone()) hsInput.focus(); });
 }
 for (const b of document.querySelectorAll("[data-search-open]")) {
   b.addEventListener("click", () => openSearch(b));
@@ -521,3 +520,33 @@ document.addEventListener("focusin", floodAt);
 // Keyboard focus: four square corner marks travel to whatever has keyboard focus (focus.js). Loaded on the first key
 // press, so a pointer-only visit never fetches it; the plain outline is the focus ring until then, and without JavaScript.
 addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, passive: true });
+
+// Home hero (Brent, 2026-12-05): the clinic word turns over through a mask, a few kinds the site serves, twice, then
+// rests on "clinic." again. The sentence a reader, a screen reader or a crawler gets is fixed ("Run a better clinic. By
+// the book."); the turning words are aria-hidden copies. Off with reduced motion; pauses while the tab is hidden; the
+// Pause button (WCAG 2.2.2: it moves for more than five seconds) stops it. window.CH_ROT_RATE speeds it up for tests.
+{
+  const rot = document.querySelector(".rot[data-words]");
+  if (rot && !calm()) {
+    const words = rot.dataset.words.split("|"), first = rot.querySelector(".rot-w");
+    const rate = window.CH_ROT_RATE || 1, DWELL = 2400 / rate, CYCLES = 2;
+    const nodes = [first, ...words.slice(1).map((w) => { const s = document.createElement("span"); s.className = "rot-w"; s.setAttribute("aria-hidden", "true"); s.textContent = w + "."; rot.append(s); return s; })];
+    const btn = document.querySelector(".rot-pause");
+    let i = 0, n = 0, timer = 0, paused = false, done = false;
+    rot.classList.add("is-on");
+    const show = (k) => { nodes.forEach((el, j) => { el.classList.toggle("is-now", j === k); el.classList.toggle("is-out", j === i && j !== k); }); i = k; rot.dataset.now = words[k]; };
+    const stop = () => { done = true; clearTimeout(timer); if (btn) btn.hidden = true; };
+    const tick = () => {
+      if (paused || document.hidden || done) return;
+      const k = (i + 1) % nodes.length; if (k === 0) n++;
+      show(k);
+      if (n >= CYCLES && k === 0) return stop();
+      timer = setTimeout(tick, DWELL + 600 / rate);
+    };
+    show(0); rot.style.setProperty("--rot-rate", rate);
+    const go = () => { clearTimeout(timer); if (!done && !paused && !document.hidden) timer = setTimeout(tick, DWELL); };
+    document.addEventListener("visibilitychange", go);
+    if (btn) { btn.hidden = false; btn.addEventListener("click", () => { paused = !paused; btn.setAttribute("aria-pressed", String(paused)); btn.querySelector("span").textContent = paused ? "Play words" : "Pause words"; go(); }); }
+    go();
+  }
+}
