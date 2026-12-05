@@ -530,7 +530,7 @@ addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, 
   if (rot && !calm()) {
     const words = rot.dataset.words.split("|"), first = rot.querySelector(".rot-w");
     const rate = window.CH_ROT_RATE || 1, DWELL = 2400 / rate, CYCLES = 2;
-    const nodes = [first, ...words.slice(1).map((w) => { const s = document.createElement("span"); s.className = "rot-w"; s.setAttribute("aria-hidden", "true"); s.textContent = w + "."; rot.append(s); return s; })];
+    const nodes = [first, ...words.slice(1).map((w) => { const s = document.createElement("span"); s.className = "rot-w"; s.setAttribute("aria-hidden", "true"); s.textContent = w; s.insertAdjacentHTML("beforeend", '<span class="rot-dot">.</span>'); rot.append(s); return s; })];
     const btn = document.querySelector(".rot-pause");
     let i = 0, n = 0, timer = 0, paused = false, done = false;
     rot.classList.add("is-on");
