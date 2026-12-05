@@ -535,7 +535,7 @@ addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, 
     let i = 0, n = 0, timer = 0, paused = false, done = false;
     rot.classList.add("is-on");
     const show = (k) => { nodes.forEach((el, j) => { el.classList.toggle("is-now", j === k); el.classList.toggle("is-out", j === i && j !== k); }); i = k; rot.dataset.now = words[k]; };
-    const stop = () => { done = true; clearTimeout(timer); if (btn) btn.hidden = true; };
+    const stop = () => { done = true; clearTimeout(timer); if (btn) { btn.classList.remove("is-on"); btn.disabled = true; } };
     const tick = () => {
       if (paused || document.hidden || done) return;
       const k = (i + 1) % nodes.length; if (k === 0) n++;
@@ -546,7 +546,7 @@ addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, 
     show(0); rot.style.setProperty("--rot-rate", rate);
     const go = () => { clearTimeout(timer); if (!done && !paused && !document.hidden) timer = setTimeout(tick, DWELL); };
     document.addEventListener("visibilitychange", go);
-    if (btn) { btn.hidden = false; btn.addEventListener("click", () => { paused = !paused; btn.setAttribute("aria-pressed", String(paused)); btn.querySelector("span").textContent = paused ? "Play words" : "Pause words"; go(); }); }
+    if (btn) { btn.classList.add("is-on"); btn.addEventListener("click", () => { paused = !paused; btn.setAttribute("aria-pressed", String(paused)); btn.querySelector("span").textContent = paused ? "Play words" : "Pause words"; go(); }); }
     go();
   }
 }
