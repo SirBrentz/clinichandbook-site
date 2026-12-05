@@ -149,14 +149,16 @@ const mark = (text, raw) => {
 const SUGGEST = ["Ozempic", "Botox", "Texas", "Good faith exam", "Who may inject", "HIPAA"];
 const SECTIONS = [["/rules/", "Rules by state"], ["/training/", "Training"], ["/guides/", "Guides"], ["/glossary/", "Glossary"], ["/tools/", "Tools"], ["/careers/", "Careers"]];
 
-// One search box: an input and a results list. Used by the panel and by the 404 page.
-function wire(input, list, hl, empty, onGo) {
-  let active = -1, opts = [], seq = 0;
+// One search box: an input and a results list. Used by the header search and by the 404 page.
+// opts.suggest(X) gives the groups shown before anything is typed ([{ h, ps: [{ u, t, d }] }]); opts.live announces counts.
+function wire(input, list, hl, empty, onGo, opts = {}) {
+  let active = -1, opts_ = [], seq = 0, liveT = 0;
+  const say = (msg) => { if (!opts.live) return; clearTimeout(liveT); liveT = setTimeout(() => { opts.live.textContent = msg; }, 350); };
   const setActive = (i, scroll = true) => {
-    opts.forEach((o) => o.firstChild.setAttribute("aria-selected", "false"));
-    active = opts.length ? (i + opts.length) % opts.length : -1;
+    opts_.forEach((o) => o.firstChild.setAttribute("aria-selected", "false"));
+    active = opts_.length ? (i + opts_.length) % opts_.length : -1;
     if (active < 0) { input.removeAttribute("aria-activedescendant"); hl.classList.remove("is-on"); return; }
-    const o = opts[active];
+    const o = opts_[active];
     o.firstChild.setAttribute("aria-selected", "true");
     input.setAttribute("aria-activedescendant", o.firstChild.id);
     hl.style.transform = `translateY(${o.offsetTop}px)`;
@@ -164,35 +166,13 @@ function wire(input, list, hl, empty, onGo) {
     if (!hl.classList.contains("is-on")) { hl.style.transition = "none"; void hl.offsetWidth; hl.style.transition = ""; hl.classList.add("is-on"); }
     if (scroll) o.scrollIntoView({ block: "nearest" });
   };
-  const render = async () => {
-    const me = ++seq, raw = input.value;
-    const X = await load();
-    if (me !== seq) return;
-    const rs = search(X, raw);
-    list.replaceChildren();
-    opts = [];
-    hl.classList.remove("is-on");
-    if (!norm(raw)) {
-      empty.hidden = false;
-      empty.innerHTML = `<span class="sr-k">Try</span>${SUGGEST.map((s) => `<button type="button" class="sr-try">${esc(s)}</button>`).join("")}`;
-      input.removeAttribute("aria-activedescendant");
-      return;
-    }
-    if (!rs.length) {
-      empty.hidden = false;
-      empty.innerHTML = `<span class="sr-none">Nothing found for “${esc(raw.trim())}”. Try a section:</span>${SECTIONS.map(([h, l]) => `<a class="sr-try" href="${h}">${l}</a>`).join("")}`;
-      input.removeAttribute("aria-activedescendant");
-      return;
-    }
-    empty.hidden = true;
-    const groups = [];
-    for (const p of rs) { let g = groups.find((x) => x.s === p.s); if (!g) groups.push((g = { s: p.s, ps: [] })); g.ps.push(p); }
+  const draw = (groups, raw, pre) => {
     let n = 0;
     for (const g of groups) {
       const h = document.createElement("li");
       h.className = "sr-h";
       h.setAttribute("role", "presentation");
-      h.textContent = X.S[g.s];
+      h.textContent = g.h;
       list.append(h);
       for (const p of g.ps) {
         const li = document.createElement("li");
@@ -200,21 +180,49 @@ function wire(input, list, hl, empty, onGo) {
         // The link itself is the option (a link may take that role), so no control sits inside another.
         li.setAttribute("role", "none");
         li.style.setProperty("--n", String(Math.min(n, 9)));
-        li.innerHTML = `<a href="${esc(p.u)}" id="${list.id}-${n}" role="option" aria-selected="false" tabindex="-1"><span class="sr-t">${mark(p.t, raw)}</span><span class="sr-d">${esc(p.d)}</span></a>`;
+        li.innerHTML = `<a href="${esc(p.u)}" id="${list.id}-${n}" role="option" aria-selected="false" tabindex="-1"><span class="sr-t">${raw ? mark(p.t, raw) : esc(p.t)}</span>${p.d ? `<span class="sr-d">${esc(p.d)}</span>` : ""}</a>`;
         list.append(li);
-        opts.push(li);
+        opts_.push(li);
         n++;
       }
     }
     list.classList.remove("is-in"); void list.offsetWidth; list.classList.add("is-in");
-    setActive(0, false);
+    if (pre) setActive(0, false);
+  };
+  const render = async () => {
+    const me = ++seq, raw = input.value;
+    const X = await load();
+    if (me !== seq) return;
+    list.replaceChildren();
+    opts_ = [];
+    hl.classList.remove("is-on");
+    input.removeAttribute("aria-activedescendant");
+    if (!norm(raw)) {
+      const sg = opts.suggest ? opts.suggest(X) : null;
+      if (sg && sg.length) { empty.hidden = true; draw(sg, "", false); say(`${opts_.length} suggestions`); return; }
+      empty.hidden = false;
+      empty.innerHTML = `<span class="sr-k">Try</span>${SUGGEST.map((s) => `<button type="button" class="sr-try">${esc(s)}</button>`).join("")}`;
+      return;
+    }
+    const rs = search(X, raw);
+    if (!rs.length) {
+      empty.hidden = false;
+      empty.innerHTML = `<span class="sr-none">Nothing found for “${esc(raw.trim())}”. Try a section:</span>${SECTIONS.map(([h, l]) => `<a class="sr-try" href="${h}">${l}</a>`).join("")}`;
+      say("No results");
+      return;
+    }
+    empty.hidden = true;
+    const groups = [];
+    for (const p of rs) { let g = groups.find((x) => x.s === p.s); if (!g) groups.push((g = { s: p.s, h: X.S[p.s], ps: [] })); g.ps.push(p); }
+    draw(groups, raw, true);
+    say(`${rs.length} ${rs.length === 1 ? "result" : "results"}`);
   };
   input.addEventListener("input", render);
   input.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (opts.length) { e.preventDefault(); setActive(active + (e.key === "ArrowDown" ? 1 : -1)); } }
-    else if (e.key === "Enter") { e.preventDefault(); const a = opts[active]?.querySelector("a"); if (a) { onGo?.(); location.href = a.href; } }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { if (opts_.length) { e.preventDefault(); setActive(active < 0 && e.key === "ArrowDown" ? 0 : active + (e.key === "ArrowDown" ? 1 : -1)); } }
+    else if (e.key === "Enter") { const a = opts_[active]?.querySelector("a"); e.preventDefault(); if (a) { onGo?.(); location.href = a.href; } }
   });
-  list.addEventListener("pointermove", (e) => { const o = e.target.closest(".sr-o"); if (o && opts.indexOf(o) !== active) setActive(opts.indexOf(o), false); });
+  list.addEventListener("pointermove", (e) => { const o = e.target.closest(".sr-o"); if (o && opts_.indexOf(o) !== active) setActive(opts_.indexOf(o), false); });
   list.addEventListener("click", (e) => { if (e.target.closest("a")) onGo?.(); });
   empty.addEventListener("click", (e) => { const b = e.target.closest("button.sr-try"); if (b) { input.value = b.textContent; render(); input.focus(); } });
   return render;
@@ -224,41 +232,65 @@ const ICON = `<svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx
 const box = (id) => `<div class="srch-bar">${ICON}<input type="search" id="${id}-q" role="combobox" aria-expanded="true" aria-controls="${id}-list" aria-autocomplete="list" aria-label="Search the site" placeholder="Search rules, training, terms" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div>
 <div class="srch-body"><span class="sr-hl" aria-hidden="true"></span><ul class="sr-list" id="${id}-list" role="listbox" aria-label="Results"></ul><p class="sr-empty"></p></div>`;
 
-let panel = null, state = null;
-export function open({ q = "", from, openLayer, closeLayer, lockScroll, trapTab }) {
-  if (!panel) {
-    panel = document.createElement("div");
-    panel.className = "srch";
-    panel.hidden = true;
-    panel.innerHTML = `<div class="srch-back" data-close></div><div class="srch-panel" role="dialog" aria-modal="true" aria-label="Search the site">${box("srch")}<p class="srch-foot"><span><kbd>↑</kbd><kbd>↓</kbd> to move</span><span><kbd>Enter</kbd> to open</span><span><kbd>Esc</kbd> to close</span><button type="button" class="srch-x" data-close>Close</button></p></div>`;
-    document.body.append(panel);
-    const input = panel.querySelector("input");
-    state = { input, render: wire(input, panel.querySelector(".sr-list"), panel.querySelector(".sr-hl"), panel.querySelector(".sr-empty"), () => close(true, true)) };
-    const close = (silent, leaving) => {
-      if (panel.hidden || !panel.classList.contains("is-open")) return;
-      panel.classList.remove("is-open");
-      lockScroll(false);
-      if (!silent) closeLayer(leaving);
-      const done = () => { if (!panel.classList.contains("is-open")) panel.hidden = true; };
-      if (calm()) done(); else setTimeout(done, 260);
-      // Focus goes back to the button that opened search, or, if that one is hidden now (the phone menu closed), to the
-      // search button or menu button that is on screen.
-      if (!leaving) [state.from, ...document.querySelectorAll(".nav-search"), document.querySelector(".nav-toggle")].find((el) => el && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden")?.focus({ preventScroll: true });
+// Header search: the field in the bar widens in place; results drop down attached to it. No dialog, no dimmed page.
+// Before typing: places most people want, your state's rules once the planner knows it, and pages opened lately here.
+const PLACES = [["/rules/who-may-inject/", "Who may inject, by state"], ["/tools/state-rules-by-role/", "State rules by role"], ["/training/", "Free courses by role"], ["/guides/how-to-become-a-nurse-injector/", "How to become a nurse injector"]];
+const suggest = (X) => {
+  const byU = new Map(X.pages.map((p) => [p.u, p]));
+  const pick = (u, t) => { const p = byU.get(u); return p ? { u, t: t || p.t, d: p.d } : null; };
+  let st = null;
+  try { st = JSON.parse(localStorage.getItem("ch:/tools/launch-planner/") || "{}").form?.state; } catch (e) {}
+  const mine = st && /^[a-z-]+$/.test(st) ? pick(`/rules/${st}/`, `${byU.get(`/rules/${st}/`)?.t || ""} rules`) : null;
+  const top = [mine || pick("/rules/", "Your state's rules"), ...PLACES.map(([u, t]) => pick(u, t))].filter(Boolean);
+  let seen = [];
+  try { seen = JSON.parse(localStorage.getItem("ch:visited") || "[]"); } catch (e) {}
+  const here = location.pathname;
+  const recent = seen.slice().reverse().filter((u) => u !== here && u !== "/" && !top.some((x) => x.u === u)).map((u) => pick(u)).filter(Boolean).slice(0, 3);
+  return [{ h: "Popular", ps: top }, ...(recent.length ? [{ h: "Opened lately", ps: recent }] : [])];
+};
+
+let hs = null;
+export function header(root, { nav, from, phone, openLayer, closeLayer }) {
+  if (!hs) {
+    const input = root.querySelector(".hs-input"), panel = root.querySelector(".hs-panel"), live = root.querySelector(".hs-live");
+    const render = wire(input, panel.querySelector(".sr-list"), panel.querySelector(".sr-hl"), panel.querySelector(".sr-empty"), () => close({ leaving: true }), { suggest, live });
+    let layered = false;
+    const close = ({ focus = false, leaving = false, silent = false } = {}) => {
+      if (!nav.classList.contains("hs-on")) return;
+      nav.classList.remove("hs-on");
+      input.setAttribute("aria-expanded", "false");
+      input.removeAttribute("aria-activedescendant");
+      panel.hidden = true;
+      if (layered) { layered = false; if (!silent) closeLayer(leaving); }
+      if (leaving) return;
+      if (hs.phone) { input.value = ""; if (focus) hs.from?.focus({ preventScroll: true }); else if (root.contains(document.activeElement)) document.activeElement.blur(); }
+      else if (!focus && root.contains(document.activeElement)) document.activeElement.blur();
     };
-    state.close = close;
-    panel.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(false); });
-    panel.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); close(false); } else trapTab(e, panel.querySelector(".srch-panel")); });
+    const open = () => {
+      nav.classList.add("hs-on");
+      input.setAttribute("aria-expanded", "true");
+      panel.hidden = false;
+      if (hs.phone && !layered) { layered = true; openLayer((silent) => close({ silent: true, leaving: silent })); }
+      if (document.activeElement !== input) input.focus({ preventScroll: true });
+      render();
+    };
+    input.addEventListener("focus", () => { if (!nav.classList.contains("hs-on")) open(); });
+    input.addEventListener("input", () => { if (!nav.classList.contains("hs-on")) open(); });
+    input.addEventListener("click", () => { if (!nav.classList.contains("hs-on")) open(); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") { e.preventDefault(); if (nav.classList.contains("hs-on")) close({ focus: true }); else if (input.value) input.value = ""; }
+      else if (e.key === "ArrowDown" && !nav.classList.contains("hs-on")) open();
+    });
+    root.querySelector(".hs-cancel").addEventListener("click", () => close({ focus: true }));
+    // Tab or a click elsewhere leaves the search: the panel closes, the page stays where it was.
+    root.addEventListener("focusout", (e) => { if (!e.relatedTarget || !root.contains(e.relatedTarget)) setTimeout(() => { if (!root.contains(document.activeElement)) close(); }, 0); });
+    document.addEventListener("pointerdown", (e) => { if (nav.classList.contains("hs-on") && !root.contains(e.target) && !e.target.closest?.("[data-search-open]")) close(); });
+    hs = { input, open, close };
   }
-  state.from = from;
-  if (q) state.input.value = q;
-  panel.hidden = false;
-  void panel.offsetWidth;
-  panel.classList.add("is-open");
-  lockScroll(true);
-  openLayer((silent) => state.close(true, silent));
-  state.input.focus({ preventScroll: true });
-  state.input.select();
-  state.render();
+  hs.from = from;
+  hs.phone = phone;
+  hs.open();
+  return hs;
 }
 
 export function inline(host, q) {

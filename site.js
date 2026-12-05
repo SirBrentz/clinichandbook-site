@@ -172,12 +172,30 @@ if (toggle && menu) {
   document.fonts?.ready.then(fit);
 }
 
-// Site search: the panel and its index load on first use. "/" opens it on a keyboard; the 404 page searches the missing address.
+// Site search: a field in the header that widens in place (no dialog). Its code and index load on first use; "/" focuses
+// it on a keyboard. On a phone the search button opens the same field across the header row. The 404 page searches the
+// missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=9692c682"));
-const openSearch = (from, q = "") => loadSearch().then((m) => m.open({ q, from, openLayer, closeLayer, lockScroll, trapTab }));
+const loadSearch = () => (searchMod ||= import("/search.js?v=779bf462"));
+const hsRoot = document.querySelector(".hs");
+const hsInput = hsRoot?.querySelector(".hs-input");
+const hsPhone = () => matchMedia("(max-width: 760px)").matches;
+const openSearch = (from) => {
+  if (!hsRoot) return;
+  const phone = hsPhone();
+  // From the phone menu: the menu closes but keeps its history entry, which the search sheet then uses (Back closes it).
+  setMenu(false, { restore: false, leaving: true });
+  nav.classList.add("hs-on");
+  hsInput.setAttribute("aria-expanded", "true");
+  if (document.activeElement !== hsInput) hsInput.focus({ preventScroll: true });
+  return loadSearch().then((m) => m.header(hsRoot, { nav, from: phone ? document.querySelector(".nav-search--icon") : from, phone, openLayer, closeLayer }));
+};
+if (hsInput) {
+  hsInput.addEventListener("focus", () => { if (!searchMod || !nav.classList.contains("hs-on")) openSearch(hsInput); }, { once: true });
+  hsRoot.addEventListener("pointerenter", loadSearch, { once: true });
+}
 for (const b of document.querySelectorAll("[data-search-open]")) {
-  b.addEventListener("click", () => { setMenu(false, { restore: false }); openSearch(b); });
+  b.addEventListener("click", () => openSearch(b));
   b.addEventListener("pointerenter", loadSearch, { once: true });
 }
 addEventListener("keydown", (e) => {
@@ -185,7 +203,7 @@ addEventListener("keydown", (e) => {
   const t = e.target;
   if (t.closest && t.closest("input, textarea, select, [contenteditable]")) return;
   e.preventDefault();
-  openSearch([...document.querySelectorAll(".nav-search")].find((b) => b.getClientRects().length) || toggle);
+  openSearch(t instanceof HTMLElement && t !== document.body ? t : hsInput);
 });
 const inlineSearch = document.querySelector("[data-search-inline]");
 if (inlineSearch) {
@@ -502,4 +520,4 @@ document.addEventListener("focusin", floodAt);
 
 // Keyboard focus: four square corner marks travel to whatever has keyboard focus (focus.js). Loaded on the first key
 // press, so a pointer-only visit never fetches it; the plain outline is the focus ring until then, and without JavaScript.
-addEventListener("keydown", () => import("/focus.js?v=da4d60b1"), { once: true, passive: true });
+addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, passive: true });

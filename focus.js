@@ -17,6 +17,8 @@ let kbd = true, cur = null, shown = false, raf = 0, clips = [];
 
 // The thing the ring is drawn on: a visually hidden choice draws it on its chip or box; a quiz choice on its whole row.
 const targetOf = (el) => {
+  // The header search: the marks frame the whole field row (icon, input, Cancel), which is what widens.
+  if (el.matches(".hs-input")) return el.closest(".hs-field") || el;
   if (el.matches('input[type="radio"], input[type="checkbox"]')) {
     const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
     if (r.width < 6 || r.height < 6 || cs.opacity === "0" || cs.clipPath !== "none") return el.nextElementSibling || el.closest("label") || el;
@@ -33,7 +35,7 @@ const clippers = (el) => {
   }
   return out;
 };
-const onBlue = (el) => !!el.closest(".hero, .end") || !!el.closest(".home .nav:not(.scrolled):not(.menu-open)");
+const onBlue = (el) => !!el.closest(".hero, .end") || !!el.closest(".home .nav:not(.scrolled):not(.menu-open):not(.hs-on)");
 const hide = () => { fq.classList.remove("is-on"); shown = false; };
 const at = (i, x, y) => { i.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`; };
 
@@ -62,7 +64,7 @@ const later = (snap) => { if (!raf) raf = requestAnimationFrame(() => place(snap
 addEventListener("keydown", (e) => { if (NAV_KEYS.has(e.key) || e.key === "Tab") { kbd = true; later(false); } }, true);
 addEventListener("pointerdown", () => { kbd = false; hide(); }, { capture: true, passive: true });
 // In a panel that is still arriving (search), the marks wait for its content to show.
-addEventListener("focusin", (e) => { cur = null; if (e.target.closest?.(".srch") && !e.relatedTarget?.closest?.(".srch") && !reduce.matches) { hide(); setTimeout(() => later(true), 240); } else { later(false); setTimeout(() => later(true), 260); } });
+addEventListener("focusin", (e) => { cur = null; if (e.target.closest?.(".hs") && !e.relatedTarget?.closest?.(".hs") && !reduce.matches) { hide(); setTimeout(() => later(true), 240); } else { later(false); setTimeout(() => later(true), 260); } });
 addEventListener("focusout", () => setTimeout(() => { if (!document.activeElement || document.activeElement === document.body) hide(); }, 0));
 addEventListener("scroll", () => { if (shown) later(true); }, { capture: true, passive: true });
 addEventListener("resize", () => { if (shown) later(true); }, { passive: true });
