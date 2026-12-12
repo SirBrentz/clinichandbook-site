@@ -216,7 +216,7 @@ Information only. Not legal or medical advice. A line says no more than its quot
 - [Applicable large employer (ALE): what it means](https://clinichandbook.com/glossary/applicable-large-employer/): An employer with at least 50 full-time employees, including full-time equivalents, on average in the prior year, under the IRS test for ACA employer rules.
 - [QSEHRA: what it means](https://clinichandbook.com/glossary/qsehra/): A Qualified Small Employer Health Reimbursement Arrangement. Certain small employers without a group health plan can use it to reimburse medical expenses.
 - [SHOP (Small Business Health Options Program): what it means](https://clinichandbook.com/glossary/shop/): The Small Business Health Options Program: health and dental insurance for small employers, generally with 1 to 50 employees, offered any time of year.
-- [Vesting: what it means](https://clinichandbook.com/glossary/vesting/): Who owns the money in a retirement account. The IRS says SIMPLE IRA contributions are always fully vested; employer 401(k) money may vest on a schedule.
+- [Vesting: what it means](https://clinichandbook.com/glossary/vesting/): Who owns the money in a retirement account: what the IRS says is always 100% vested, and the cliff and graded schedules for employer 401(k) money.
 - [Clinic glossary: medspa and wellness terms, defined](https://clinichandbook.com/glossary/): 50 terms that clinic staff, managers and owners meet, each defined from a named source.
 
 ## Optional
