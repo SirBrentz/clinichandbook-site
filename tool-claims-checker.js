@@ -1,5 +1,5 @@
 // Claims checker. Runs only in this browser: no network call, nothing saved.
-import RULES, { CONTEXT } from "/tool-claims-rules.js?v=89b680e8";
+import RULES, { CONTEXT } from "/tool-claims-rules.js?v=4a93214b";
 import { roll, plain } from "/motion.js?v=196f01ba";
 
 // Sample texts, written for this site. The clinics are made up.

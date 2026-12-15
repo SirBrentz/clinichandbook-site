@@ -28,7 +28,7 @@ const FDA_ = ["Toxins and fillers: what FDA has approved", "/guides/fda-injectab
 const FDA = at(FDA_, "#h1"), FDA_NAMES = at(FDA_, "#h2"), FDA_FILLERS = at(FDA_, "#h4"), FDA_NOT = at(FDA_, "#h5");
 const GLP_ = ["Compounded semaglutide and tirzepatide", "/guides/compounded-glp1/"];
 const GLP = at(GLP_, "#h1"), GLP_SAME = at(GLP_, "#h2");
-const IV = ["IV therapy: what FDA and the FTC have said", "/guides/iv-therapy/#h4"];
+const IV = ["IV hydration clinic rules", "/guides/iv-therapy/#h5"];
 const PHOTOS = ["Patient photos and HIPAA authorization", "/training/patient-photos-and-authorization/#h2"];
 const sheet = (slug, label, sec = "") => [label, `/training/${slug}/${sec ? "#" + sec : ""}`];
 const term = (slug, label) => [label, `/glossary/${slug}/`];

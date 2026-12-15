@@ -99,7 +99,12 @@ function render() {
       li.append(src);
       ul.append(li);
     }
-    sec.append(ul);
+    // The IV therapy lines are a separate service: on a phone they fold under one row, as they do on the state page.
+    if (key === "iv_therapy" && phone.matches && !v.subject) {
+      const d = el("details", "rl-fold");
+      d.append(el("summary", "", `Read the ${ls.length} IV ${ls.length === 1 ? "line" : "lines"}`), ul);
+      sec.append(d);
+    } else sec.append(ul);
     out.append(sec);
   }
   const rest = lines.length - mine.length;
