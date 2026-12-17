@@ -21,7 +21,7 @@ const G = {
   even: ["Break-even calculator", "/tools/break-even/"],
   claims: ["Claims checker", "/tools/claims-checker/"],
   own: ["Ownership by state", "/rules/ownership/"],
-  who: ["Who may inject: official lines by state", "/rules/who-may-inject/"],
+  who: ["Who can inject Botox and fillers, by state", "/rules/who-may-inject/"],
   sup: ["Supervision by state", "/rules/supervision/"],
   exam: ["Exam before treatment, by state", "/rules/good-faith-exam/"],
   tele: ["Telehealth exam, by state", "/rules/telehealth-exam/"],

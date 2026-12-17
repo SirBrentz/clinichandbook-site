@@ -317,7 +317,7 @@ document.addEventListener("click", (e) => {
 });
 
 // Find your state: a select that goes straight to the state page.
-for (const sel of document.querySelectorAll("select[data-go]")) sel.addEventListener("change", () => { if (sel.value) location.href = sel.value; });
+for (const sel of document.querySelectorAll("select[data-go]")) sel.addEventListener("change", () => { if (!sel.value) return; if (sel.value === location.hash) showHash(); else location.href = sel.value; });
 
 // On this page, on a phone: a quiet bar under the nav. The build writes it beside the desktop table of contents (shown
 // only with the script on), so it is in place at first paint; here it only opens and closes.
@@ -455,7 +455,27 @@ for (const body of document.querySelectorAll("[data-lines]")) {
   setSec(s, !phone.matches);
   phone.addEventListener("change", () => { if (!phone.matches) setSec(s, true); });
 }
-const openSec = (t) => { const s = t && secFolds.find((x) => x.el.contains(t)); if (s && s.btn.getAttribute("aria-expanded") !== "true") { setSec(s, true); return true; } return false; };
+// Who may inject by state (2026-12-17): each state folds to its name and the roles its lines name, at every width. The picker in
+// the page head, the map, the table, a link to a line, Find in page and printing open it. From a course module all start open.
+for (const el of document.querySelectorAll("[data-state-fold]")) {
+  const h = el.querySelector(":scope > h2"), body = el.querySelector(":scope > .ts-body"), sum = el.querySelector(":scope > .ts-sum");
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "sec-tog";
+  btn.setAttribute("aria-controls", body.id);
+  btn.append(...h.childNodes);
+  btn.insertAdjacentHTML("beforeend", '<span class="sec-chev" aria-hidden="true"></span>');
+  h.append(btn);
+  const s = { el, h, body, btn };
+  secFolds.push(s);
+  btn.addEventListener("click", () => toggleSec(s));
+  sum.addEventListener("click", () => toggleSec(s));
+  body.addEventListener("beforematch", () => setSec(s, true));
+  setSec(s, !!fromModule);
+  el.classList.add("is-fold-ready");
+}
+// Opens every closed fold around an element (a state, and the lines inside it on a phone).
+const openSec = (t) => { const shut = t ? secFolds.filter((x) => x.el.contains(t) && x.btn.getAttribute("aria-expanded") !== "true") : []; shut.forEach((s) => setSec(s, true)); return shut.length > 0; };
 
 // A link to something inside a closed fold opens the fold first (sources list, more lines, older months, sheet sections).
 const unfoldTo = (id) => { openSec(id && document.getElementById(id)); let d = id && document.getElementById(id)?.closest("details"); while (d) { d.open = true; d = d.parentElement.closest("details"); } };
