@@ -26,7 +26,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=7f6fc846">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=aec2e914"><link rel="stylesheet" href="/style-tools.css?v=d88120d6">
+<link rel="stylesheet" href="/style.css?v=a8541ec5"><link rel="stylesheet" href="/style-tools.css?v=bf6283e0">
 <script>document.documentElement.classList.add("js");try{var k=location.pathname=="/"?"ch:px-home":"ch:px-in";if(!sessionStorage.getItem(k)){document.documentElement.classList.add("px-first");sessionStorage.setItem(k,"1")}}catch(e){}try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
 <script src="/telemetry.js?v=fdc16ae4" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Claims checker","item":"https://clinichandbook.com/tools/claims-checker/"}]}</script>
@@ -73,6 +73,24 @@
       <h2 id="flags-h" tabindex="-1">Flags</h2>
       <p class="big" id="flag-n">0</p>
       <p class="big-label" id="flag-label">flags to review</p>
+      <div class="looks" id="looks">
+        <h3 id="looks-h">What it looks for</h3>
+        <p class="tool-note">Twelve kinds of phrase. Tap an example to check it, or open the page that holds the rule.</p>
+        <ul class="looks-list" aria-labelledby="looks-h">
+          <li><small>Results claim</small><span class="look-go"><button class="look-try" type="button" data-try="Results guaranteed.">&ldquo;Results guaranteed.&rdquo;</button><a href="/guides/health-advertising/#h1">Advertising health claims</a></span></li>
+          <li><small>Safety claim</small><span class="look-go"><button class="look-try" type="button" data-try="Zero risk.">&ldquo;Zero risk.&rdquo;</button><a href="/guides/health-advertising/#h1">Advertising health claims</a></span></li>
+          <li><small>Health claim</small><span class="look-go"><button class="look-try" type="button" data-try="Our IV drips cure hangovers.">&ldquo;Our IV drips cure hangovers.&rdquo;</button><a href="/guides/health-advertising/#h1">Advertising health claims</a></span></li>
+          <li><small>Evidence</small><span class="look-go"><button class="look-try" type="button" data-try="Clinically proven.">&ldquo;Clinically proven.&rdquo;</button><a href="/guides/health-advertising/#h1">Advertising health claims</a></span></li>
+          <li><small>FDA status</small><span class="look-go"><button class="look-try" type="button" data-try="It's FDA approved.">&ldquo;It's FDA approved.&rdquo;</button><a href="/guides/fda-injectables-status/#h2">Toxins and fillers: what FDA has approved</a></span></li>
+          <li><small>Compounded drugs</small><span class="look-go"><button class="look-try" type="button" data-try="Our semaglutide is the same as Wegovy.">&ldquo;Our semaglutide is the same as Wegovy.&rdquo;</button><a href="/guides/compounded-glp1/#h2">Compounded semaglutide and tirzepatide</a></span></li>
+          <li><small>Brand names</small><span class="look-go"><button class="look-try" type="button" data-try="A unit is a unit.">&ldquo;A unit is a unit.&rdquo;</button><a href="/training/botox-cosmetic/#units-are-not-the-same-across-brands">Botox Cosmetic sheet</a></span></li>
+          <li><small>Label limits</small><span class="look-go"><button class="look-try" type="button" data-try="B12 shots boost your energy.">&ldquo;B12 shots boost your energy.&rdquo;</button><a href="/training/cyanocobalamin-injection/#what-it-is">B12 injection sheet</a></span></li>
+          <li><small>Prescription drugs</small><span class="look-go"><button class="look-try" type="button" data-try="No prescription needed.">&ldquo;No prescription needed.&rdquo;</button><a href="/guides/fda-injectables-status/#h1">Toxins and fillers: what FDA has approved</a></span></li>
+          <li><small>Testimonials</small><span class="look-go"><button class="look-try" type="button" data-try="Real patients love it.">&ldquo;Real patients love it.&rdquo;</button><a href="/guides/health-advertising/#h2">Advertising health claims</a></span></li>
+          <li><small>Photos and stories</small><span class="look-go"><button class="look-try" type="button" data-try="See our before and after photos.">&ldquo;See our before and after photos.&rdquo;</button><a href="/training/patient-photos-and-authorization/#h2">Patient photos and HIPAA authorization</a></span></li>
+          <li><small>Endorsers</small><span class="look-go"><button class="look-try" type="button" data-try="Thanks for my gifted facial!">&ldquo;Thanks for my gifted facial!&rdquo;</button><a href="/guides/health-advertising/#h4">Advertising health claims</a></span></li>
+        </ul>
+      </div>
       <p class="clean" id="clean" hidden><strong>No flags from this list. A clean result is not clearance.</strong> This tool checks a short list of phrases. It cannot read meaning, images or context.</p>
       <p class="tool-note" id="flags-hint" hidden>A flag is a prompt to check the wording against the linked page. It is not a ruling.</p>
       <p class="sr-status" id="claims-status" role="status" aria-live="polite"></p>
@@ -96,7 +114,7 @@
     <aside class="notice"><strong>A review aid, not legal advice.</strong> It never clears text. Have an advertising attorney check anything that matters.</aside>
   <p class="related nav-rel">Other checkers: <a href="/tools/requirements-checker/">Federal rules checker</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/fda-lookup/">FDA record lookup</a>, <a href="/tools/state-rules-by-role/">State rules by role</a>, <a href="/tools/startup-budget/">Startup budget planner</a>, <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/treatment-price/">Treatment price calculator</a>, <a href="/tools/capacity/">Capacity calculator</a>, <a href="/tools/pay-plan/">Pay plan calculator</a>, <a href="/tools/membership/">Membership calculator</a>. <a href="/tools/">All 11 tools, by job</a>.</p></article>
 </main>
-<script type="module" src="/tool-claims-checker.js?v=cead3136"></script>
+<script type="module" src="/tool-claims-checker.js?v=e875e2ca"></script>
 
 <footer class="foot">
   <div class="wrap foot-in">

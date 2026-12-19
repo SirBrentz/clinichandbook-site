@@ -66,7 +66,7 @@ const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls)
 const box = $("claims-text");
 $("claims-form")?.addEventListener("submit", (e) => e.preventDefault());
 if (box) {
-  const out = $("flags"), chip = $("flag-chip"), status = $("claims-status"), big = $("flag-n"), bigLabel = $("flag-label"), preview = $("preview"), previewWrap = $("preview-wrap"), clean = $("clean"), hint = $("flags-hint"), cut = $("cut");
+  const out = $("flags"), chip = $("flag-chip"), status = $("claims-status"), big = $("flag-n"), bigLabel = $("flag-label"), preview = $("preview"), previewWrap = $("preview-wrap"), clean = $("clean"), hint = $("flags-hint"), cut = $("cut"), looks = $("looks");
 
   let seenFlags = new Set(), seenMarks = new Set();
   // The box starts at six rows and grows with its text, up to most of the screen (CSS field-sizing where supported).
@@ -122,6 +122,7 @@ if (box) {
     roll(big, was);
     bigLabel.textContent = groups.length === 1 ? "flag to review" : "flags to review";
     clean.hidden = !(has && !groups.length);
+    if (looks) looks.hidden = has;
     hint.hidden = !groups.length;
     chip.hidden = !has;
     chip.textContent = groups.length ? `${groups.length} ${groups.length === 1 ? "flag" : "flags"}, see below` : "No flags";
@@ -138,6 +139,8 @@ if (box) {
   box.addEventListener("input", (e) => { clearTimeout(timer); card.classList.add("is-checking"); const pasted = e.inputType === "insertFromPaste"; timer = setTimeout(() => { run(); if (pasted) reveal(); }, pasted ? 60 : 280); });
   for (const b of document.querySelectorAll("[data-sample]")) b.addEventListener("click", () => { box.value = SAMPLES[+b.dataset.sample]; run(); reveal(); });
   chip.addEventListener("click", (e) => { e.preventDefault(); card.querySelector("h2").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" }); $("flags-h").focus({ preventScroll: true }); });
+  // "What it looks for": an example phrase goes into the box and is checked like a sample.
+  for (const b of document.querySelectorAll("[data-try]")) b.addEventListener("click", () => { box.value = b.dataset.try; run(); reveal(); });
   $("claims-clear").addEventListener("click", () => { box.value = ""; run(); box.focus(); });
 
   // Pairs: pointing at a flag lifts its phrases in the marked text, and pointing at a phrase lifts its flag.
