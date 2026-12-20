@@ -1,7 +1,19 @@
-import * as THREE from "/three.module.min.js?v=2888db3d";
-
+// Raw WebGL, no library: one triangle that covers the canvas, and the fragment shader below. The shader, its uniforms and
+// every number match what three.js drew before (2026-12-20), so the field looks the same pixel for pixel.
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
-const css = (n) => new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue(n).trim()).convertLinearToSRGB();
+
+// Colours: three.js read a CSS colour as sRGB, stored it linear, then turned it back to sRGB for the shader. Its curve back
+// is not the exact inverse, so the same two steps are kept here. The shader then gets the same numbers as before.
+const toLinear = (c) => (c < 0.04045 ? 0.0773993808 * c : Math.pow(0.9478672986 * c + 0.0521327014, 2.4));
+const toSRGB = (c) => (c < 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 0.41666) - 0.055);
+const css = (n) => {
+  const v = getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let c = [0, 0, 0], m;
+  if ((m = /^#([0-9a-f]{6})$/i.exec(v))) { const x = parseInt(m[1], 16); c = [(x >> 16 & 255) / 255, (x >> 8 & 255) / 255, (x & 255) / 255]; }
+  else if ((m = /^#([0-9a-f])([0-9a-f])([0-9a-f])$/i.exec(v))) c = [parseInt(m[1], 16) / 15, parseInt(m[2], 16) / 15, parseInt(m[3], 16) / 15];
+  else if ((m = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(v))) c = [m[1], m[2], m[3]].map((x) => Math.min(255, parseInt(x, 10)) / 255);
+  return c.map((x) => toSRGB(toLinear(x)));
+};
 
 // The pointer: cells near a mouse lift one or two steps toward the light blue, and the pixel edge reaches a little toward
 // it; once the mouse rests the lift eases back over about 600 ms. A tap (not a scroll) sends one soft ring out from it.
@@ -47,33 +59,76 @@ void main(){
   gl_FragColor = vec4(clamp(col, 0.0, 1.0)*a, a);
 }`;
 
+const VERT = "attribute vec2 p; void main(){ gl_Position = vec4(p, 0.0, 1.0); }";
+const NAMES = ["uRes", "uMouse", "uPtr", "uTime", "uCell", "uHover", "uBase", "uBand", "uAmp", "uPtrK", "uRad", "uA", "uB", "uC", "uRip"];
+
+// Build the program and the one triangle (again after a lost context comes back). Returns null if WebGL fails.
+function setup(gl) {
+  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG));
+  gl.bindAttribLocation(prog, 0, "p");
+  gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  gl.useProgram(prog);
+  // No blending and no depth test, as before: each pixel is the shader's premultiplied colour as it is.
+  gl.disable(gl.BLEND);
+  gl.disable(gl.DEPTH_TEST);
+  return Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(prog, n)]));
+}
+
 // Wait for a frame: the browser then does its first style and layout pass in its own task, and the WebGL setup below runs
 // in a separate one, so the two never stack into one long block of main-thread time. The CSS panel shows meanwhile.
 await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 0)));
+const canvases = [...document.querySelectorAll("canvas.field")];
+// Then wait for the text in each panel to finish sliding in (one second at most). The field measures where the lowest
+// line of text sits, and a line still on its way would move the dissolve on each visit. With three.js the 670 KB
+// download used to cover this wait on a first visit.
+await Promise.race([
+  new Promise((r) => setTimeout(r, 1000)),
+  Promise.all(canvases.flatMap((c) => (c.parentElement.getAnimations ? c.parentElement.getAnimations({ subtree: true }) : []))
+    .filter((a) => a.effect && isFinite(a.effect.getComputedTiming().endTime)).map((a) => a.finished.catch(() => {}))),
+]);
 let raf = 0, last = performance.now();
-const fields =[...document.querySelectorAll("canvas.field")].map((canvas, idx) => {
+const opts = { alpha: true, antialias: false, premultipliedAlpha: true, depth: false, stencil: false, preserveDrawingBuffer: false };
+const gls = canvases.map((c) => c.getContext("webgl2", opts) || c.getContext("webgl", opts));
+const locs = gls.map((gl) => gl && setup(gl));
+// Without WebGL nothing more runs: the page keeps the CSS panel (no field-on class), as it always has.
+const fields = locs.every(Boolean) ? canvases.map((canvas, idx) => {
   const host = canvas.parentElement;
-  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, premultipliedAlpha: true });
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
-  renderer.setClearColor(0x000000, 0);
-  const uniforms = {
-    uRes: { value: new THREE.Vector2(1, 1) }, uMouse: { value: new THREE.Vector2(0.5, 0.5) }, uTime: { value: idx * 37 }, uCell: { value: 7 },
-    uHover: { value: 0 }, uBase: { value: 0.09 }, uBand: { value: 0.2 }, uAmp: { value: 0.105 }, uA: { value: css("--deep") }, uB: { value: css("--brand") }, uC: { value: css("--light") },
-    uPtr: { value: new THREE.Vector2(-1e4, -1e4) }, uPtrK: { value: 0 }, uRad: { value: 90 }, uRip: { value: new THREE.Vector3(0, 0, -1) },
+  const gl = gls[idx];
+  let loc = locs[idx];
+  const u = {
+    uRes: [1, 1], uMouse: [0.5, 0.5], uTime: idx * 37, uCell: 7, uHover: 0, uBase: 0.09, uBand: 0.2, uAmp: 0.105,
+    uA: css("--deep"), uB: css("--brand"), uC: css("--light"), uPtr: [-1e4, -1e4], uPtrK: 0, uRad: 90, uRip: [0, 0, -1],
   };
-  const scene = new THREE.Scene();
-  scene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms, fragmentShader: FRAG, vertexShader: "void main(){ gl_Position = vec4(position, 1.0); }", blending: THREE.NoBlending, depthTest: false })));
-  const camera = new THREE.Camera();
-  const st = { seen: true, hover: 0, tx: 0.5, moved: -1e9, rip: -1, dpr: 1 };
-  const draw = () => renderer.render(scene, camera);
+  const st = { seen: true, hover: 0, tx: 0.5, moved: -1e9, rip: -1, dpr: 1, w: 1, h: 1, lost: false };
+  const draw = () => {
+    if (st.lost || gl.isContextLost()) return;
+    gl.viewport(0, 0, Math.floor(st.w * st.dpr), Math.floor(st.h * st.dpr));
+    gl.uniform2f(loc.uRes, u.uRes[0], u.uRes[1]); gl.uniform2f(loc.uMouse, u.uMouse[0], u.uMouse[1]); gl.uniform2f(loc.uPtr, u.uPtr[0], u.uPtr[1]);
+    gl.uniform1f(loc.uTime, u.uTime); gl.uniform1f(loc.uCell, u.uCell); gl.uniform1f(loc.uHover, u.uHover); gl.uniform1f(loc.uBase, u.uBase);
+    gl.uniform1f(loc.uBand, u.uBand); gl.uniform1f(loc.uAmp, u.uAmp); gl.uniform1f(loc.uPtrK, u.uPtrK); gl.uniform1f(loc.uRad, u.uRad);
+    gl.uniform3f(loc.uA, ...u.uA); gl.uniform3f(loc.uB, ...u.uB); gl.uniform3f(loc.uC, ...u.uC); gl.uniform3f(loc.uRip, ...u.uRip);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  };
+  // A lost context draws nothing until it comes back; then the program is built again and the field drawn.
+  canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); st.lost = true; }, false);
+  canvas.addEventListener("webglcontextrestored", () => { loc = setup(gl); st.lost = !loc; draw(); kick(); }, false);
   const resize = () => {
     const w = host.clientWidth, h = host.clientHeight, dpr = Math.min(devicePixelRatio || 1, 2);
-    st.dpr = dpr;
-    renderer.setPixelRatio(dpr);
-    renderer.setSize(w, h, false);
-    uniforms.uRes.value.set(w * dpr, h * dpr);
-    uniforms.uCell.value = Math.round((w < 700 ? 5 : 7) * dpr);
-    uniforms.uRad.value = (w < 700 ? 70 : 96) * dpr;
+    st.dpr = dpr; st.w = w; st.h = h;
+    // The drawing buffer is the box size times the pixel ratio, rounded down; the CSS size stays with the stylesheet.
+    canvas.width = Math.floor(w * dpr);
+    canvas.height = Math.floor(h * dpr);
+    u.uRes = [w * dpr, h * dpr];
+    u.uCell = Math.round((w < 700 ? 5 : 7) * dpr);
+    u.uRad = (w < 700 ? 70 : 96) * dpr;
     // Keep the dissolve below the text: the field must be solid from the lowest line of text upward.
     const base = host.classList.contains("end") ? 0.16 : 0.09;
     const inner = host.querySelector(".hero-in, .end-in");
@@ -89,9 +144,9 @@ const fields =[...document.querySelectorAll("canvas.field")].map((canvas, idx) =
     const amp = Math.max(0.012, Math.min(0.105, clear * 0.24));
     const floor = 1.5 * amp + 0.012;
     const b = Math.min(Math.max(base, floor), Math.max(floor, clear - amp - 0.03));
-    uniforms.uAmp.value = amp;
-    uniforms.uBase.value = b;
-    uniforms.uBand.value = Math.max(0.03, Math.min(0.2, clear - amp - b));
+    u.uAmp = amp;
+    u.uBase = b;
+    u.uBand = Math.max(0.03, Math.min(0.2, clear - amp - b));
     if (reduce) draw();
   };
   new ResizeObserver(resize).observe(host);
@@ -102,20 +157,20 @@ const fields =[...document.querySelectorAll("canvas.field")].map((canvas, idx) =
     host.addEventListener("pointermove", (e) => {
       if (e.pointerType === "touch") return;
       const [px, py, tx] = at(e);
-      uniforms.uPtr.value.set(px, py); st.tx = tx; st.hover = 1; st.moved = performance.now();
+      u.uPtr = [px, py]; st.tx = tx; st.hover = 1; st.moved = performance.now();
       kick();
     }, { passive: true });
     host.addEventListener("pointerleave", () => { st.hover = 0; });
     host.addEventListener("pointerup", (e) => {
       if (e.pointerType !== "touch") return;
       const [px, py] = at(e);
-      uniforms.uRip.value.set(px, py, 0); st.rip = performance.now();
+      u.uRip = [px, py, 0]; st.rip = performance.now();
       kick();
     }, { passive: true });
   }
   new IntersectionObserver((es) => { st.seen = es[es.length - 1].isIntersecting; kick(); }).observe(host);
-  return { renderer, scene, camera, uniforms, st, draw };
-});
+  return { u, st, draw };
+}) : [];
 
 // One frame loop for the fields, running only while a field is on screen, the tab is visible and motion is allowed.
 // Off screen or hidden it stops outright (no idle frames); it starts again when a field comes back.
@@ -127,14 +182,14 @@ function frame(now) {
   last = now;
   for (const f of fields) {
     if (!f.st.seen) continue;
-    const u = f.uniforms, st = f.st;
-    u.uTime.value += dt;
-    u.uMouse.value.x += (st.tx - u.uMouse.value.x) * Math.min(1, dt * 3);
-    u.uHover.value += (st.hover - u.uHover.value) * Math.min(1, dt * 2.5);
+    const u = f.u, st = f.st;
+    u.uTime += dt;
+    u.uMouse[0] += (st.tx - u.uMouse[0]) * Math.min(1, dt * 3);
+    u.uHover += (st.hover - u.uHover) * Math.min(1, dt * 2.5);
     // Up fast while the mouse moves, then back to nothing over about 600 ms once it rests.
     const moving = now - st.moved < 90;
-    u.uPtrK.value = moving ? Math.min(1, u.uPtrK.value + dt * 9) : Math.max(0, u.uPtrK.value - dt / 0.6);
-    if (st.rip >= 0) { const t = (now - st.rip) / 600; if (t >= 1) { st.rip = -1; u.uRip.value.z = -1; } else u.uRip.value.z = t; }
+    u.uPtrK = moving ? Math.min(1, u.uPtrK + dt * 9) : Math.max(0, u.uPtrK - dt / 0.6);
+    if (st.rip >= 0) { const t = (now - st.rip) / 600; if (t >= 1) { st.rip = -1; u.uRip[2] = -1; } else u.uRip[2] = t; }
     f.draw();
   }
   if (live()) raf = requestAnimationFrame(frame);

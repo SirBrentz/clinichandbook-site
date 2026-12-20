@@ -1,7 +1,11 @@
 {
+  "id": "/",
   "name": "ClinicHandbook",
   "short_name": "ClinicHandbook",
+  "description": "Free rules, training and tools for clinics.",
+  "lang": "en-US",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#0f2db0",
