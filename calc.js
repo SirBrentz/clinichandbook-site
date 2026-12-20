@@ -59,7 +59,7 @@ export function calc(compute) {
     for (const [id, val] of Object.entries(out)) {
       const node = document.getElementById(id);
       if (!node) continue;
-      if (typeof val === "object") { if ("text" in val) node.textContent = val.text; if ("neg" in val) node.classList.toggle("neg", val.neg); if ("basis" in val) node.style.flexBasis = Math.max(0, Math.min(100, val.basis)) + "%"; }
+      if (typeof val === "object") { if ("text" in val) node.textContent = val.text; if ("neg" in val) node.classList.toggle("neg", val.neg); if ("basis" in val) node.style.flexBasis = Math.max(0, Math.min(100, val.basis)) + "%"; if (val.attrs) for (const [a, x] of Object.entries(val.attrs)) node.setAttribute(a, x); if (val.vars) for (const [a, x] of Object.entries(val.vars)) node.style.setProperty(a, x); }
       else node.textContent = val;
     }
     roll(before);
@@ -83,3 +83,18 @@ export function calc(compute) {
   form.addEventListener("reset", () => { try { localStorage.removeItem(key); } catch (e) {} mine = false; mark(); setTimeout(run); });
   run();
 }
+
+// Charts for the calculators (sprint: tools, 2026-12-20). A compute function may return, for an element id,
+// { attrs: { d: "..." } } to set attributes (an SVG path), { vars: { "--x": "12px" } } to set CSS custom properties (a marker
+// moves by transform, so it slides on change), or { text } as before. The build applies the same output to the page, so
+// the chart is drawn without JavaScript and nothing moves on load.
+// An axis top that splits into four round steps (4 x 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 times a power of ten).
+export const niceMax = (v) => { if (!(v > 0) || !isFinite(v)) return 4; const q = v / 4, e = Math.pow(10, Math.floor(Math.log10(q))), f = q / e; return 4 * [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => f <= s + 1e-9) * e; };
+export const kusd = (n) => { const a = Math.abs(n), s = n < 0 ? "-$" : "$"; return a >= 1e6 ? s + +(a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "M" : a >= 1e3 ? s + +(a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + "k" : s + Math.round(a); };
+// The plot box every calculator chart uses: viewBox 0 0 600 284, plot from (6, 30) to (594, 246); value labels sit inside it.
+export const BOX = { W: 600, H: 284, L: 6, R: 594, T: 30, B: 246 };
+export const px = (x, X) => BOX.L + (X > 0 ? Math.max(0, Math.min(1, x / X)) : 0) * (BOX.R - BOX.L);
+export const py = (y, Y) => BOX.B - (Y > 0 ? Math.max(0, Math.min(1, y / Y)) : 0) * (BOX.B - BOX.T);
+export const path = (pts, X, Y) => pts.map(([x, y], i) => `${i ? "L" : "M"}${px(x, X).toFixed(1)} ${py(y, Y).toFixed(1)}`).join("");
+// Four horizontal guides and their labels, as outputs: ids <p>-y1 .. <p>-y4 and <p>-g1 .. <p>-g4.
+export const yTicks = (p, Y, fmt = kusd) => Object.fromEntries([1, 2, 3, 4].flatMap((k) => [[`${p}-y${k}`, { text: fmt((Y * k) / 4), attrs: { y: (py((Y * k) / 4, Y) - 6).toFixed(1) } }], [`${p}-g${k}`, { attrs: { y1: py((Y * k) / 4, Y).toFixed(1), y2: py((Y * k) / 4, Y).toFixed(1) } }]]));

@@ -68,11 +68,14 @@ Information only. Not legal or medical advice. A line says no more than its quot
 
 - [Clinic break-even calculator](https://clinichandbook.com/tools/break-even/): How many visits a month your clinic needs to cover its costs, and what you earn at your current volume.
 - [Clinic capacity calculator](https://clinichandbook.com/tools/capacity/): How many visits your rooms and providers can hold in a month, and the revenue ceiling that sets.
+- [How to start a medspa career: path finder by license and schooling](https://clinichandbook.com/tools/career-path-finder/): Three questions: your license, how much school, the kind of work. See the clinic roles that match, with the education, license steps and pay BLS lists for each.
 - [Medspa ad claims checker: FTC and FDA red flags](https://clinichandbook.com/tools/claims-checker/): Paste an ad or a post and see which phrases commonly conflict with FTC and FDA rules, each linked to a sourced page. Your text stays in your browser.
+- [Compare medspa rules in two states, side by side](https://clinichandbook.com/tools/compare-states/): Pick two states and read their medspa rules on record side by side: good faith exam, telehealth, who may inject, supervision and ownership, each line quoted…
 - [FDA approval lookup for Botox, fillers and medspa devices](https://clinichandbook.com/tools/fda-lookup/): Search FDA's own records for a drug, filler or device: the approval or clearance number and date, the label's indications, boxed warning and open recalls.
 - [Free medspa tools: FDA lookup, rules by role, launch planner](https://clinichandbook.com/tools/): Free tools for clinic owners and staff: an FDA record lookup, state rules by role, a launch planner, an ad claims checker and budget and price calculators.
 - [Med spa opening checklist by state: the clinic launch planner](https://clinichandbook.com/tools/launch-planner/): Five questions about the clinic you plan to open, then one ordered checklist: your state's rules on record and the federal steps, each with its source.
 - [Clinic membership calculator: revenue, churn and member value](https://clinichandbook.com/tools/membership/): Project a membership program over 12 months: members, monthly revenue, the effect of churn and what one member is worth.
+- [Pay by state for clinic roles: RN, NP, PA, esthetician (BLS)](https://clinichandbook.com/tools/pay-explorer/): Median pay by state for the occupations behind 8 clinic roles, from RN, NP and PA to esthetician, across all employers. Every figure is BLS's, with its source.
 - [Provider pay plan calculator: hourly against commission](https://clinichandbook.com/tools/pay-plan/): Compare hourly pay, commission and a mix of the two for one provider, and see what each plan leaves the clinic.
 - [Which federal rules may apply to my clinic?](https://clinichandbook.com/tools/requirements-checker/): Answer eight yes-or-no questions about your clinic and get a reading list of federal rules that may apply, each with a link to its guide.
 - [Clinic startup budget planner](https://clinichandbook.com/tools/startup-budget/): Add up what it takes to open a clinic and how many months of costs you should hold in cash.
@@ -221,6 +224,7 @@ Information only. Not legal or medical advice. A line says no more than its quot
 
 ## Optional
 
+- [What is a medspa, and who works in one?](https://clinichandbook.com/start/): New to medspas? What a medspa is, ten roles inside one with schooling and BLS pay where BLS has it, who makes the rules, and where to go next. Sources shown.
 - [Method: how ClinicHandbook is made](https://clinichandbook.com/method/): How ClinicHandbook chooses sources, checks each quote, dates its sources and handles corrections.
 - [Privacy: what this site measures](https://clinichandbook.com/privacy/): What ClinicHandbook keeps in your browser, what it measures with Google Analytics, and how to turn measurement off with Do Not Track or GPC.
 - [OSHA bloodborne pathogens and sharps checklist](https://clinichandbook.com/resources/osha-bloodborne-pathogens/): A checklist for OSHA's bloodborne pathogens standard in a clinic: exposure control plan, sharps, injury log, hepatitis B vaccine, records, and the 14 things…

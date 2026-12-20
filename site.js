@@ -32,7 +32,7 @@ addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", () => { measure(); onScroll(); }, { passive: true });
 onScroll();
 
-const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }, { threshold: 0.12 });
+const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const t = e.target; t.classList.add("in"); io.unobserve(t); setTimeout(() => t.classList.add("done"), 1400); } }, { threshold: 0.12 });
 document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
 
 // List filters. A name that starts with what was typed comes first, then a name with a word that starts with it, then
@@ -70,7 +70,7 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=dae09852"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=9ed8fafc"));
 const mapBox = document.getElementById("map");
 // The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
 // Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is
@@ -89,11 +89,11 @@ const stillPainted = (box) => new Promise((res) => {
   setTimeout(() => { po.disconnect(); go(); }, 2500);
 });
 if (mapBox) later(() => stillPainted(mapBox).then(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=f227e212"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=f227e212"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=4e6488a8"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=4e6488a8"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=07e83d15");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=95362ef8");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -539,7 +539,7 @@ document.addEventListener("focusin", floodAt);
 
 // Keyboard focus: four square corner marks travel to whatever has keyboard focus (focus.js). Loaded on the first key
 // press, so a pointer-only visit never fetches it; the plain outline is the focus ring until then, and without JavaScript.
-addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, passive: true });
+addEventListener("keydown", () => import("/focus.js?v=2c1fccba"), { once: true, passive: true });
 
 // Home hero (Brent, 2026-12-05): the clinic word turns over through a mask, a few kinds the site serves, twice, then
 // rests on "clinic." again. The sentence a reader, a screen reader or a crawler gets is fixed ("Run a better clinic. By

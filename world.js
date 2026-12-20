@@ -70,7 +70,7 @@ async function main(ui) {
   const mark = (k) => { W.setup[k] = Math.round(performance.now() - T0); };
   const still = W.mode === "still";
   const [THREE, M, dots, pages] = await Promise.all([
-    import("/three.module.min.js?v=2992ecd7"),
+    import("/three.module.min.js?v=2888db3d"),
     import("/world-clinic.js?v=09421279"),
     fetch("/us-dots.json?v=02543ed1").then((r) => r.json()),
     fetch("/states.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),

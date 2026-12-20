@@ -154,9 +154,10 @@ if (course && form) {
   const showScore = () => scoreEl.scrollIntoView({ behavior: smooth(), block: "center" });
 
   const clear = () => {
-    for (const q of qs) { q.classList.remove("is-right", "is-wrong"); q.querySelector(".q-miss")?.remove(); q.querySelector(".q-why").hidden = true; for (const l of q.querySelectorAll("label")) l.classList.remove("is-answer"); }
+    for (const q of qs) { q.classList.remove("is-right", "is-wrong"); q.querySelectorAll(".q-miss").forEach((x) => x.remove()); q.querySelector(".q-why").hidden = true; for (const l of q.querySelectorAll("label")) l.classList.remove("is-answer"); }
   };
 
+  form.addEventListener("change", (e) => { e.target.closest(".q")?.querySelector(".q-open")?.remove(); });
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     const open = qs.filter((q) => !q.querySelector("input:checked"));
@@ -165,6 +166,8 @@ if (course && form) {
       clear();
       scoreEl.className = "quiz-score qs-plain";
       scoreEl.textContent = `Answer all ${qs.length} questions first. ${open.length} left.`;
+      // Each unanswered question says so by its number, so the reader sees what is left without finding the score line.
+      for (const q of open) q.querySelector("legend").insertAdjacentHTML("beforeend", '<span class="q-miss q-open">Not answered</span>');
       open[0].scrollIntoView({ behavior: smooth(), block: "center" });
       open[0].querySelector("input").focus({ preventScroll: true });
       return;
