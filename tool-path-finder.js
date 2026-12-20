@@ -1,7 +1,7 @@
 // Career path finder (sprint: tools, 2026-12-20). The page arrives drawn for the default picks (tools/tool-pages.mjs, the
 // same model as here). On each pick the map lights the matching roles and the route cards are written again. Picks stay
 // in this browser and in the address bar; nothing is sent.
-import { model, cards, START, SCHOOL, WORK } from "/tool-path-core.js?v=329238eb";
+import { model, cards, START, SCHOOL, WORK } from "/tool-path-core.js?v=bffe82f2";
 
 const D = JSON.parse(document.getElementById("cp-data").textContent);
 const $ = (id) => document.getElementById(id);
@@ -42,5 +42,22 @@ document.querySelector(".cp-nodes").addEventListener("click", (e) => {
   const n = e.target.closest(".cp-n.is-on");
   const c = n && document.querySelector(`.cp-card[data-r="${n.dataset.r}"]`);
   if (c) c.scrollIntoView({ behavior: calm() ? "auto" : "smooth", block: "start" });
+});
+// Copy a link: the address with the three picks.
+const copy = $("cp-copy");
+copy.hidden = false;
+let copyT = 0;
+copy.addEventListener("click", async () => {
+  const url = location.origin + location.pathname + "?" + new URLSearchParams(sel);
+  let ok2 = false;
+  try { await navigator.clipboard.writeText(url); ok2 = true; } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = url; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    try { ok2 = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+  }
+  const l = copy.querySelector(".cp-cpl");
+  l.textContent = ok2 ? "Link copied" : "Copy did not work: use the address bar";
+  copy.classList.toggle("is-copied", ok2);
+  clearTimeout(copyT); copyT = setTimeout(() => { l.textContent = "Copy a link to these picks"; copy.classList.remove("is-copied"); }, 1800);
 });
 draw();

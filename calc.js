@@ -1,4 +1,4 @@
-export const usd = (n, d = 0) => (isFinite(n) ? (n < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "n/a");
+export const usd = (n, d = 0) => (isFinite(n) ? (+n.toFixed(d) < 0 ? "-" : "") + "$" + Math.abs(n).toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "n/a");
 export const num = (n, d = 0) => (isFinite(n) ? n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d }) : "n/a");
 export const pct = (n, d = 0) => (isFinite(n) ? num(n * 100, d) + "%" : "n/a");
 // A typed number held inside the field's own min and max (a fill rate of 150% counts as 100%). Never below 0.
@@ -90,11 +90,23 @@ export function calc(compute) {
 // the chart is drawn without JavaScript and nothing moves on load.
 // An axis top that splits into four round steps (4 x 1, 1.5, 2, 2.5, 3, 4, 5, 6 or 8 times a power of ten).
 export const niceMax = (v) => { if (!(v > 0) || !isFinite(v)) return 4; const q = v / 4, e = Math.pow(10, Math.floor(Math.log10(q))), f = q / e; return 4 * [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find((s) => f <= s + 1e-9) * e; };
-export const kusd = (n) => { const a = Math.abs(n), s = n < 0 ? "-$" : "$"; return a >= 1e6 ? s + +(a / 1e6).toFixed(a >= 1e7 ? 0 : 1) + "M" : a >= 1e3 ? s + +(a / 1e3).toFixed(a >= 1e4 ? 0 : 1) + "k" : s + Math.round(a); };
-// The plot box every calculator chart uses: viewBox 0 0 600 284, plot from (6, 30) to (594, 246); value labels sit inside it.
-export const BOX = { W: 600, H: 284, L: 6, R: 594, T: 30, B: 246 };
+// Short figures for axis labels: $1.2k, $30M, $4B, $2T (and the same without the dollar sign, for counts).
+const kfmt = (n, cur) => { const a = Math.abs(n), s = (n < 0 ? "-" : "") + cur; if (a >= 1e15) return s + a.toExponential(1); for (const [v, u] of [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "k"]]) if (a >= v) return s + +(a / v).toFixed(a >= v * 10 ? 0 : 1) + u; return s + (a >= 10 || a === Math.round(a) ? Math.round(a) : +a.toFixed(2)); };
+export const kusd = (n) => kfmt(n, "$");
+export const knum = (n) => kfmt(n, "");
+// The plot box every calculator chart uses: viewBox 0 0 600 284, plot from (64, 30) to (594, 246). The y labels sit in the
+// gutter left of the plot, right-aligned on their guide (tools-polish, 2026-12-20), so no line of the chart can cross them.
+export const BOX = { W: 600, H: 284, L: 64, R: 594, T: 30, B: 246 };
 export const px = (x, X) => BOX.L + (X > 0 ? Math.max(0, Math.min(1, x / X)) : 0) * (BOX.R - BOX.L);
 export const py = (y, Y) => BOX.B - (Y > 0 ? Math.max(0, Math.min(1, y / Y)) : 0) * (BOX.B - BOX.T);
 export const path = (pts, X, Y) => pts.map(([x, y], i) => `${i ? "L" : "M"}${px(x, X).toFixed(1)} ${py(y, Y).toFixed(1)}`).join("");
 // Four horizontal guides and their labels, as outputs: ids <p>-y1 .. <p>-y4 and <p>-g1 .. <p>-g4.
-export const yTicks = (p, Y, fmt = kusd) => Object.fromEntries([1, 2, 3, 4].flatMap((k) => [[`${p}-y${k}`, { text: fmt((Y * k) / 4), attrs: { y: (py((Y * k) / 4, Y) - 6).toFixed(1) } }], [`${p}-g${k}`, { attrs: { y1: py((Y * k) / 4, Y).toFixed(1), y2: py((Y * k) / 4, Y).toFixed(1) } }]]));
+export const yTicks = (p, Y, fmt = kusd) => Object.fromEntries([1, 2, 3, 4].flatMap((k) => [[`${p}-y${k}`, { text: fmt((Y * k) / 4), attrs: { x: BOX.L - 8, y: (py((Y * k) / 4, Y) + 4).toFixed(1), "text-anchor": "end" } }], [`${p}-g${k}`, { attrs: { y1: py((Y * k) / 4, Y).toFixed(1), y2: py((Y * k) / 4, Y).toFixed(1) } }]]));
+// Where a point's label goes: on the side named first in `order` that keeps the label inside the plot ("ul" up-left,
+// "ur" up-right, "dl" down-left, "dr" down-right). Returns the label's x, y and anchor, relative to the point.
+// w is the label's width in plot units (about 7.5 per character at 13px; phones draw text larger, so allow for it).
+export const place = (x, y, w, order) => {
+  const fits = { ul: x - 12 - w >= BOX.L && y - 30 >= BOX.T - 24, ur: x + 12 + w <= BOX.R && y - 30 >= BOX.T - 24, dl: x - 12 - w >= BOX.L && y + 30 <= BOX.B, dr: x + 12 + w <= BOX.R && y + 30 <= BOX.B };
+  const at = { ul: { x: -12, y: -14, "text-anchor": "end" }, ur: { x: 12, y: -14, "text-anchor": "start" }, dl: { x: -12, y: 26, "text-anchor": "end" }, dr: { x: 12, y: 26, "text-anchor": "start" } };
+  return at[order.find((k) => fits[k]) || order[0]];
+};

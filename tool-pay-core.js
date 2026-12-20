@@ -3,6 +3,8 @@
 // redraw on each change. Every figure it shows is a BLS figure on record in content/data/pay.json or content/careers.json.
 // The only arithmetic is a difference of two figures (labelled as one) and where a bar ends (its figure over the largest).
 
+// The words of a bar's label: the state's name and its figure.
+export const barLabel = (D, i, v) => `${D.states[i].s === "district-of-columbia" ? "D.C." : D.states[i].n} ${typeof v === "number" ? usd(v) : "no figure"}`;
 export const usd = (n) => "$" + Math.round(n).toLocaleString("en-US");
 export const usd2 = (n) => "$" + Number(n).toFixed(2);
 export const seriesUrl = (id) => `https://data.bls.gov/timeseries/${id}`;
@@ -79,9 +81,25 @@ export function model(D, sel) {
   const tiles = D.states.map((s, i) => ({ s: s.s, band: bandOf(b, vals[i]), on: i === si ? "a" : i === vi ? "b" : "" }));
   const cols = D.states.map((s, i) => ({ s: s.s, band: bandOf(b, vals[i]), i: rank[i], v: vals[i] == null ? 0 : vals[i] / max, on: i === si ? "a" : i === vi ? "b" : "" }));
   const okN = vals.filter((v) => v != null).length, top = order[0], low = order[okN - 1];
+  // Labels at the bars (tools-polish): the two ends of the scale and the picked states. An end label gives way to a picked
+  // state's label within six bars of it, so two labels never sit on each other; labels near an edge align to that edge.
+  const picked = cols.filter((c) => c.on).map((c) => c.i);
+  for (const c of cols) {
+    const end = okN && c.i === 0 ? "top" : okN && c.i === okN - 1 ? "low" : "";
+    c.lab = c.on ? c.on : end && !picked.some((k) => k !== c.i && Math.abs(k - c.i) <= 6) ? end : "";
+    c.al = c.i < 4 ? "l" : c.i > D.states.length - 5 ? "r" : "c";
+  }
   const words = okN ? `State medians for ${who} in ${D.year} run from ${usd(vals[low])} in ${nmOf(D.states[low])} to ${usd(vals[top])} in ${nmOf(D.states[top])}, across ${okN} places with a published figure. The national median is ${usd(R.nat.v)}.` : "";
   const title = st ? `${R.short} pay in ${st.n}` : `${R.short} pay, state by state`;
-  return { R, R2, st, si, vi, mode, big, label, hourly, jobs, rows, diff, bands: b, tiles, cols, natV: R.nat.v / max, natLabel: `National median ${usd(R.nat.v)}`, words, title, max };
+  // The national line's label sits above the line at the right end; when a bar label there (the lowest state, or a picked
+  // state) would reach it, it moves to the middle, then to the left end: the first of the three with no label near the line.
+  const N = D.states.length, nv = R.nat.v / max;
+  // Where the line's label would sit, in bars: right end, middle, or just after the first bar. A labelled bar conflicts when
+  // its label would reach the line's label (labels span about six bars), or when its own bar rises through the label.
+  const span = { r: [N - 7, N - 1], m: [Math.floor(N / 2) - 3, Math.floor(N / 2) + 3], l: [1, 7] };
+  const clear = (z) => { const [a, b] = span[z]; return !cols.some((c) => c.lab && ((c.i >= a - 4 && c.i <= b + 4 && c.v > nv - 0.09 && c.v < nv + 0.075) || (c.i >= a && c.i <= b && c.v > nv))); };
+  const natSide = ["r", "m", "l"].find(clear) || "r";
+  return { R, R2, st, si, vi, mode, big, label, hourly, jobs, rows, diff, bands: b, tiles, cols, natSide, natV: R.nat.v / max, natLabel: `National median ${usd(R.nat.v)}`, words, title, max };
 }
 
 // What the address bar carries, so a view can be shared or linked.

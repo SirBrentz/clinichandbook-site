@@ -57,6 +57,14 @@ function paintTrack(state, fresh = {}) {
 // The test result: the figure rolls to the score while a row of twenty square dots fills to the same point, a dot at a
 // time, past or short of the pass mark (between dot 16 and 17). At 100% the last dot becomes a check square.
 const DOTS = 20;
+// Sprint "modules" (2026-12-20): the course moment on a pass. One square per module of the course; those passed before are
+// filled, and a first pass of this module lays its square in pixel steps after the score dots, then a check stamps in.
+// Under 1s, CSS only (.mpass in style.css), off under reduced motion; the final state is in the HTML from the start.
+const passStrip = (state, slug, fresh) => {
+  const mods = course.modules, n = mods.filter((m) => state.m[m.slug]).length, k = mods.findIndex((m) => m.slug === slug);
+  const cells = mods.map((m, j) => `<i class="${state.m[m.slug] ? "on" : ""}${j === k ? " is-this" : ""}"></i>`).join("");
+  return `<span class="mpass${fresh ? " is-fresh" : ""}"><span class="mp-segs" aria-hidden="true">${cells}</span><span class="mp-t">Module ${k + 1} done. ${n === mods.length ? `All ${mods.length} modules passed.` : `${n} of ${mods.length} modules passed in this course.`}</span></span>`;
+};
 const resultTop = (pct) => {
   const on = Math.round((pct / 100) * DOTS);
   const cells = Array.from({ length: DOTS }, (_, k) => `<span class="qd-c${k < on ? " on" : ""}${pct === 100 && k === DOTS - 1 ? " is-check" : ""}" style="--k:${k}"></span>`).join("");
@@ -203,7 +211,7 @@ if (course && form) {
       if (all && !state.done) state.done = todayIso();
       save(course.slug, state);
       scoreEl.className = "quiz-score is-pass";
-      scoreEl.innerHTML = `${resultTop(pct)}<span class="qs-text"><strong>Passed. ${right} of ${qs.length} correct.</strong>${all ? "Every module is passed. Your certificate is ready on the course page." : "Saved in this browser."}</span>`;
+      scoreEl.innerHTML = `${resultTop(pct)}<span class="qs-text"><strong>Passed. ${right} of ${qs.length} correct.</strong>${all ? "Every module is passed. Your certificate is ready on the course page." : "Saved in this browser."}</span>${passStrip(state, slug, !prev)}`;
       countUp(scoreEl.querySelector(".qs-big"), pct);
       const certLink = nextEl.querySelector("[data-cert-link]");
       if (certLink) certLink.textContent = all ? "Get your certificate" : "Back to the course";

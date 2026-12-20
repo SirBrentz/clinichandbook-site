@@ -16,6 +16,13 @@ if (root) {
     if (bar) bar.style.setProperty("--p", String(n / boxes.length));
     reset.hidden = !n;
     for (const b of boxes) b.closest("li").classList.toggle("is-done", b.checked);
+    // Sprint "leaf": one square per line in the bar (in list order), and each group's own count beside its heading.
+    for (const b of boxes) bar?.querySelector(`i[data-k="${b.dataset.k}"]`)?.classList.toggle("is-on", b.checked);
+    for (const gc of root.querySelectorAll(".cl-gc[data-g]")) {
+      const gb = boxes.filter((b) => b.dataset.k.split("-")[0] === gc.dataset.g), d = gb.filter((b) => b.checked).length;
+      gc.textContent = `${d} of ${gb.length}`;
+      gc.classList.toggle("is-full", d === gb.length);
+    }
   };
   root.addEventListener("change", (e) => {
     if (!e.target.matches("input.cl-box")) return;

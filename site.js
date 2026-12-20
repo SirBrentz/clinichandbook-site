@@ -93,7 +93,7 @@ if (mapBox) later(() => stillPainted(mapBox).then(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=4e6488a8"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=95362ef8");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=f5007d76");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -170,6 +170,82 @@ if (toggle && menu) {
   fit();
   addEventListener("resize", fit, { passive: true });
   document.fonts?.ready.then(fit);
+}
+
+// The header's two menus on desktop (Learn; Checklists and tools): disclosure buttons, one open at a time. Click, Enter,
+// Space or ArrowDown opens; arrows move between rows; Esc closes and returns focus; Tab past the last row, a click
+// outside or focus anywhere else closes. With a real mouse a short rest on the label opens it too, and leaving closes a
+// menu that hover opened; a click on a hover-opened menu keeps it open. On a phone the buttons are hidden and the rows
+// are always listed in the menu sheet.
+const grps = [...document.querySelectorAll(".nav-grp")];
+if (grps.length) {
+  const wide = matchMedia("(min-width: 761px)");
+  const mouse = matchMedia("(hover: hover) and (pointer: fine)");
+  const btnOf = (g) => g.querySelector(".nav-btn");
+  const rowsOf = (g) => [...g.querySelectorAll(".nav-row")];
+  let cur = null, byHover = false, tIn = 0, tOut = 0;
+  // A closed panel is inert at once, so Tab never lands on a row while it fades out (on a phone none is: the sheet lists them).
+  const settle = () => { for (const g of grps) g.querySelector(".nav-m").inert = wide.matches && g !== cur; };
+  const shutGrp = (focus) => {
+    clearTimeout(tIn); clearTimeout(tOut);
+    if (!cur) return;
+    const g = cur; cur = null;
+    g.classList.remove("is-open"); btnOf(g).setAttribute("aria-expanded", "false"); nav.classList.remove("grp-open"); settle();
+    if (focus) btnOf(g).focus({ preventScroll: true });
+  };
+  const openGrp = (g, hover) => {
+    clearTimeout(tIn); clearTimeout(tOut);
+    if (cur === g) { if (!hover) byHover = false; return; }
+    // Moving from one open menu to the other swaps at once, with no close and reopen between them.
+    if (cur) { cur.classList.remove("is-open", "is-swap"); btnOf(cur).setAttribute("aria-expanded", "false"); g.classList.add("is-swap"); }
+    else grps.forEach((x) => x.classList.remove("is-swap"));
+    cur = g; byHover = hover;
+    g.classList.add("is-open"); btnOf(g).setAttribute("aria-expanded", "true"); nav.classList.add("grp-open"); settle();
+  };
+  settle();
+  for (const g of grps) {
+    const b = btnOf(g);
+    b.addEventListener("click", () => {
+      if (!wide.matches) return;
+      if (cur !== g) openGrp(g, false);
+      else if (byHover) byHover = false;
+      else shutGrp(false);
+    });
+    b.addEventListener("keydown", (e) => {
+      if (!wide.matches || (e.key !== "ArrowDown" && e.key !== "ArrowUp")) return;
+      e.preventDefault();
+      openGrp(g, false);
+      const r = rowsOf(g);
+      // The panel is still fading in; focus waits a frame so the row is focusable (visibility has turned on).
+      requestAnimationFrame(() => (e.key === "ArrowDown" ? r[0] : r.at(-1))?.focus({ preventScroll: true }));
+    });
+    g.addEventListener("keydown", (e) => {
+      const r = rowsOf(g), i = r.indexOf(document.activeElement);
+      if (i < 0) return;
+      const to = e.key === "ArrowDown" ? r[(i + 1) % r.length] : e.key === "ArrowUp" ? r[(i - 1 + r.length) % r.length] : e.key === "Home" ? r[0] : e.key === "End" ? r.at(-1) : null;
+      if (to) { e.preventDefault(); to.focus({ preventScroll: true }); }
+    });
+    g.addEventListener("pointerenter", (e) => {
+      if (e.pointerType !== "mouse" || !mouse.matches || !wide.matches) return;
+      clearTimeout(tOut);
+      if (cur !== g) tIn = setTimeout(() => openGrp(g, true), cur ? 0 : 140);
+    });
+    g.addEventListener("pointerleave", (e) => {
+      if (e.pointerType !== "mouse") return;
+      clearTimeout(tIn);
+      if (cur === g && byHover) tOut = setTimeout(() => shutGrp(false), 260);
+    });
+  }
+  addEventListener("keydown", (e) => {
+    if (e.key !== "Escape" || !cur) return;
+    const inside = cur.contains(document.activeElement);
+    shutGrp(inside);
+    if (inside) e.stopPropagation();
+  }, true);
+  document.addEventListener("focusin", (e) => { if (cur && !cur.contains(e.target)) shutGrp(false); });
+  document.addEventListener("click", (e) => { if (cur && !cur.contains(e.target)) shutGrp(false); else if (cur && e.target.closest(".nav-row")) shutGrp(false); });
+  wide.addEventListener?.("change", () => { shutGrp(false); settle(); });
+  addEventListener("pagehide", () => shutGrp(false));
 }
 
 // Site search: a field in the header that widens in place (no dialog). Its code and index load on first use; "/" focuses
@@ -336,7 +412,7 @@ if (otp) {
 }
 
 // On this page: mark the section in view (the last heading above the upper third of the screen).
-const tocLinks = [...document.querySelectorAll(".toc a[href^='#']")];
+const tocLinks = [...document.querySelectorAll(".toc a[href^='#']:not(.toc-card a)")];
 if (tocLinks.length) {
   const otpLinks = [...document.querySelectorAll(".otp-list a")];
   const pairs = tocLinks.map((l, i) => [document.getElementById(l.getAttribute("href").slice(1)), l, otpLinks[i]]).filter(([t]) => t);
@@ -474,6 +550,29 @@ for (const el of document.querySelectorAll("[data-state-fold]")) {
   setSec(s, !!fromModule);
   el.classList.add("is-fold-ready");
 }
+// State pages from 561px (state-answers, 2026-12-20): a subject shows its first two lines; the rest (li[data-dm], written by the
+// build) wait under "Show all N lines". A link to one of them, Find in page, a tapped role and printing open them (openSec).
+for (const btn of document.querySelectorAll(".lines-all")) {
+  const sec = btn.closest(".subj"), lis = sec ? [...sec.querySelectorAll("li[data-dm]")] : [];
+  if (!lis.length) continue;
+  const wide = matchMedia("(min-width: 561px)"), word = btn.firstElementChild, label = word.textContent;
+  const s = {
+    el: { contains: (t) => lis.some((li) => li === t || li.contains(t)), classList: { toggle: (c, on) => sec.classList.toggle("is-dshut", on) } },
+    body: { set hidden(v) { lis.forEach((li) => { li.hidden = v; }); word.textContent = v ? label : "Show fewer lines"; } },
+    btn,
+  };
+  secFolds.push(s);
+  lis.forEach((li) => li.addEventListener("beforematch", () => setSec(s, true)));
+  btn.addEventListener("click", () => {
+    const open = btn.getAttribute("aria-expanded") !== "true";
+    setSec(s, open);
+    if (open && !calm()) lis.forEach((li) => { li.classList.remove("dm-in"); void li.offsetWidth; li.classList.add("dm-in"); });
+    if (!open && btn.getBoundingClientRect().top < 0) btn.scrollIntoView({ block: "center", behavior: "instant" });
+  });
+  const fit = () => { btn.hidden = !wide.matches; setSec(s, !wide.matches); };
+  fit();
+  wide.addEventListener("change", fit);
+}
 // Opens every closed fold around an element (a state, and the lines inside it on a phone).
 const openSec = (t) => { const shut = t ? secFolds.filter((x) => x.el.contains(t) && x.btn.getAttribute("aria-expanded") !== "true") : []; shut.forEach((s) => setSec(s, true)); return shut.length > 0; };
 
@@ -482,6 +581,18 @@ const unfoldTo = (id) => { openSec(id && document.getElementById(id)); let d = i
 document.addEventListener("click", (e) => { const a = e.target.closest("a[href^='#']"); if (a && !a.closest(".cite")) unfoldTo(decodeURIComponent(a.getAttribute("href").slice(1))); }, true);
 const showHash = () => { const id = decodeURIComponent(location.hash.slice(1)); if (!id) return; const t = document.getElementById(id); const shut = openSec(t); if (!shut && !t?.closest("details:not([open])")) return; unfoldTo(id); requestAnimationFrame(() => t.scrollIntoView({ block: "start", behavior: "instant" })); };
 addEventListener("hashchange", showHash);
+// The role strip (state pages): a tapped role opens every line the box cites for it and lights them for a moment.
+document.addEventListener("click", (e) => {
+  const a = e.target.closest(".rstrip a[data-hit], .toc-card a[data-hit]");
+  if (!a) return;
+  const ids = a.dataset.hit.split(" ");
+  ids.forEach((id) => unfoldTo(id));
+  document.querySelectorAll("li.is-hit").forEach((li) => li.classList.remove("is-hit"));
+  ids.forEach((id) => { const li = document.getElementById(id); if (li) { void li.offsetWidth; li.classList.add("is-hit"); } });
+  setTimeout(() => ids.forEach((id) => document.getElementById(id)?.classList.remove("is-hit")), 2600);
+});
+// Pay in a state, on wide screens: the bars are open; on a phone they stay folded under their row.
+if (document.querySelector(".paybars") && matchMedia("(min-width: 900px)").matches) document.querySelectorAll(".pay-fold").forEach((d) => { if (d.querySelector(".paybars")) d.open = true; });
 showHash();
 addEventListener("beforeprint", () => { document.querySelectorAll(".more-lines, .src-fold, .fr-older, .pay-fold, .recalls details, .fl-saved details, .rl-qd, .rl-fold, .gb-state").forEach((d) => { d.open = true; }); secFolds.forEach((s) => setSec(s, true)); });
 
@@ -570,3 +681,7 @@ addEventListener("keydown", () => import("/focus.js?v=2c1fccba"), { once: true, 
     go();
   }
 }
+
+// Sprint "modules" (2026-12-20): module and lesson figures (.mfig) build once, the first time they come into view (CSS
+// does the stepping, under no-preference only). The built HTML is the final state; nothing is hidden before this runs.
+once([...document.querySelectorAll(".mfig")], "is-in", { threshold: 0 });

@@ -1,7 +1,7 @@
 // Pay explorer (sprint: tools, 2026-12-20). The page arrives drawn for registered nurses (tools/tool-pages.mjs, with the same
 // model as here); this script redraws it on each pick. Bars and tiles keep their elements, so a change slides them (CSS,
 // transform only) instead of rebuilding; reduced motion gets the end state at once.
-import { model, usd, esc, rangeHtml, indHtml, alsoHtml, toQuery, fromQuery } from "/tool-pay-core.js?v=6f3f0135";
+import { model, usd, esc, barLabel, rangeHtml, indHtml, alsoHtml, toQuery, fromQuery } from "/tool-pay-core.js?v=08aba014";
 
 const D = JSON.parse(document.getElementById("pe-data").textContent);
 const $ = (id) => document.getElementById(id);
@@ -58,13 +58,15 @@ const draw = () => {
     const t = M.tiles[i], el = tiles.get(s.s);
     el.className = `pe-t pe-b${t.band < 0 ? "x" : t.band}${t.on ? " is-" + t.on : ""}`;
     const c = M.cols[i], col = cols.get(s.s), v = D.v[M.R.slug][i][0];
-    col.className = `pe-c pe-k${c.band < 0 ? "x" : c.band}${c.on ? " is-" + c.on : ""}${typeof v === "number" ? "" : " is-none"}`;
+    col.className = `pe-c pe-k${c.band < 0 ? "x" : c.band}${c.on ? " is-" + c.on : ""}${typeof v === "number" ? "" : " is-none"}${c.lab ? " has-lab lab-" + c.al : ""}`;
+    col.querySelector(".pe-cl").textContent = barLabel(D, i, v);
     col.style.setProperty("--i", c.i);
     col.style.setProperty("--v", c.v.toFixed(4));
     col.querySelector(".pe-cv").textContent = typeof v === "number" ? usd(v) : "No figure";
   }
   $("pe-key").innerHTML = M.bands.map(([a, z], k) => `<li><b class="pe-b${k}" aria-hidden="true"></b>${usd(a)} to ${usd(z)}</li>`).join("") + `<li><b class="pe-bx" aria-hidden="true"></b>No BLS figure</li>`;
   $("pe-nat").style.setProperty("--n", M.natV.toFixed(4));
+  $("pe-nat").className = `pe-nat is-${M.natSide}`;
   $("pe-nat").querySelector("b").textContent = M.natLabel;
   $("pe-words").textContent = M.words;
   $("pe-natsrc").href = M.R.nat.url;
@@ -108,6 +110,24 @@ plot.addEventListener("click", (e) => pick(e.target.closest(".pe-c")?.dataset.s)
 const hover = (e) => { const c = e.target.closest(".pe-c"); if (!c) return; read.textContent = `${c.querySelector(".pe-cn").textContent}: ${c.querySelector(".pe-cv").textContent}`; };
 plot.addEventListener("pointerover", hover);
 document.querySelector(".pe-tiles").addEventListener("pointerover", (e) => { const t = e.target.closest(".pe-t"); if (!t) return; const c = cols.get(t.dataset.s); $("pe-mapread").textContent = `${c.querySelector(".pe-cn").textContent}: ${c.querySelector(".pe-cv").textContent}`; });
+
+// Copy a link: the address with the role, state and comparison picked.
+const copy = $("pe-copy");
+copy.hidden = false;
+let copyT = 0;
+copy.addEventListener("click", async () => {
+  const url = location.origin + location.pathname + toQuery(sel);
+  let ok = false;
+  try { await navigator.clipboard.writeText(url); ok = true; } catch (e) {
+    const ta = document.createElement("textarea"); ta.value = url; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0"; document.body.appendChild(ta); ta.select();
+    try { ok = document.execCommand("copy"); } catch (e2) {}
+    ta.remove();
+  }
+  const l = copy.querySelector(".pe-cpl");
+  l.textContent = ok ? "Link copied" : "Copy did not work: use the address bar";
+  copy.classList.toggle("is-copied", ok);
+  clearTimeout(copyT); copyT = setTimeout(() => { l.textContent = "Copy a link to this view"; copy.classList.remove("is-copied"); }, 1800);
+});
 
 syncForm();
 draw();

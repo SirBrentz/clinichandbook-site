@@ -225,6 +225,9 @@ const render = () => {
       return `<li class="task${done[t.id] ? " is-done" : ""}${shown.has(t.id) ? "" : " is-new"}${t.id === "own" && NON_MD(ans) ? " is-key" : ""}" data-id="${t.id}"><label><input type="checkbox" ${done[t.id] ? "checked" : ""}><span class="box" aria-hidden="true"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="tt"><span class="tx">${esc(t.t(ans))}</span></span></label>${links.length ? `<p class="task-links">${links.map(link).join("")}</p>` : ""}${detail(t.d, ans)}</li>`;
     }).join("")}</ul></section>`;
   }).join("");
+  // The roadmap (tools-polish, 2026-12-20): one stop per stage, the same stages as the list below, each with its count.
+  // A stop opens its stage and goes to it. Ticks fill each stop (progress()).
+  $("lp-road").innerHTML = phases(ans).map((ph, i) => `<li class="lp-stop${ph.id === "0" ? " lp-stop--first" : ""}" data-phase="${esc(ph.id)}"><a class="lp-go" href="#ph-${esc(ph.id)}"><span class="lp-node" aria-hidden="true"><b>${i + 1}</b><svg viewBox="0 0 20 20"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="lp-nm">${esc(ph.name)}</span><span class="lp-ct"></span><span class="lp-bar" aria-hidden="true"><i></i></span></a></li>`).join("");
   shown = new Set(current.map((t) => t.id));
   for (const id of openDetails) { const d = list.querySelector(`[data-id="${id}"] details`); if (d) d.open = true; }
   // An owner who is not a physician sees the ownership lines open: it is the question that decides the rest.
@@ -263,6 +266,13 @@ const progress = () => {
     sec.querySelector(".ph-count").textContent = full ? "Done" : `${k2} of ${ids.length}`;
     // The phase head's hairline fills in brand to the share ticked (transform only, CSS).
     sec.querySelector("h3").style.setProperty("--pf", ids.length ? String(k2 / ids.length) : "0");
+    const stop = $("lp-road").querySelector(`[data-phase="${CSS.escape(sec.dataset.phase)}"]`);
+    if (stop) {
+      stop.classList.toggle("is-complete", full);
+      stop.classList.toggle("is-started", k2 > 0);
+      stop.style.setProperty("--pf", ids.length ? String(k2 / ids.length) : "0");
+      stop.querySelector(".lp-ct").textContent = full ? "Done" : `${k2} of ${ids.length}`;
+    }
   }
   const a = ans, svc = [a.inj && "injectables", a.wl && "weight-loss medication", a.iv && "IV therapy", a.laser && "lasers or devices", a.skin && "skin care only", a.lab && "lab tests", a.cs && "controlled substances", a.sharp && "other sharps"].filter(Boolean);
   const who = [...a.treat].map((x) => TREAT[x]).filter(Boolean);
@@ -276,6 +286,18 @@ list.addEventListener("click", (e) => {
   b.setAttribute("aria-expanded", String(open));
   if (open) openPh.add(i); else openPh.delete(i);
   try { localStorage.setItem(OPEN_KEY, JSON.stringify([...openPh])); } catch (err) {}
+});
+// A stop on the roadmap opens its stage (if folded) and goes to it; the link still works without this.
+$("lp-road").addEventListener("click", (e) => {
+  const a = e.target.closest(".lp-go");
+  if (!a) return;
+  e.preventDefault();
+  const sec = list.querySelector(`.phase[data-phase="${CSS.escape(a.closest(".lp-stop").dataset.phase)}"]`);
+  if (!sec) return;
+  if (sec.classList.contains("is-shut")) sec.querySelector(".ph-toggle")?.click();
+  sec.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  const f = sec.querySelector(".ph-toggle") || sec.querySelector(".task input");
+  f?.focus({ preventScroll: true });
 });
 NARROW.addEventListener?.("change", () => render());
 list.addEventListener("change", (e) => {
