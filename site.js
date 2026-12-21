@@ -478,12 +478,12 @@ else once(mSteps, "is-drawn", { threshold: 0.6 });
 // Sheets on a phone: secondary sections fold to their heading; a tap opens one. Find in page, a link to the section or to
 // anything in it, and printing open it too. Wider screens never fold.
 const secFolds = [];
-const setSec = (s, open) => { s.closing = false; s.body.hidden = open ? false : "until-found"; s.btn.setAttribute("aria-expanded", String(open)); s.el.classList.toggle("is-shut", !open); };
+const setSec = (s, open) => { s.closing = false; for (const b of s.parts || [s.body]) b.hidden = open ? false : "until-found"; s.btn.setAttribute("aria-expanded", String(open)); s.el.classList.toggle("is-shut", !open); };
 // A tap on a section fold: opening grows the body and passes the scan line over it; closing takes the text away first,
 // then folds the box, then hides it. The button says the new state at once.
 const toggleSec = (s) => {
   const open = s.btn.getAttribute("aria-expanded") !== "true" || s.closing;
-  if (calm()) { setSec(s, open); return; }
+  if (calm() || s.parts) { setSec(s, open); return; }
   if (open) { setSec(s, true); s.body.classList.add("is-pre"); motion().then((m) => { s.body.classList.remove("is-pre"); m.grow(s.body, { scan: true }); }, () => s.body.classList.remove("is-pre")); return; }
   s.btn.setAttribute("aria-expanded", "false");
   s.closing = true;
@@ -494,28 +494,53 @@ if (document.querySelector("section[data-fold]")) {
   for (const el of document.querySelectorAll("section[data-fold]")) {
     const h = el.querySelector(":scope > h2");
     if (!h) continue;
-    const body = document.createElement("div");
-    body.className = "sec-body";
-    body.id = h.id + "-body";
-    while (h.nextSibling) body.append(h.nextSibling);
-    el.append(body);
+    // Long pages (sprint long-pages, data-fold-parts): the summary line stays in view, and so does the section's first figure
+    // (.fold-peek); every other child folds where it stands, so the page keeps its structure and reading order. Sheets keep
+    // the one .sec-body wrapper.
+    const key = h.id || el.id || "sec-" + secFolds.length;
+    let parts, peek = null;
+    if (el.hasAttribute("data-fold-parts")) {
+      const kids = [...el.children].slice([...el.children].indexOf(h) + 1).filter((n) => !n.classList.contains("sec-sum") && !n.classList.contains("gh-ic") && n.tagName !== "SCRIPT");
+      peek = kids.find((n) => n.classList.contains("fold-peek")) || null;
+      parts = kids.filter((n) => n !== peek);
+      parts.forEach((n, i) => { n.id ||= `${key}-p${i + 1}`; n.classList.add("sec-part"); });
+    } else {
+      const body = document.createElement("div");
+      body.className = "sec-body";
+      body.id = key + "-body";
+      while (h.nextSibling) body.append(h.nextSibling);
+      body.querySelectorAll(":scope > .sec-sum").forEach((x) => h.after(x));
+      el.append(body);
+      parts = [body];
+    }
+    const body = parts[0];
     el.classList.add("is-fold-ready");
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "sec-tog";
-    btn.setAttribute("aria-controls", body.id);
+    btn.setAttribute("aria-controls", parts.map((p) => p.id).join(" "));
     btn.append(...h.childNodes);
     btn.insertAdjacentHTML("beforeend", '<span class="sec-chev" aria-hidden="true"></span>');
     h.append(btn);
-    const s = { el, h, body, btn };
+    const s = { el, h, body, btn, parts: el.hasAttribute("data-fold-parts") ? parts : null, page: true };
     secFolds.push(s);
     btn.addEventListener("click", () => toggleSec(s));
-    body.addEventListener("beforematch", () => setSec(s, true));
+    parts.forEach((p) => p.addEventListener("beforematch", () => setSec(s, true)));
     // Reached from a course module: every section starts open, so no test answer sits in a closed fold.
     setSec(s, !phone.matches || !!fromModule);
     btn.tabIndex = phone.matches ? 0 : -1;
   }
   phone.addEventListener("change", () => secFolds.forEach((s) => { s.btn.tabIndex = phone.matches ? 0 : -1; if (!phone.matches) setSec(s, true); }));
+  // "Open all sections" (long pages): one button above the folds opens or closes every section fold of the page.
+  const all = document.querySelector(".sec-all"), mine = secFolds.filter((s) => s.page);
+  if (all && mine.length) {
+    all.setAttribute("aria-controls", mine.flatMap((s) => (s.parts || [s.body]).map((p) => p.id)).join(" "));
+    const word = all.firstElementChild;
+    const sync = () => { const open = mine.every((s) => s.btn.getAttribute("aria-expanded") === "true"); all.setAttribute("aria-expanded", String(open)); word.textContent = open ? "Close all sections" : "Open all sections"; };
+    all.addEventListener("click", () => { const open = all.getAttribute("aria-expanded") !== "true"; mine.forEach((s) => setSec(s, open)); sync(); });
+    mine.forEach((s) => s.btn.addEventListener("click", () => setTimeout(sync, 0)));
+    sync();
+  }
 }
 // A state's lines on a phone (who may inject by state): the box stays in view, the lines fold under a button the build
 // wrote. A link from the box, Find in page or printing opens them. Wider screens never fold.
