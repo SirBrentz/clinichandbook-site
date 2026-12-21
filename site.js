@@ -91,8 +91,8 @@ const stillPainted = (box) => new Promise((res) => {
   setTimeout(() => { po.disconnect(); go(); }, 2500);
 });
 if (mapBox) later(() => stillPainted(mapBox).then(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=4e6488a8"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=4e6488a8"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=f227e212"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=f227e212"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
 if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=49a47ae6");
@@ -677,7 +677,7 @@ document.addEventListener("focusin", floodAt);
 
 // Keyboard focus: four square corner marks travel to whatever has keyboard focus (focus.js). Loaded on the first key
 // press, so a pointer-only visit never fetches it; the plain outline is the focus ring until then, and without JavaScript.
-addEventListener("keydown", () => import("/focus.js?v=2c1fccba"), { once: true, passive: true });
+addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, passive: true });
 
 // Home hero (Brent, 2026-12-05): the clinic word turns over through a mask, a few kinds the site serves, twice, then
 // rests on "clinic." again. The sentence a reader, a screen reader or a crawler gets is fixed ("Run a better clinic. By
