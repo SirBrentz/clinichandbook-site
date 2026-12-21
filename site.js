@@ -32,8 +32,10 @@ addEventListener("scroll", onScroll, { passive: true });
 addEventListener("resize", () => { measure(); onScroll(); }, { passive: true });
 onScroll();
 
-const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const t = e.target; t.classList.add("in"); io.unobserve(t); setTimeout(() => t.classList.add("done"), 1400); } }, { threshold: 0.12 });
-document.querySelectorAll(".reveal").forEach((n) => io.observe(n));
+// Reveals (sprint critic-2): a block already on the screen at load rests at once; one below it fades in (120 ms) as it
+// nears the screen. The block is never hidden before this runs.
+const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { const t = e.target; t.classList.add("in"); io.unobserve(t); setTimeout(() => t.classList.add("done"), 400); } }, { rootMargin: "0px 0px 15% 0px", threshold: 0 });
+document.querySelectorAll(".reveal").forEach((n) => { if (n.getBoundingClientRect().top < innerHeight) n.classList.add("in", "done"); else io.observe(n); });
 
 // List filters. A name that starts with what was typed comes first, then a name with a word that starts with it, then
 // anything else that contains it ("ne": Nebraska, Nevada and New York before Connecticut). An empty filter puts the
@@ -93,7 +95,7 @@ if (mapBox) later(() => stillPainted(mapBox).then(() => {
   const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=4e6488a8"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
-if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=f5007d76");
+if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=49a47ae6");
 
 // Print buttons: one delegated handler, so a click prints once. A print class stays on until the dialog closes.
 document.addEventListener("click", (e) => {
@@ -344,7 +346,7 @@ if (chipNav && chipNav.querySelector('a[href^="#g-"]')) {
 // goes first, then the box folds up, then the card is taken away.
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 let motionMod = null;
-const motion = () => (motionMod ||= import("/motion.js?v=196f01ba"));
+const motion = () => (motionMod ||= import("/motion.js?v=2175c5ba"));
 const unfold = (el) => {
   if (calm()) return;
   el.classList.add("is-pre");
@@ -472,7 +474,7 @@ const once = (els, cls, opts) => {
 once([...document.querySelectorAll(".prose > h2, .prose > section > h2")], "mk-in", { rootMargin: "0px 0px -6% 0px" });
 // The method row: its connectors are measured first (motion.js stepVars), so each lays one square at a time.
 const mSteps = [...document.querySelectorAll(".m-steps")];
-if (mSteps.length && !calm() && matchMedia("(min-width: 700px)").matches) motion().then((m) => { mSteps.forEach((o) => m.stepVars([...o.children].slice(0, -1), "x")); once(mSteps, "is-drawn", { threshold: 0.6 }); });
+if (mSteps.length && !calm() && matchMedia("(min-width: 700px)").matches) motion().then((m) => { mSteps.forEach((o) => m.stepVars([...o.children].slice(0, -1), "x", 0, { dur: 160, span: 40 })); once(mSteps, "is-drawn", { threshold: 0.6 }); });
 else once(mSteps, "is-drawn", { threshold: 0.6 });
 
 // Sheets on a phone: secondary sections fold to their heading; a tap opens one. Find in page, a link to the section or to
@@ -709,4 +711,5 @@ addEventListener("keydown", () => import("/focus.js?v=2c1fccba"), { once: true, 
 
 // Sprint "modules" (2026-12-20): module and lesson figures (.mfig) build once, the first time they come into view (CSS
 // does the stepping, under no-preference only). The built HTML is the final state; nothing is hidden before this runs.
-once([...document.querySelectorAll(".mfig")], "is-in", { threshold: 0 });
+// Sprint critic-2: a figure already on the screen at load is left at rest; the rest fade in (120 ms) just before they show.
+once([...document.querySelectorAll(".mfig")].filter((f) => calm() || f.getBoundingClientRect().top >= innerHeight), "is-in", { rootMargin: "0px 0px 15% 0px", threshold: 0 });

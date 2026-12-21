@@ -2,7 +2,7 @@
 // One key per course, "ch:course:<slug>", holding { v: course version, m: { <module>: { s, d } }, done }.
 // A stored version that differs from the page's version is ignored, so a changed course starts fresh.
 
-import { roll, swapButton, stepVars } from "/motion.js?v=196f01ba";
+import { roll, swapButton, stepVars } from "/motion.js?v=2175c5ba";
 
 const PASS = 0.8;
 const store = {
@@ -118,9 +118,10 @@ if (course && form) {
   const nextEl = document.getElementById("m-next");
   const passedEl = document.getElementById("m-passed");
   // "Check my answers" becomes the result for a moment ("4 of 5 correct", a check square for a pass), sized for the
-  // longest result from the start. The score card under it shows at once and is what the page announces.
+  // longest result from the start. While it shows the result it is drawn as a plain result line, not a button (sprint
+  // critic-2, is-result). The score card under it shows at once and is what the page announces.
   const checkBtn = form.querySelector("button[type=submit]");
-  const swap = checkBtn ? swapButton(checkBtn, { reserve: [`${qs.length} of ${qs.length} correct`] }) : null;
+  const swap = checkBtn ? swapButton(checkBtn, { reserve: [`${qs.length} of ${qs.length} correct`], doneClass: "is-result" }) : null;
 
   const paint = (fresh) => {
     const seen = opened(course.slug, slug);

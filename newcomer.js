@@ -38,6 +38,9 @@ if (who) {
   addEventListener("hashchange", fromHash);
 }
 
+// Sprint critic-2 (2026-12-20): one quick fade (120 ms, 6px), at most 40 ms between the first part and the last, started a
+// little before the figure scrolls into sight. A figure already on the screen at load is left at rest. Nothing is hidden
+// before the class is added, so a figure the observer never reaches still shows.
 if (!reduce && "IntersectionObserver" in window) {
   const parts = { ".st-plan": ".st-mark", ".st-layers": ".st-l", ".st-eq": ".st-eq-row > *, .st-eq-four li", ".lad-plot": ".lad-r" };
   const io = new IntersectionObserver((es) => {
@@ -46,13 +49,14 @@ if (!reduce && "IntersectionObserver" in window) {
       io.unobserve(e.target);
       e.target.classList.add("arrive");
       // Once played, the class goes, so a resize, a print or a full-page capture can never replay it from the start.
-      const n = e.target.querySelectorAll("[style*='--i']").length;
-      setTimeout(() => e.target.classList.remove("arrive"), 900 + n * 120);
+      setTimeout(() => e.target.classList.remove("arrive"), 400);
     }
-  }, { threshold: 0.2 });
+  }, { rootMargin: "0px 0px 15% 0px", threshold: 0 });
   for (const [sel, kids] of Object.entries(parts)) {
     for (const n of document.querySelectorAll(sel)) {
-      n.querySelectorAll(kids).forEach((k, i) => k.style.setProperty("--i", i));
+      const ks = [...n.querySelectorAll(kids)];
+      ks.forEach((k, i) => { k.style.setProperty("--i", i); k.style.setProperty("--ad", Math.round((i * 40) / Math.max(1, ks.length - 1)) + "ms"); });
+      if (n.getBoundingClientRect().top < innerHeight) continue;
       io.observe(n);
     }
   }

@@ -15,7 +15,7 @@ sel = fromQuery(D, location.search, sel);
 
 const tiles = new Map([...document.querySelectorAll(".pe-t")].map((t) => [t.dataset.s, t]));
 const cols = new Map([...document.querySelectorAll(".pe-c")].map((c) => [c.dataset.s, c]));
-const motion = import("/motion.js?v=196f01ba").catch(() => null);
+const motion = import("/motion.js?v=2175c5ba").catch(() => null);
 let lastRole = sel.role, first = true;
 
 const syncForm = () => {

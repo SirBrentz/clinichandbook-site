@@ -170,18 +170,21 @@ export function traveller(host, { round = "999px", cls = "" } = {}) {
 // Stepped connectors: each gap's ::after is measured, cut into 8px squares (4px square, 4px space), and given its number
 // of steps (--n), its time (--rd: 25 ms a square, at most 400 ms) and its start (--rdl), one gap after another with a
 // short pause between. --nd is when the marker after the gap lights. Returns the total time.
-export function stepVars(els, axis = "y", start = 0) {
+// With fit ({ dur, span }), each gap takes at most dur ms and the starts spread over span ms in all (sprint critic-2: a
+// row that draws as it scrolls into view is done in about 200 ms).
+export function stepVars(els, axis = "y", start = 0, fit = null) {
   let t = start;
+  const gap = fit ? Math.round(fit.span / Math.max(1, els.length - 1)) : 0;
   for (const el of els) {
     const cs = getComputedStyle(el, "::after");
     const len = parseFloat(axis === "x" ? cs.width : cs.height) || 0;
     const n = Math.max(1, Math.round(len / 8));
-    const d = Math.min(400, n * 25);
+    const d = Math.min(fit ? fit.dur : 400, n * 25);
     el.style.setProperty("--n", n);
     el.style.setProperty("--rd", d + "ms");
     el.style.setProperty("--rdl", t + "ms");
     el.nextElementSibling?.style.setProperty("--nd", t + d + "ms");
-    t += d + 80;
+    t += fit ? gap : d + 80;
   }
   return t;
 }

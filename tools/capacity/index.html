@@ -26,7 +26,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=f9e960be">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=24cb7460"><link rel="stylesheet" href="/style-tools.css?v=69e41947">
+<link rel="stylesheet" href="/style.css?v=c77c1a6f"><link rel="stylesheet" href="/style-tools.css?v=d255eef0">
 <script>document.documentElement.classList.add("js");try{var k=location.pathname=="/"?"ch:px-home":"ch:px-in";if(!sessionStorage.getItem(k)){document.documentElement.classList.add("px-first");sessionStorage.setItem(k,"1")}}catch(e){}try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
 <script src="/telemetry.js?v=89b11522" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Capacity calculator","item":"https://clinichandbook.com/tools/capacity/"}]}</script>
@@ -107,10 +107,10 @@
     </ul>
     <p>Pair this with the <a href="/tools/break-even/">break-even calculator</a>: if your break-even visits are above your capacity, the plan cannot work as it stands.</p>
     <aside class="notice"><strong>Planning aid. Not financial advice.</strong> It assumes every visit takes the same time and brings the same revenue. Who may perform a treatment, and under what supervision, is set by state law, not by this calculator.</aside>
-  <p class="related nav-rel">Other calculators: <a href="/tools/break-even/">Break-even calculator</a>, <a href="/tools/treatment-price/">Treatment price calculator</a>, <a href="/tools/pay-plan/">Pay plan calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/fda-lookup/">FDA record lookup</a>, <a href="/tools/state-rules-by-role/">State rules by role</a>, <a href="/tools/compare-states/">Compare two states</a>, <a href="/tools/startup-budget/">Startup budget planner</a>, <a href="/tools/career-path-finder/">Career path finder</a>, <a href="/tools/pay-explorer/">Pay explorer</a>. <a href="/tools/">All 14 tools, by job</a>.</p></article>
+  <nav class="sheet-group tool-group tool-more" aria-labelledby="tm-h"><p class="sg-h" id="tm-h">Related tools</p><ul class="sheet-list sheet-list--desc"><li class="sheet-item"><a href="/tools/break-even/"><img class="tool-pic" src="/media/art-tool-break-even.webp" srcset="/media/art-tool-break-even.webp 1x, /media/art-tool-break-even@2x.webp 2x" width="320" height="240" alt="" loading="lazy" decoding="async" data-tool="break-even"><span class="sheet-name"><strong>Break-even calculator</strong></span><span class="sheet-covers">How many visits a month your clinic needs to cover its costs, and what you earn at your current volume.</span><span class="sheet-end"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li><li class="sheet-item"><a href="/tools/treatment-price/"><img class="tool-pic" src="/media/art-tool-treatment-price.webp" srcset="/media/art-tool-treatment-price.webp 1x, /media/art-tool-treatment-price@2x.webp 2x" width="320" height="240" alt="" loading="lazy" decoding="async" data-tool="treatment-price"><span class="sheet-name"><strong>Treatment price calculator</strong></span><span class="sheet-covers">The full cost of one treatment, the profit at your price, and the price that reaches your target margin.</span><span class="sheet-end"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li><li class="sheet-item"><a href="/tools/pay-plan/"><img class="tool-pic" src="/media/art-tool-pay-plan.webp" srcset="/media/art-tool-pay-plan.webp 1x, /media/art-tool-pay-plan@2x.webp 2x" width="320" height="240" alt="" loading="lazy" decoding="async" data-tool="pay-plan"><span class="sheet-name"><strong>Pay plan calculator</strong></span><span class="sheet-covers">Compare hourly pay, commission and a mix of the two for one provider, and see what each plan leaves the clinic.</span><span class="sheet-end"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li></ul><p class="tool-more-all"><a href="/tools/">All 14 tools</a></p></nav></article>
 </main>
 <script type="module">
-import { calc, usd, num, pct } from "/calc.js?v=f4d0ccd8";
+import { calc, usd, num, pct } from "/calc.js?v=09f691f6";
 calc((v) => {
   const slots = v.mins > 0 ? (v.hours * 60) / v.mins : 0;
   const roomcap = slots * v.rooms * v.days, provcap = slots * v.providers * v.days;
@@ -148,6 +148,6 @@ calc((v) => {
     </nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=55c384ca"></script>
+<script type="module" src="/site.js?v=548367bc"></script>
 </body>
 </html>

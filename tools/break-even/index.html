@@ -26,7 +26,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.json?v=f9e960be">
 <link rel="preload" href="/geist-latin.woff2?v=f49f83ef" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/style.css?v=24cb7460"><link rel="stylesheet" href="/style-tools.css?v=69e41947">
+<link rel="stylesheet" href="/style.css?v=c77c1a6f"><link rel="stylesheet" href="/style-tools.css?v=d255eef0">
 <script>document.documentElement.classList.add("js");try{var k=location.pathname=="/"?"ch:px-home":"ch:px-in";if(!sessionStorage.getItem(k)){document.documentElement.classList.add("px-first");sessionStorage.setItem(k,"1")}}catch(e){}try{if(/[?&]from=[a-z0-9-]+\/[a-z0-9-]+/.test(location.search)||(history.state&&history.state.chFrom))document.documentElement.classList.add("from-mod")}catch(e){}</script>
 <script src="/telemetry.js?v=89b11522" defer></script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://clinichandbook.com/"},{"@type":"ListItem","position":2,"name":"Tools","item":"https://clinichandbook.com/tools/"},{"@type":"ListItem","position":3,"name":"Break-even calculator","item":"https://clinichandbook.com/tools/break-even/"}]}</script>
@@ -112,10 +112,10 @@
       <li>Refunds, discounts, memberships and no-shows.</li>
     </ul>
     <aside class="notice"><strong>Planning aid. Not financial advice.</strong> The result is only as good as the numbers you enter. Check it with your accountant before you decide.</aside>
-  <p class="related nav-rel">Other calculators: <a href="/tools/treatment-price/">Treatment price calculator</a>, <a href="/tools/capacity/">Capacity calculator</a>, <a href="/tools/pay-plan/">Pay plan calculator</a>, <a href="/tools/membership/">Membership calculator</a>. Also: <a href="/tools/launch-planner/">Clinic launch planner</a>, <a href="/tools/requirements-checker/">Federal rules checker</a>, <a href="/tools/claims-checker/">Claims checker</a>, <a href="/tools/fda-lookup/">FDA record lookup</a>, <a href="/tools/state-rules-by-role/">State rules by role</a>, <a href="/tools/compare-states/">Compare two states</a>, <a href="/tools/startup-budget/">Startup budget planner</a>, <a href="/tools/career-path-finder/">Career path finder</a>, <a href="/tools/pay-explorer/">Pay explorer</a>. <a href="/tools/">All 14 tools, by job</a>.</p></article>
+  <nav class="sheet-group tool-group tool-more" aria-labelledby="tm-h"><p class="sg-h" id="tm-h">Related tools</p><ul class="sheet-list sheet-list--desc"><li class="sheet-item"><a href="/tools/treatment-price/"><img class="tool-pic" src="/media/art-tool-treatment-price.webp" srcset="/media/art-tool-treatment-price.webp 1x, /media/art-tool-treatment-price@2x.webp 2x" width="320" height="240" alt="" loading="lazy" decoding="async" data-tool="treatment-price"><span class="sheet-name"><strong>Treatment price calculator</strong></span><span class="sheet-covers">The full cost of one treatment, the profit at your price, and the price that reaches your target margin.</span><span class="sheet-end"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li><li class="sheet-item"><a href="/tools/capacity/"><img class="tool-pic" src="/media/art-tool-capacity.webp" srcset="/media/art-tool-capacity.webp 1x, /media/art-tool-capacity@2x.webp 2x" width="320" height="240" alt="" loading="lazy" decoding="async" data-tool="capacity"><span class="sheet-name"><strong>Capacity calculator</strong></span><span class="sheet-covers">How many visits your rooms and providers can hold in a month, and the revenue ceiling that sets.</span><span class="sheet-end"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li><li class="sheet-item"><a href="/tools/pay-plan/"><img class="tool-pic" src="/media/art-tool-pay-plan.webp" srcset="/media/art-tool-pay-plan.webp 1x, /media/art-tool-pay-plan@2x.webp 2x" width="320" height="240" alt="" loading="lazy" decoding="async" data-tool="pay-plan"><span class="sheet-name"><strong>Pay plan calculator</strong></span><span class="sheet-covers">Compare hourly pay, commission and a mix of the two for one provider, and see what each plan leaves the clinic.</span><span class="sheet-end"><svg viewBox="0 0 14 14" fill="none" aria-hidden="true"><path d="M1 7h11M8 3l4 4-4 4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span></a></li></ul><p class="tool-more-all"><a href="/tools/">All 14 tools</a></p></nav></article>
 </main>
 <script type="module">
-import { calc, usd, num, pct, niceMax, kusd, px, py, path, yTicks, place } from "/calc.js?v=f4d0ccd8";
+import { calc, usd, num, pct, niceMax, kusd, px, py, path, yTicks, place } from "/calc.js?v=09f691f6";
 // The chart: revenue and total cost lines over visits a month, crossing at the break-even point (sprint: tools, 2026-12-20).
 const chart = (v, fixed, cm, be, ok, now) => {
   const varc = v.price - cm, X = niceMax(Math.max(ok ? be * 1.6 : 0, now * 1.15, 10));
@@ -166,6 +166,6 @@ calc((v) => {
     </nav>
   </div>
 </footer>
-<script type="module" src="/site.js?v=55c384ca"></script>
+<script type="module" src="/site.js?v=548367bc"></script>
 </body>
 </html>
