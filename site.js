@@ -254,7 +254,7 @@ if (grps.length) {
 // it on a keyboard. On a phone the search button opens the same field across the header row. The 404 page searches the
 // missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=d0255a60"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=01dd6a2a"));
 const hsRoot = document.querySelector(".hs");
 const hsInput = hsRoot?.querySelector(".hs-input");
 const hsPhone = () => matchMedia("(max-width: 760px)").matches;

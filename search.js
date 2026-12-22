@@ -118,6 +118,8 @@ export function search(X, raw) {
       if (subs.includes(subj) && (toks.length > 1 || who)) sc = Math.max(sc, 600) + 300;
       else if (subj === "who-may-inject" && who && !subs.length) sc = Math.max(sc, 500) + 200;
     }
+    // A whole question with its own alias goes to the page the alias names first; the lift never puts another page above it.
+    if (X.alias[full] && toks.length > 1 && alias[0] !== p.u && X.pages.some((x) => x.u === alias[0])) sc = Math.min(sc, 995);
     // A bare state name ("texas"): after the state page come the by-subject pages that have a line for it (each state
     // with a line is a heading there), before any page that only mentions the state in passing.
     if (p.s === 1 && /^\/rules\/[a-z-]+\/$/.test(p.u) && X.states?.has(q) && q.split(" ").every((w) => p.hw.has(w))) sc = Math.max(sc, 600);
