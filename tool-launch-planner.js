@@ -1,6 +1,6 @@
 // Clinic launch planner. Every task links to the page of this site that states the fact and its source.
 // Tasks only restate lines that are already on those pages. Answers and ticks stay in this browser.
-import DATA from "/tool-launch-data.js?v=a53a684a";
+import DATA from "/tool-launch-data.js?v=00d7d764";
 import { roll, swapButton } from "/motion.js?v=2175c5ba";
 
 const SITE = "https://clinichandbook.com";
