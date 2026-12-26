@@ -38,8 +38,8 @@ const SUBST = term("advertising-substantiation", "Substantiation");
 
 const APPROVED = ["fda[- ]?(approved|cleared|certified|registered)", "approved by (the )?fda", "cleared by (the )?fda", "fda approval"];
 const APPROVED_NOTE = "If your text says the product is not FDA approved, this flag may not apply.";
-const GLP_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda)";
-const APPROVED_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda|rybelsus)";
+const GLP_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda|glemway)";
+const APPROVED_BRANDS = "(ozempic|wegovy|mounjaro|zepbound|saxenda|rybelsus|glemway)";
 // Wording that presents a drug as a brand, used by the sentence rule below. SENTENCE stays inside one sentence.
 const BRAND_WORDS = "(compound(ed|ing)?|generic|our (own )?(semaglutide|tirzepatide|liraglutide|glp[- ]?1s?|formula|version|blend|shots?|injections?|medication|medicine)|same (results? |effects? |benefits? )?as)";
 const SENTENCE = "[^.!?\\n]{0,80}?";
