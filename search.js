@@ -270,9 +270,21 @@ const none = (X, raw) => {
   const html = `<p class="sr-none">Nothing found for “${esc(raw.trim())}”.${near.length ? " Closest matches above." : ""}</p><label class="sr-state"><span>Or open a state's rules</span><select data-go><option value="">Choose a state</option>${states.map((p) => `<option value="${esc(p.u)}">${esc(p.t)}</option>`).join("")}</select></label>`;
   return { groups: near.length ? [{ h: "Closest matches", ps: near }] : [], html };
 };
-// A small pixel mark per group, in the site's pixel language (a 3 x 3 grid, a different shape per kind).
-const MARKS = { Recent: [1, 3, 4, 5, 7], Popular: [0, 2, 4, 6, 8], States: [0, 1, 3, 4, 8], Rules: [0, 1, 2, 4, 7], Training: [1, 3, 5, 6, 7, 8], Courses: [0, 3, 4, 6, 7, 8], Guides: [0, 1, 3, 6, 7], Glossary: [0, 2, 3, 5, 6, 8], Careers: [1, 4, 6, 7, 8], Tools: [0, 4, 5, 7, 8], More: [3, 4, 5], "Closest matches": [4, 1, 7] };
-const icon = (name) => `<svg class="sr-m" viewBox="0 0 11 11" aria-hidden="true">${(MARKS[name] || [4]).map((c) => `<rect x="${(c % 3) * 4}" y="${Math.floor(c / 3) * 4}" width="3" height="3" rx="0.5"/>`).join("")}</svg>`;
+// One line icon per group, from the site's icon set (ICO in build.mjs).
+const MARKS = {
+  "Recent": "M12 20.2a8.2 8.2 0 1 0 0-16.4 8.2 8.2 0 0 0 0 16.4zM12 7.5V12l3 2",
+  "Popular": "M12 14.5a5.3 5.3 0 1 0 0-10.6 5.3 5.3 0 0 0 0 10.6zM8.8 13.5L7.5 20.5l4.5-2.3 4.5 2.3-1.3-7",
+  "States": "M12 20.5s6.5-5.7 6.5-10.5a6.5 6.5 0 0 0-13 0c0 4.8 6.5 10.5 6.5 10.5zM12 12.3a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z",
+  "Rules": "M4 20h16M5.5 17v-6M10 17v-6M14 17v-6M18.5 17v-6M3.5 8.5L12 4l8.5 4.5z",
+  "Training": "M12 11.5a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.4zM5 20c.6-3.7 3.3-5.5 7-5.5s6.4 1.8 7 5.5",
+  "Courses": "M12 20.2a8.2 8.2 0 1 0 0-16.4 8.2 8.2 0 0 0 0 16.4zM8.5 12.2l2.5 2.5 4.7-5",
+  "Guides": "M7 3.8h6.5L18 8.3v10.2a1.7 1.7 0 0 1-1.7 1.7H7.7A1.7 1.7 0 0 1 6 18.5V5.5A1.7 1.7 0 0 1 7.7 3.8M13.3 3.9v4.6h4.6M9 12.5h6M9 16h4",
+  "Glossary": "M6 5h12a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6l-4.5 3.5V16H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM8.5 9h7M8.5 12h4.5",
+  "Careers": "M9 11a3.2 3.2 0 1 0 0-6.4A3.2 3.2 0 0 0 9 11zM3 19c.5-3.2 2.8-4.8 6-4.8s5.5 1.6 6 4.8M15.5 5a3.2 3.2 0 0 1 0 5.8M17.5 14.5c2 .6 3.2 2.1 3.5 4.5",
+  "Tools": "M4 16.5L16.5 4 20 7.5 7.5 20zM8 12.5l1.8 1.8M11 9.5l1.8 1.8M14 6.5l1.8 1.8",
+  "More": "M9 6.5h11M9 12h11M9 17.5h11M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01",
+  "Closest matches": "M12 20.2a8.2 8.2 0 1 0 0-16.4 8.2 8.2 0 0 0 0 16.4zM12 11.5v4.7M12 8v.01" };
+const icon = (name) => `<svg class="sr-m li" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${MARKS[name] || MARKS.More}"/></svg>`;
 
 let hs = null;
 export function header(root, { nav, from, phone, openLayer, closeLayer }) {

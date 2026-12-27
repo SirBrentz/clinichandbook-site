@@ -15,22 +15,8 @@ try {
   if (!v.includes(p)) { v.push(p); localStorage.setItem("ch:visited", JSON.stringify(v.slice(-400))); }
 } catch (e) {}
 
-// The nav: white glass once scrolled. On the home hero it stays white-on-blue (deep glass) while the blue is under it,
-// and turns white where the field has faded, so its colours never pass through a pale, low-contrast middle.
+// The header is one pane of glass on every page, with dark ink: nothing to switch as the page scrolls.
 const nav = document.getElementById("nav");
-const hero = document.querySelector(".home .hero");
-let heroEdge = 0;
-const measure = () => { heroEdge = hero ? hero.offsetHeight * 0.7 - nav.offsetHeight : 0; };
-const onScroll = () => {
-  const y = scrollY;
-  if (!hero) { nav.classList.toggle("scrolled", y > 24); return; }
-  nav.classList.toggle("over-hero", y > 24 && y < heroEdge);
-  nav.classList.toggle("scrolled", y >= heroEdge);
-};
-measure();
-addEventListener("scroll", onScroll, { passive: true });
-addEventListener("resize", () => { measure(); onScroll(); }, { passive: true });
-onScroll();
 
 // Reveals (sprint critic-2): a block already on the screen at load rests at once; one below it fades in (120 ms) as it
 // nears the screen. The block is never hidden before this runs.
@@ -72,7 +58,9 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field (raw WebGL, no library) and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=0bea932a"));
+if (document.querySelector(".silk")) later(() => import("/silk.js?v=8e262ea3"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=10c5532e"));
+later(() => import("/glass.js?v=8d3c70c1"));
 const mapBox = document.getElementById("map");
 // The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
 // Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is
@@ -91,8 +79,8 @@ const stillPainted = (box) => new Promise((res) => {
   setTimeout(() => { po.disconnect(); go(); }, 2500);
 });
 if (mapBox) later(() => stillPainted(mapBox).then(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=f227e212"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=f227e212"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=4e6488a8"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=4e6488a8"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
 if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=49a47ae6");
@@ -254,7 +242,7 @@ if (grps.length) {
 // it on a keyboard. On a phone the search button opens the same field across the header row. The 404 page searches the
 // missing address.
 let searchMod = null;
-const loadSearch = () => (searchMod ||= import("/search.js?v=01dd6a2a"));
+const loadSearch = () => (searchMod ||= import("/search.js?v=d65769e0"));
 const hsRoot = document.querySelector(".hs");
 const hsInput = hsRoot?.querySelector(".hs-input");
 const hsPhone = () => matchMedia("(max-width: 760px)").matches;
@@ -677,7 +665,7 @@ document.addEventListener("focusin", floodAt);
 
 // Keyboard focus: four square corner marks travel to whatever has keyboard focus (focus.js). Loaded on the first key
 // press, so a pointer-only visit never fetches it; the plain outline is the focus ring until then, and without JavaScript.
-addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, passive: true });
+addEventListener("keydown", () => import("/focus.js?v=2c1fccba"), { once: true, passive: true });
 
 // Home hero (Brent, 2026-12-05): the clinic word turns over through a mask, a few kinds the site serves, twice, then
 // rests on "clinic." again. The sentence a reader, a screen reader or a crawler gets is fixed ("Run a better clinic. By
