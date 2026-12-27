@@ -1,4 +1,4 @@
-import * as THREE from "/three.module.min.js?v=2992ecd7";
+import * as THREE from "/three.module.min.js?v=2888db3d";
 
 const box = document.getElementById("map");
 if (box) {

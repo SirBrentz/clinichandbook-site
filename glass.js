@@ -108,17 +108,6 @@ if (chromium && !plain && nav && !slow()) {
   addEventListener("scroll", watch, { passive: true });
 }
 
-// The tab bar draws back a little while you read on and comes forward when you scroll up, as on an iPhone.
-const tabs = document.querySelector(".tabs");
-if (tabs) {
-  let was = scrollY;
-  addEventListener("scroll", () => {
-    const y = scrollY, end = y + innerHeight > document.documentElement.scrollHeight - 40;
-    if (y < 80 || end || y < was - 6) root.classList.remove("tabs-min"); else if (y > was + 6) root.classList.add("tabs-min"); else return;
-    was = y;
-  }, { passive: true });
-}
-
 // The bubble. Its two ends are separate springs: the leading end is quick and the trailing end follows, so it stretches
 // as it sets off and draws together as it lands, like a drop. Critically damped: it never bounces past its place.
 const links = document.getElementById("nav-links");
