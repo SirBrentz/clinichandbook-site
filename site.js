@@ -58,8 +58,8 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field (raw WebGL, no library) and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector("canvas.field")) later(() => import("/field.js?v=10c5532e"));
-later(() => import("/glass.js?v=5a65cca3"));
+if (document.querySelector("canvas.field")) later(() => import("/field.js?v=0b3d0efe"));
+later(() => import("/glass.js?v=7439d526"));
 const mapBox = document.getElementById("map");
 // The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
 // Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is
@@ -78,8 +78,8 @@ const stillPainted = (box) => new Promise((res) => {
   setTimeout(() => { po.disconnect(); go(); }, 2500);
 });
 if (mapBox) later(() => stillPainted(mapBox).then(() => {
-  if (!("IntersectionObserver" in window)) { import("/map.js?v=4e6488a8"); return; }
-  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=4e6488a8"); } }, { rootMargin: "600px 0px" });
+  if (!("IntersectionObserver" in window)) { import("/map.js?v=f227e212"); return; }
+  const mo = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { mo.disconnect(); import("/map.js?v=f227e212"); } }, { rootMargin: "600px 0px" });
   mo.observe(mapBox);
 }));
 if (document.querySelector("#course-data, [data-course-tile]")) import("/academy.js?v=49a47ae6");
@@ -664,7 +664,7 @@ document.addEventListener("focusin", floodAt);
 
 // Keyboard focus: four square corner marks travel to whatever has keyboard focus (focus.js). Loaded on the first key
 // press, so a pointer-only visit never fetches it; the plain outline is the focus ring until then, and without JavaScript.
-addEventListener("keydown", () => import("/focus.js?v=2c1fccba"), { once: true, passive: true });
+addEventListener("keydown", () => import("/focus.js?v=175c5cf3"), { once: true, passive: true });
 
 // Home hero (Brent, 2026-12-05): the clinic word turns over through a mask, a few kinds the site serves, twice, then
 // rests on "clinic." again. The sentence a reader, a screen reader or a crawler gets is fixed ("Run a better clinic. By
