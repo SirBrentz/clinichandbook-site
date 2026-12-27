@@ -9,26 +9,8 @@ export const nm = (st) => (st.s === "district-of-columbia" ? "D.C." : st.n);
 // The subjects every pair shows, even when neither state has a line on them.
 const CORE = ["exam", "telehealth_exam", "who_may_inject", "supervision", "ownership"];
 
-// The state's own shape in dots: the fine hex grid of tools/state-shapes.json, the same drawing as the state page's head.
-// Each run of dots in a row is one stroked line with round, zero-length dashes one unit apart (one circle per dot).
-// Edge dots get class "e", the rest "b"; the page colours them per side (CSS).
-export const shape = (st, cls = "cs-shp") => {
-  const s = st && st.sh;
-  if (!s || !s.d || !s.d.length) return st ? `<span class="${cls} cs-shp--tile" aria-hidden="true">${esc(st.abbr)}</span>` : `<span class="${cls} cs-shp--empty" aria-hidden="true"></span>`;
-  const has = new Set();
-  for (const [r, c0, n] of s.d) for (let c = c0; c < c0 + n; c++) has.add(r * 1000 + c);
-  const edge = (r, c) => { const o = r % 2 ? [0, 1] : [-1, 0]; return [[r, c - 1], [r, c + 1], [r - 1, c + o[0]], [r - 1, c + o[1]], [r + 1, c + o[0]], [r + 1, c + o[1]]].some(([y, x]) => !has.has(y * 1000 + x)); };
-  const f = (x) => +x.toFixed(3);
-  const p = { e: "", b: "" };
-  for (const [r, c0, n] of s.d) {
-    let run = null;
-    const flush = () => { if (run) p[run.k] += `M${f(run.c + 0.5 + (r % 2) * 0.5)} ${f(r * 0.866 + 0.5)}h${f(run.n - 1 + 0.01)}`; run = null; };
-    for (let c = c0; c < c0 + n; c++) { const k = edge(r, c) ? "e" : "b"; if (run && run.k === k) run.n++; else { flush(); run = { k, c, n: 1 }; } }
-    flush();
-  }
-  const W = f(s.c + 1), H = f((s.r - 1) * 0.866 + 1);
-  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><g fill="none" stroke-width=".86" stroke-linecap="round" stroke-dasharray="0 1">${p.e ? `<path class="e" d="${p.e}"/>` : ""}${p.b ? `<path class="b" d="${p.b}"/>` : ""}</g></svg>`;
-};
+// The state's own shape: a smooth outline from the Census boundaries (src/us-shapes.json), in a 100-unit box.
+export const shape = (st, cls = "cs-shp") => !st ? `<span class="${cls} cs-shp--empty" aria-hidden="true"></span>` : !st.sh ? `<span class="${cls} cs-shp--tile" aria-hidden="true">${esc(st.abbr)}</span>` : `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path class="b" fill-rule="evenodd" d="${st.sh}"/></svg>`;
 
 const lineHtml = (st, key, l) => {
   const [text, pick, general, name, title, url, checked, quote] = l;

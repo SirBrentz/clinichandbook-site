@@ -1,7 +1,7 @@
 // Compare two states (sprint: tools, 2026-12-20; tools-polish). The page arrives with Texas and California
 // (tools/tool-pages.mjs); this script fetches /state-lines/<slug>.json for each pick and redraws with the same functions.
 // The address bar carries the pair (?a=&b=); either side may be empty, and the page says so.
-import { summary, side } from "/tool-compare-core.js?v=49e9c358";
+import { summary, side } from "/tool-compare-core.js?v=373add23";
 
 const D = JSON.parse(document.getElementById("cs-data").textContent);
 const $ = (id) => document.getElementById(id);
