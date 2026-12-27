@@ -67,12 +67,22 @@ const SLOW = "ch-lens-off";
 const slow = () => { try { return sessionStorage.getItem(SLOW); } catch { return null; } };
 if (chromium && !plain && nav && !slow()) {
   const bar = () => {
+    if (q("(max-width: 760px)")) return pieces();
     const s = getComputedStyle(nav, "::before");
     const w = parseFloat(s.width), h = parseFloat(s.height);
     lens("lg-bar", w, h, 999);
     // On top of the hero the glass is clear: hardly any frost, so the pixel grid is seen bending at the rim.
     if (document.body.classList.contains("home")) lens("lg-clear", w, h, 999, { frost: 0.35, sat: 1.05, split: true });
   };
+  // On a phone the header is separate pieces and there is a tab bar: each gets a lens cut to its own size.
+  const parts = [".nav .word", ".nav-toggle", ".nav-search--icon", ".tabs"].map((x) => document.querySelector(x));
+  function pieces() {
+    parts.forEach((p, i) => {
+      if (!p?.offsetWidth) return;
+      lens("lg-p" + i, p.offsetWidth, p.offsetHeight, 999, { rim: 16, bend: 26, frost: 5, sat: 1.7 });
+      p.style.setProperty("--lg", `url(#lg-p${i})`);
+    });
+  }
   bar();
   new ResizeObserver(bar).observe(nav);
   // The two menus have a size of their own once the fonts are in; measured when idle and again if they change.
@@ -96,6 +106,17 @@ if (chromium && !plain && nav && !slow()) {
   };
   const watch = () => { until = performance.now() + 120; if (!on) { on = true; requestAnimationFrame(step); } };
   addEventListener("scroll", watch, { passive: true });
+}
+
+// The tab bar draws back a little while you read on and comes forward when you scroll up, as on an iPhone.
+const tabs = document.querySelector(".tabs");
+if (tabs) {
+  let was = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY, end = y + innerHeight > document.documentElement.scrollHeight - 40;
+    if (y < 80 || end || y < was - 6) root.classList.remove("tabs-min"); else if (y > was + 6) root.classList.add("tabs-min"); else return;
+    was = y;
+  }, { passive: true });
 }
 
 // The bubble. Its two ends are separate springs: the leading end is quick and the trailing end follows, so it stretches

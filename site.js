@@ -58,9 +58,8 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // The WebGL field (raw WebGL, no library) and the map (three.js, the heaviest file) load once the page has loaded and the browser is idle,
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
-if (document.querySelector(".silk")) later(() => import("/silk.js?v=8e262ea3"));
 if (document.querySelector("canvas.field")) later(() => import("/field.js?v=10c5532e"));
-later(() => import("/glass.js?v=8d3c70c1"));
+later(() => import("/glass.js?v=5a65cca3"));
 const mapBox = document.getElementById("map");
 // The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
 // Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is
