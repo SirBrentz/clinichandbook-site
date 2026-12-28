@@ -1,22 +1,8 @@
-// The home page (2026-12-27): three vials that turn, the map that flies to a state, pay by state, course questions, the
+// The home page (2026-12-27): the map that flies to a state, pay by state, course questions, the
 // break-even dots and the ad check. Everything here also reads as plain links without a script (see pages/index.html).
 import { $, $$, calm, sp, step, scene, all, slowPc } from "/home-glass.js?v=c4fc69da";
 import { atlas } from "/atlas.js?v=df5bad38";
 import { check as claims } from "/tool-claims-core.js?v=6d0e5141";
-/* the vials: a still picture first; once the page is quiet the frames arrive, and each vial turns once and settles.
-   They turn again when pointed at or focused. Nothing follows the pointer. */
-const save = navigator.connection?.saveData, lite = !matchMedia("(min-width: 761px)").matches;
-if (!calm && !save) {
-  const COLS = 8, NF = 40, V = $$(".h-vial"), t0 = [];
-  let raf = 0;
-  const pics = V.map((a, i) => { const c = $("canvas", a); return { a, c, x: c.getContext("2d"), im: null, at: -1, start: 0 }; });
-  const draw = (p, f) => { if (f === p.at) return; p.at = f; const w = p.im.width / COLS, h = p.im.height / Math.ceil(NF / COLS); p.x.clearRect(0, 0, w, h); p.x.drawImage(p.im, (f % COLS) * w, Math.floor(f / COLS) * h, w, h, 0, 0, w, h); };
-  const run = (now) => { raf = 0; for (const p of pics) { if (!p.start) continue; const f = Math.floor(((now - p.start) / 1000) * 25); if (f < 0) { raf ||= requestAnimationFrame(run); continue; } if (f >= NF - 1) { p.start = 0; p.a.classList.remove("is-on"); continue; } draw(p, f); p.a.classList.add("is-on"); raf ||= requestAnimationFrame(run); } };
-  const spin = (p, d = 0) => { if (!p.im || p.start) return; p.start = performance.now() + d; raf ||= requestAnimationFrame(run); };
-  const load = async () => { await Promise.all(pics.map(async (p) => { const im = new Image(); im.src = p.a.dataset.frames.replace("*", lite ? "s" : "l"); try { await im.decode(); } catch { return; } p.im = im; p.c.width = im.width / COLS; p.c.height = im.height / Math.ceil(NF / COLS); })); if (scrollY < innerHeight) pics.forEach((p, i) => spin(p, i * 130)); };
-  for (const p of pics) { p.a.addEventListener("pointerenter", () => spin(p)); p.a.addEventListener("focus", () => p.a.matches(":focus-visible") && spin(p)); }
-  if (document.readyState === "complete") load(); else addEventListener("load", load, { once: true });
-}
 const get = (u) => fetch(u).then((r) => r.json());
 const [US, HD] = await Promise.all([get("/us-shapes.json?v=1d23b7fa"), get("/home-data.json?v=2671edff")]);
 const DATA = Object.fromEntries(HD.st.map(([s, n, r]) => [s, [n, r]])), PAY = HD, CARDS = HD.ask;
