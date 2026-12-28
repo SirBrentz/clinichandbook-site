@@ -1,4 +1,4 @@
-import earcut from "/earcut.js?v=e20280ff";
+import earcut from "/earcut.js?v=a7a6a699";
 /* The atlas: every state as a lit slab, drawn in WebGL from US Census outlines. The glass pass bends the result.
    atlas(gl, shapes) returns { draw(view), pick(x, y), box[i], n } . Units: the map is about 975 wide, y points south. */
 export const atlas = (g, US) => {

@@ -1,5 +1,5 @@
 // The claims check itself: text in, matches out. Used by the claims checker and by the box on the home page. No network call.
-import RULES, { CONTEXT } from "/tool-claims-rules.js?v=0df209c1";
+import RULES, { CONTEXT } from "/tool-claims-rules.js?v=bc4e02e2";
 
 export const MAX = 100000;
 // A negator in the same clause, up to six words before the phrase ("We never say our semaglutide is the same as Ozempic").

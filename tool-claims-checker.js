@@ -1,5 +1,5 @@
 // Claims checker. Runs only in this browser: no network call, nothing saved.
-import { check, MAX } from "/tool-claims-core.js?v=6d0e5141";
+import { check, MAX } from "/tool-claims-core.js?v=05ba536b";
 export { check };
 import { roll, plain } from "/motion.js?v=2175c5ba";
 

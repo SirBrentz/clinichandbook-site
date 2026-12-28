@@ -1,8 +1,8 @@
 // The home page (2026-12-27): the map that flies to a state, pay by state, course questions, the
 // break-even dots and the ad check. Everything here also reads as plain links without a script (see pages/index.html).
-import { $, $$, calm, sp, step, scene, all, slowPc } from "/home-glass.js?v=c4fc69da";
-import { atlas } from "/atlas.js?v=df5bad38";
-import { check as claims } from "/tool-claims-core.js?v=6d0e5141";
+import { $, $$, calm, sp, step, scene, all, slowPc } from "/home-glass.js?v=651bb5a8";
+import { atlas } from "/atlas.js?v=f266d4d5";
+import { check as claims } from "/tool-claims-core.js?v=05ba536b";
 {const s=()=>document.documentElement.style.setProperty('--sbw',innerWidth-document.documentElement.clientWidth+'px');s();addEventListener('resize',s)} // width of the scroll bar, so both page edges match
 const get = (u) => fetch(u).then((r) => r.json());
 const [US, HD] = await Promise.all([get("/us-shapes.json?v=1d23b7fa"), get("/home-data.json?v=2671edff")]);
