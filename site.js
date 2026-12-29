@@ -17,6 +17,16 @@ try {
 
 // The header is one pane of glass on every page, with dark ink: nothing to switch as the page scrolls.
 const nav = document.getElementById("nav");
+// The header's glass takes the tone of what is under it: dark over a dark picture ([data-tone="dark"]), light over the page.
+{
+  const dark = [...document.querySelectorAll('[data-tone="dark"]')];
+  if (nav && dark.length) {
+    let due = 0;
+    const tone = () => { due = 0; const y = nav.getBoundingClientRect().top + 38; nav.classList.toggle("tone-dark", dark.some((e) => { const r = e.getBoundingClientRect(); return r.top < y && r.bottom > y; })); };
+    const ask = () => { due ||= requestAnimationFrame(tone); };
+    tone(); addEventListener("scroll", ask, { passive: true }); addEventListener("resize", ask);
+  }
+}
 
 // Reveals (sprint critic-2): a block already on the screen at load rests at once; one below it fades in (120 ms) as it
 // nears the screen. The block is never hidden before this runs.

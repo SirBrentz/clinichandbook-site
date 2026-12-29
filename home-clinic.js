@@ -1,5 +1,5 @@
-// The home hero (2026-12-27): a real scene of a small clinic, rendered in Blender (growth/clinic). The page opens on a still; the
-// camera then comes round once and rests. Choosing a room flies into it and shows one sourced rule or lesson for that room.
+// The walk through the clinic (2026-12-27; the second scene of the home page since 2026-12-29): a real scene, rendered in Blender
+// (growth/clinic). It shows a still; when it comes into view the camera comes round once and rests. Choosing a room flies into it and shows one sourced rule or lesson for that room.
 // Every room is a plain link without this script. With reduced motion or data saving the stills change with no film at all.
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const hero = $(".h-hero"), stage = $("#hc-stage"), first = $(".hc-now"), still = $(".hc-still"), vid = $(".hc-v"), out = $(".hc-out");
@@ -39,13 +39,28 @@ const enter = (e) => { const a = e.target.closest("[data-room]"); if (!a || e.me
 const leave = () => { const was = want; if (!was) return; go("").then(() => { if (want || !hero.contains(document.activeElement) && document.activeElement !== document.body) return; (tall.matches ? $(`.hc-bar [data-room="${was}"]`) : $(`.hc-pin[data-room="${was}"]`)).focus({ preventScroll: true }); }); };
 stage.addEventListener("click", enter); $(".hc-bar").addEventListener("click", enter); out.addEventListener("click", leave);
 hero.addEventListener("keydown", (e) => e.key === "Escape" && want && leave());
-for (const a of $$(".h-hero [data-room]")) for (const ev of ["pointerenter", "pointerdown", "focus"]) a.addEventListener(ev, () => film && clip(a.dataset.room), { passive: true });
+for (const a of $$("#walk [data-room]")) for (const ev of ["pointerenter", "pointerdown", "focus"]) a.addEventListener(ev, () => film && clip(a.dataset.room), { passive: true });
 tall.addEventListener("change", () => { vid.classList.remove("is-on"); if (hero.classList.contains("is-open")) rest(room || "all"); });
-/* the opening: once, only while the hero is in view; a slow line gets the still instead */
+/* the camera move: once, when most of the scene is in view; a slow line gets the still instead */
 const open = async () => {
   busy = true;
-  if (film && scrollY < innerHeight / 2) await play("intro", 1, 4000);
+  if (film) await play("intro", 1, 4000);
   if (!calm || first.currentSrc.includes("start")) await rest("all");
   busy = false; hero.classList.add("is-open", "is-ready"); if (want) { const w = want; want = ""; go(w); }
 };
-document.readyState === "complete" ? open() : addEventListener("load", open, { once: true });
+let begun = false;
+const begin = () => { if (!begun) { begun = true; near.disconnect(); open(); } };
+const near = new IntersectionObserver((x) => x.at(-1).isIntersecting && begin(), { threshold: 0.45 });
+near.observe(hero);
+hero.addEventListener("focusin", begin); hero.addEventListener("pointerdown", begin);
+/* the first picture of the page: the lamps come on once per visit, room by room, when both pictures are here */
+const dusk = $(".dh-p"), lit = $(".dh-on"), reveal = () => dusk?.classList.add("go");   // on a first visit the picture waits for "go" (style.css; it shows by itself after 2 s)
+if (dusk && !calm && !save && document.documentElement.classList.contains("px-first")) {
+  const off = new Image(); off.className = "dh-off"; off.alt = ""; off.decoding = "async";
+  off.src = `/media/clinic/dusk-off-${tall.matches ? "s" : innerWidth * devicePixelRatio > 1400 ? "l" : "m"}.webp`;
+  Promise.race([Promise.all([off.decode(), lit.decode()]).then(() => true), wait(1200).then(() => false)]).then((ok) => {
+    if (!ok || scrollY > innerHeight / 3) return reveal();
+    dusk.append(off); reveal(); requestAnimationFrame(() => setTimeout(() => off.classList.add("is-lit"), 350));
+    setTimeout(() => off.remove(), 2800);
+  }).catch(reveal);
+} else reveal();
