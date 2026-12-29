@@ -5,7 +5,7 @@ import { atlas } from "/atlas.js?v=f266d4d5";
 import { check as claims } from "/tool-claims-core.js?v=05ba536b";
 {const s=()=>document.documentElement.style.setProperty('--sbw',innerWidth-document.documentElement.clientWidth+'px');s();addEventListener('resize',s)} // width of the scroll bar, so both page edges match
 const get = (u) => fetch(u).then((r) => r.json());
-const [US, HD] = await Promise.all([get("/us-shapes.json?v=1d23b7fa"), get("/home-data.json?v=2671edff")]);
+const [US, HD] = await Promise.all([get("/us-shapes.json?v=1d23b7fa"), get("/home-data.json?v=fb6a2856")]);
 const DATA = Object.fromEntries(HD.st.map(([s, n, r]) => [s, [n, r]])), PAY = HD, CARDS = HD.ask;
 await new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(r, { timeout: 600 }) : setTimeout(r, 60)));
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t,smooth=t=>{t=clamp(t);return t*t*(3-2*t)},phone=()=>!matchMedia('(min-width:900px),(min-width:700px) and (max-height:520px)').matches,usd=n=>'$'+Math.round(n).toLocaleString('en-US');
