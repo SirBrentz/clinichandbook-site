@@ -69,7 +69,7 @@ for (const input of document.querySelectorAll("[data-filter]")) {
 // so the text and buttons paint first. The map waits until it is near the screen.
 const later = (fn) => { const go = () => ("requestIdleCallback" in window ? requestIdleCallback(fn, { timeout: 1200 }) : setTimeout(fn, 200)); if (document.readyState === "complete") go(); else addEventListener("load", go, { once: true }); };
 if (document.querySelector("canvas.field")) later(() => import("/field.js?v=0b3d0efe"));
-later(() => import("/glass.js?v=b496414e"));
+later(() => import("/glass.js?v=356af290"));
 const mapBox = document.getElementById("map");
 // The still picture of the map is often the largest thing on the page: three.js is only asked for once it has painted.
 // Where the browser reports its largest paint, wait for the one that is the map (or any paint after the picture is

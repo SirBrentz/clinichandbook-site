@@ -108,8 +108,8 @@ if (chromium && !plain && nav && !slow()) {
   addEventListener("scroll", watch, { passive: true });
 }
 
-// The bubble. Its two ends are separate springs: the leading end is quick and the trailing end follows, so it stretches
-// as it sets off and draws together as it lands, like a drop. Critically damped: it never bounces past its place.
+// The bubble. It is the only highlight in the header: an item never fills itself as well (Brent, 2026-12-29: "two-phased ...
+// really jarring"). Both ends move together, so it glides without stretching. Critically damped: it never passes its place.
 const links = document.getElementById("nav-links");
 if (links && nav) {
   const wide = matchMedia("(min-width: 761px)"), calm = matchMedia("(prefers-reduced-motion: reduce)");
@@ -120,7 +120,7 @@ if (links && nav) {
   b.setAttribute("aria-hidden", "true");
   links.prepend(b);
   let at = null, raf = 0, last = 0;
-  const L = { v: 0, d: 0, t: 0, w: 20 }, R = { v: 0, d: 0, t: 0, w: 20 };
+  const L = { v: 0, d: 0, t: 0, w: 24 }, R = { v: 0, d: 0, t: 0, w: 24 };
   const put = () => { b.style.width = Math.max(0, R.v - L.v) + "px"; b.style.transform = `translate3d(${L.v}px,0,0)`; };
   const tick = (now) => {
     const dt = Math.min(0.032, (now - last) / 1000 || 0.016); last = now; raf = 0;
@@ -140,8 +140,6 @@ if (links && nav) {
     const fresh = !at;
     at = a;
     L.t = l; R.t = l + r.width;
-    const right = L.t > L.v;
-    L.w = right ? 17 : 30; R.w = right ? 30 : 17;
     if (fresh || calm.matches) { L.v = L.t; R.v = R.t; L.d = R.d = 0; put(); } else if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
   };
   const rest = () => to(items.find((a) => a.getAttribute("aria-expanded") === "true") || home);
