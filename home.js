@@ -1,6 +1,6 @@
 // The home page (2026-12-27): the map that flies to a state, pay by state, course questions, the
 // break-even dots and the ad check. Everything here also reads as plain links without a script (see pages/index.html).
-import { $, $$, calm, sp, step, scene, all, slowPc } from "/home-glass.js?v=651bb5a8";
+import { $, $$, calm, sp, step, scene, all, slowPc } from "/home-glass.js?v=75b47bdf";
 import { atlas } from "/atlas.js?v=f266d4d5";
 import { check as claims } from "/tool-claims-core.js?v=05ba536b";
 {const s=()=>document.documentElement.style.setProperty('--sbw',innerWidth-document.documentElement.clientWidth+'px');s();addEventListener('resize',s)} // width of the scroll bar, so both page edges match
@@ -44,11 +44,11 @@ const who=scene('h-sky',{els:()=>[...$$('.h-cap'),...T,seg],grow:1.045,look:()=>
   const is=i===f&&(e>.02||sel>=0||prev>=0),pn=RK.n[i],ph=pn<0?.4:1.1+pn*(n?15:10);hh[i].t=mix(1.1+wv*1.5+r*2.6+(is?mix(2.2,2.7,e):i===hov?1.7:0),ph+(i===hov?.8:0)+(i===paySel?1:0),p2);m=step(hh[i],dt)||m;HH[i]=Math.max(.02,hh[i].v)*un;
   const t=mix(is?1:Math.max(i===hov?.5:0,clamp(wv*.42+r*.75)),pn<0?0:.10+pn*.9,p2),far=p2>.5?0:is?0:e*.35,q=qc[i],tc=[0,1,2].map(j=>{let v=mix(base[j],blue[j],Math.min(1,p2>.5?t*1.25:t));if(p2>.5&&t>.8)v=mix(v,deep[j],(t-.8)*3.2);return mix(v,.955,far)});for(let j=0;j<3;j++){q[j]+=(tc[j]-q[j])*Math.min(1,dt*8);QQ[i*4+j]=q[j]}QQ[i*4+3]=is?1:0}
  const cb=$('#h-who .h-cap').getBoundingClientRect(),bb=box.getBoundingClientRect(),hp=$('#h-map p').getBoundingClientRect(),segB=seg.getBoundingClientRect(),yy=v=>v-sr.top;
- const f0=mix(mix(yy(hp.bottom)-20,n?yy(cb.top)-60:-200,e),n?yy(segB.bottom)-40:-200,p2);s.v={w,h,d:Math.min(s.d,2),c:C,o,k,tilt,yaw:Y,H:HH,Q:QQ,rim:n?1.3:1.7,isl:mix(.42,.12,p2),sea:mix(.55,.30,e*(1-p2)),fade:[f0,f0+90,h+200,h+400],left:n?[-999,1,0]:[mix(-400,bb.right+40,clamp((e-.4)*1.7)*(1-p2)),.22,0]};
+ const f0=mix(mix(yy(hp.bottom)-20,n?yy(cb.top)-60:-200,n?clamp(e*2):e),n?yy(segB.bottom)-40:-200,n?clamp(p2*2.4):p2);/* on a phone the map ends above the note under the tiles: no text runs over a dark state */const f1=n?mix(Math.min(h+200,yy($('.h-note').getBoundingClientRect().top)-96),h+200,smooth((p2-.42)/.3)):h+200;s.v={w,h,d:Math.min(s.d,2),c:C,o,k,tilt,yaw:Y,H:HH,Q:QQ,rim:n?1.3:1.7,isl:mix(.42,.12,p2),sea:mix(.55,.30,e*(1-p2)),fade:[f0,f0+90,f1,f1+80],left:n?[-999,1,0]:[mix(-400,bb.right+40,clamp((e-.4)*1.7)*(1-p2)),.22,0]};
  if(AT){AT.draw(s.v);put(s,mc)}
  if(hov>=0){const q=proj(s.v,CEN[hov],HH[hov]);if(hvE.style.opacity<.05){hx[0].v=q[0];hx[1].v=q[1]}hx[0].t=q[0];hx[1].t=q[1]}for(const q of hx)m=step(q,dt)||m;hvE.style.transform=`translate(${hx[0].v}px,${hx[1].v-16}px) translate(-50%,-100%)`;hvE.style.opacity=hov>=0&&!(p2>.6&&hov===(paySel>=0?paySel:RK.top))?1:0;
  /* pay label rides on its state */
- const ti=paySel>=0?paySel:RK.top,pt=proj(s.v,CEN[ti],HH[ti]),tw=tag.offsetWidth;tg[0].t=clamp(pt[0]-tw/2,12,w-tw-12);tg[1].t=Math.max(pt[1]-90,n?0:yy(segB.bottom)+14);for(const q of tg)m=step(q,dt)||m;tag.style.translate=`${tg[0].v}px ${tg[1].v}px`;tag.style.setProperty('--sx',clamp(pt[0]-tg[0].v,24,tw-24)+'px');tag.style.opacity=clamp(p2*4-3);tag.style.visibility=p2>.75?'visible':'hidden';const pay=RK.v[ti];pv.t=pay||0;$('b',tag).textContent=pay?usd(pv.v):'No figure';
+ const ti=paySel>=0?paySel:RK.top,pt=proj(s.v,CEN[ti],HH[ti]),tw=tag.offsetWidth;tg[0].t=clamp(pt[0]-tw/2,12,w-tw-12);tg[1].t=Math.max(pt[1]-90,n?0:yy(segB.bottom)+14);for(const q of tg)m=step(q,dt)||m;tag.style.translate=`${tg[0].v}px ${tg[1].v}px`;tag.style.setProperty('--sx',clamp(pt[0]-tg[0].v,24,tw-24)+'px');tag.style.opacity=clamp(n?p2*14-13:p2*4-3);tag.style.visibility=p2>.75?'visible':'hidden';const pay=RK.v[ti];pv.t=pay||0;$('b',tag).textContent=pay?usd(pv.v):'No figure';
  m=step(sa,dt)||m;m=step(sb,dt)||m;const lo=Math.min(sa.v,sb.v),hi=Math.max(sa.v,sb.v),si=$('i',seg);si.style.width=hi-lo+'px';si.style.transform=`translateX(${lo}px)`;
  m=step(am,dt)||m;s.am=clamp(am.v);box.classList.toggle('mo',mo.v>.01&&mo.v<.97);
  const p=mo.v,q=clamp(p),sh=[],vis=e=>{const r=e.getBoundingClientRect();return r.bottom>sr.top-20&&r.top<sr.bottom+20};for(const e of[...$$('.h-cap'),seg])if(vis(e))sh.push(s.shape(e,99,0,27));if(p2>.8)sh.push(s.shape(tag,99,0,24));

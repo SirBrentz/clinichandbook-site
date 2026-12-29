@@ -38,7 +38,7 @@ const slowPc={v:!document.createElement('canvas').getContext('webgl2',{failIfMaj
 const wake=()=>{raf||=requestAnimationFrame(loop)};
 const loop=now=>{if(last&&!slowPc.v){slowPc.n=now-last>250?slowPc.n+3:now-last>90?slowPc.n+1:0;if(slowPc.n>5)slowPc.v=true}const dt=Math.min((now-last)/1000||.016,.034);last=now;raf=0;let m=false;for(const s of all)if(s.on&&(s.dirty||s.busy)){s.dirty=false;s.busy=s.draw(dt,now);m||=s.busy}if(m)wake();else last=0};
 function scene(id,o){const el=$('#'+id),cv=$('canvas',el),gl=cv.getContext('webgl2',{alpha:false,antialias:false,powerPreference:'high-performance'});
-if(!gl){el.classList.add('nogl')}
+if(!gl){el.classList.add('nogl')}else{gl.clearColor(1,1,1,1);gl.clear(gl.COLOR_BUFFER_BIT)} // white, not black, until the first drawing
 let u=gl&&prog(gl,GLASS);cv.addEventListener('webglcontextlost',e=>e.preventDefault());cv.addEventListener('webglcontextrestored',()=>{u=prog(gl,GLASS);s.tex=null;s.w=0;s.size()});const s={el,gl,on:false,dirty:true,w:0,h:0,bh:0,scr:$('.scr',el),poke(){s.dirty=true;if(s.on)wake()}};
 const press=(o.els?o.els():$$(o.press||'.g',el)).map(e=>{const k=sp(1,420,22);e._k=k;e.addEventListener('pointerdown',()=>{k.t=o.grow||1.05;s.poke()});for(const x of['pointerup','pointerleave','pointercancel'])e.addEventListener(x,()=>{k.t=1;s.poke()});return[e,k]});
 s.shape=(e,r,L=0,z)=>{const a=el.getBoundingClientRect(),b=e.getBoundingClientRect(),h=b.height/2,w=b.width/2;r=Math.min(r,h,w);return[b.left-a.left+w,b.top-a.top+h,w,h,r,L,Math.min(z||26,r)]};
