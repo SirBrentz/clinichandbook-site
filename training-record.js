@@ -5,6 +5,8 @@ if (root && form) {
   const KEY = `ch-rec:${root.dataset.rec}`, KEEP = +root.dataset.keep, DUE = +root.dataset.due;
   const people = $("rec-people"), body = $("rec-rows"), need = $("rec-need"), clear = $("rec-clear"), ics = $("rec-ics"), all = $("rec-all");
   const boxes = [...form.querySelectorAll(".rec-box")], empty = body.innerHTML;
+  // Safari drops a click when the button's text is written again between press and release, and leaving a field does just that (2026-12-30).
+  const label = (b, t) => { if (b.textContent !== t) b.textContent = t; };
   const DAY = 864e5, MAX = 60;
   // Dates are whole days, counted in UTC so that no clock change moves them.
   const day = (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ""); return m && +m[1] > 1990 ? new Date(Date.UTC(+m[1], m[2] - 1, +m[3])) : null; };
@@ -58,7 +60,7 @@ if (root && form) {
       }));
     } else body.innerHTML = empty;
     if ($("rec-lateset")) { $("rec-lateset").hidden = !late; $("rp-late").hidden = !late; }
-    if (all) all.textContent = boxes.every((b) => b.checked) ? "Clear all" : `Tick all ${boxes.length}`;
+    if (all) label(all, boxes.every((b) => b.checked) ? "Clear all" : `Tick all ${boxes.length}`);
     const miss = [];
     if (!d) miss.push("the date");
     if (boxes.length ? !v.c.length : !v.f.text) miss.push("what it covered");
@@ -78,7 +80,7 @@ if (root && form) {
   const save = (keep) => {
     if (keep !== true) made = iso(today());
     const v = draw();
-    before = null; clear.textContent = "Clear"; clear.hidden = !used(v);
+    before = null; label(clear, "Clear"); clear.hidden = !used(v);
     try { if (used(v)) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch { /* private mode: it lasts for the visit */ }
   };
 
