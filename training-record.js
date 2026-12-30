@@ -35,7 +35,7 @@ if (root && form) {
   };
   const list = (a) => (a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} and ${a.at(-1)}`);
 
-  let due = null, made = null; // made: the day this record was first filled in, kept with it
+  let due = null, made = null; // made: the day this record was last changed, kept with it
   const draw = () => {
     const v = read(), d = day(v.f.date), here = v.p.filter((x) => x.n || x.j);
     const out = { ...v.f, date: d ? short(d) : "" };
@@ -69,12 +69,14 @@ if (root && form) {
     if (late && !v.f.late) miss.push("why it was late");
     const any = used(v), not = boxes.length - v.c.length;
     need.classList.toggle("is-done", any && !miss.length);
-    need.textContent = !any ? "Fill in the form and the sheet fills with it." : miss.length ? `Still empty: ${list(miss)}.` : `${boxes.length ? "The four parts of the record are filled in" : "The date, trainer or course, content and people are filled in"}, for ${here.length} ${here.length === 1 ? "person" : "people"}.${boxes.length && not ? ` ${not} of the ${boxes.length} elements ${not === 1 ? "is" : "are"} not ticked.` : ""}`;
+    need.textContent = !any ? "Fill in the form and the sheet fills with it." : miss.length ? `Still empty: ${list(miss)}.` : `${boxes.length ? "The four parts of the record are filled in" : "The date, trainer or course, content and people are filled in"}, for ${here.length} ${here.length === 1 ? "person" : "people"}.${boxes.length && not ? ` ${not} of the ${boxes.length} elements ${not === 1 ? "is" : "are"} not ticked.` : ""}${d > today() ? " The date of the training is still ahead." : ""}`;
     if (ics) ics.disabled = !due;
     return v;
   };
   let before = null;
-  const save = () => {
+  // A changed sheet is a new record: it carries the day of its last change, so one used again never shows an old day (2026-12-30).
+  const save = (keep) => {
+    if (keep !== true) made = iso(today());
     const v = draw();
     before = null; clear.textContent = "Clear"; clear.hidden = !used(v);
     try { if (used(v)) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch { /* private mode: it lasts for the visit */ }
@@ -109,7 +111,7 @@ if (root && form) {
   all?.addEventListener("click", () => { const on = !boxes.every((b) => b.checked); for (const b of boxes) b.checked = on; save(); });
   // Clear can be taken back until the next change.
   clear.addEventListener("click", () => {
-    if (before) { fill(before); made = before.m; save(); return; }
+    if (before) { fill(before); made = before.m; save(true); return; }
     const v = { ...read(), m: made };
     fill({}); save();
     before = v; clear.textContent = "Undo clear"; clear.hidden = false;
