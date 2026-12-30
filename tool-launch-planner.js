@@ -227,7 +227,7 @@ const render = () => {
   }).join("");
   // The roadmap (tools-polish, 2026-12-20): one stop per stage, the same stages as the list below, each with its count.
   // A stop opens its stage and goes to it. Ticks fill each stop (progress()).
-  $("lp-road").innerHTML = phases(ans).map((ph, i) => `<li class="lp-stop${ph.id === "0" ? " lp-stop--first" : ""}" data-phase="${esc(ph.id)}"><a class="lp-go" href="#ph-${esc(ph.id)}"><span class="lp-node" aria-hidden="true"><b>${i + 1}</b><svg viewBox="0 0 20 20"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="lp-nm">${esc(ph.name)}</span><span class="lp-ct"></span><span class="lp-bar" aria-hidden="true"><i></i></span></a></li>`).join("");
+  $("lp-road").innerHTML = phases(ans).map((ph, i) => `<li class="lp-stop${ph.id === "0" ? " lp-stop--first" : ""}" data-phase="${esc(ph.id)}"><a class="lp-go" href="#ph-${esc(ph.id)}"><span class="lp-node" aria-hidden="true"><b>${i + 1}</b><svg viewBox="0 0 20 20"><path d="M5.2 10.4l3.3 3.3 6.4-6.6"/></svg></span><span class="lp-nm">${esc(ph.name).replace("registrations", "regis&shy;trations")}</span><span class="lp-ct"></span><span class="lp-bar" aria-hidden="true"><i></i></span></a></li>`).join("");
   shown = new Set(current.map((t) => t.id));
   for (const id of openDetails) { const d = list.querySelector(`[data-id="${id}"] details`); if (d) d.open = true; }
   // An owner who is not a physician sees the ownership lines open: it is the question that decides the rest.
