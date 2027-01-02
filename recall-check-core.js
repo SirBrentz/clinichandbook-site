@@ -48,6 +48,10 @@ export function lotHit(q, t, whole = false) {
 // A word that is a number from a label: four characters or more with two digits in it (one is enough in a long one: an O typed for a 0).
 export const isNumber = (w) => { const k = squash(w); return k.length >= 4 && (digits(k).length >= 2 || (digits(k).length === 1 && k.length >= 6)); };
 const LABEL = /^(LOT|LOTS|BATCH|NDC|NUMBER|NUMBERS|NO|NOS|EXP|EXPIRY|EXPIRES|BUD|DATE|THE|AND|OF|FOR|VITAMIN|INJECTION)$/;
+// Words on any label that name neither a firm nor a product.
+const GENERAL = new Set("VIAL VIALS SYRINGE SYRINGES PEN PENS CARTON CARTONS BOX BOTTLE BOTTLES PACK PACKAGE KIT TRAY DOSE MULTI MULTIDOSE SINGLE STERILE INJECTABLE INJECTABLES INJECT INJ COMPOUND COMPOUNDED COMPOUNDING PHARMACY PHARMACIES PHARMA PHARMACEUTICAL PHARMACEUTICALS DRUG DRUGS PRODUCT PRODUCTS MEDICAL MEDICINE MEDICATION CENTER CLINIC HEALTH WELLNESS SERVICES SOLUTION SOLUTIONS SOLN POWDER CAPSULE CAPSULES USP REF SKU ITEM INC LLC LTD CORP THERAPY INGREDIENTS RECALL RECALLED ONLY FROM WITH".split(" "));
+const DRUGS = new Set("WEGOVY OZEMPIC RYBELSUS ZEPBOUND MOUNJARO SAXENDA VICTOZA GLUTATHIONE ASCORBIC NICOTINAMIDE NAD".split(" "));
+const tell = (names) => { const own = names.filter((n) => !GENERAL.has(n)); return own.length ? own : names; };
 const SPELL = { TIRZEPITIDE: "TIRZEPATIDE", TRIZEPATIDE: "TIRZEPATIDE", SEMIGLUTIDE: "SEMAGLUTIDE", SEMAGLUTIDES: "SEMAGLUTIDE" };
 
 const MONTH = "(?:JAN|FEB|MAR|APR|MAY|JUNE?|JULY?|AUG|SEPT?|OCT|NOV|DEC)[A-Z]*";
@@ -103,17 +107,19 @@ export function check(typed, recs) {
     }
     const used = new Set([...exact.values()].flatMap((e) => e.parts));
     const missing = nums.filter((q) => !used.has(q));
-    // Names outside the matched numbers that are a firm or product in these records.
-    const known = toNames(words.filter((w) => !used.has(w))).filter((n) => recs.some((r) => named(r, [n])));
-    const other = exact.size && known.length && !hits.some((h) => h.how !== "near" && named(h.rec, known)) ? known : [];
+    // Firm or product names typed beside the matched numbers that no exact record carries. Each name is judged alone, as a whole word; other words are passed over.
+    const word = (text) => new Set(String(text).toUpperCase().split(/[^A-Z0-9]+/));
+    const names1 = new Set(recs.flatMap((r) => [...word(r.firm), ...word(r.groups)]).filter((n) => n.length >= 3 && !GENERAL.has(n)).concat([...DRUGS]));
+    const carried = hits.filter((h) => h.how !== "near").map((h) => `${h.rec.firm} ${h.rec.desc} ${h.rec.groups}`.toUpperCase());
+    const other = exact.size ? [...new Set(toNames(words.filter((w) => !used.has(w))))].filter((n) => names1.has(n) && !carried.some((c) => c.includes(n))) : [];
     // A named record still counts when the number is not in it, above all one that covers every lot.
-    const by = exact.size ? other : names;
+    const by = exact.size ? other : tell(names).filter((n) => !GENERAL.has(n));
     if (by.length) for (const rec of recs) if (!hits.some((h) => h.rec === rec)) { const h = named(rec, by); if (h) hits.push({ rec, how: allLots(rec.lots) ? "all" : h, found: "" }); }
     return { kind: "number", hits: sort(hits), exact: [...exact.values()], missing, other };
   }
   const none = { exact: [], missing: [], other: [] };
   if (!names.length) return { kind: date ? "date" : "short", hits: [], ...none };
-  const hits = recs.map((rec) => ({ rec, how: named(rec, names), found: "" })).filter((h) => h.how);
+  const hits = recs.map((rec) => ({ rec, how: named(rec, tell(names)), found: "" })).filter((h) => h.how);
   if (!hits.length) for (const rec of recs) for (const [w, k] of lotTokens(rec.lots)) { const q = squash(names.join("")); if (q.length >= 4 && k.includes(q)) { hits.push({ rec, how: "near", found: w }); break; } }
   return { kind: hits[0]?.how === "near" ? "number" : "name", hits: sort(hits), ...none };
 }

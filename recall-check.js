@@ -1,5 +1,5 @@
 // The lot check on /recalls/: reads the records from the page itself, so nothing typed here leaves the browser.
-import { check, read, allLots } from "/recall-check-core.js?v=9b81d450";
+import { check, read, allLots } from "/recall-check-core.js?v=60cc236a";
 
 const form = document.getElementById("lc-form"), input = document.getElementById("lc-q"), out = document.getElementById("lc-out");
 const label = document.querySelector(".lc-label");
