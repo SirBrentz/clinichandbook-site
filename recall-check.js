@@ -26,8 +26,9 @@ const row = (h) => {
   const from = long ? Math.max(0, i - 120) : 0, cut = long ? (from ? "…" : "") + r.lots.slice(from, from + 300) + "…" : r.lots;
   return el("li", "lc-hit",
     el("p", "lc-how", HOW[h.how]),
-    el("p", "lc-name", h.how === "ndc" && r.name.includes(h.found) ? el("span", "", ...marked(r.name, h.found)) : r.name),
+    el("p", "lc-name", r.name),
     el("p", "lc-who", `${r.firm.replace(/\.$/, "")}. ${r.cls}. Reported ${r.date}.`),
+    el("p", "lc-desc", el("span", "", "Product, as FDA wrote it"), ...marked(r.desc, h.how === "ndc" ? h.found : "")),
     el("p", "lc-lots", el("span", "", "Lots, as FDA wrote it"), ...marked(cut, h.how === "lot" || h.how === "near" ? h.found : "")),
     el("p", "lc-why", el("span", "", "Reason, as FDA wrote it"), r.why),
     el("p", "lc-rec", "Recall ", a));
